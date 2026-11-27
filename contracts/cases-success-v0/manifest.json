@@ -1,0 +1,778 @@
+{
+  "schema": "aftergreen.success-cases.v0",
+  "contract": "aftergreen.success.v0",
+  "cases": [
+    {
+      "id": "valid-collected-success",
+      "note": "synthetic data in the collected_public shape: one successful job, its log present and complete; the line map exercises the format, not the selection rule",
+      "input": {
+        "file": "valid-collected-success.json"
+      },
+      "expect": {
+        "result": "accept",
+        "evidence_sha256": "34bd2f4c575fca70eae3896eb3ea2700d773b5253c77c71a02d0b69878a09565"
+      }
+    },
+    {
+      "id": "valid-simulated-success",
+      "note": "simulated, redaction none, the log request unauthenticated",
+      "input": {
+        "file": "valid-simulated-success.json"
+      },
+      "expect": {
+        "result": "accept",
+        "evidence_sha256": "d3b546e96376fef47de3e7e304af058922940cfe99a4f71b6456f1e368e7c74f"
+      }
+    },
+    {
+      "id": "reject-schema-bundle-v1",
+      "note": "a success artifact is not a bundle",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"schema\": \"aftergreen.success.v0\"",
+            "with": "\"schema\": \"aftergreen.bundle.v1\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/schema"
+      }
+    },
+    {
+      "id": "reject-status-comparable",
+      "note": "v0 has no status but provisional",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"status\": \"provisional\"",
+            "with": "\"status\": \"comparable\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/status"
+      }
+    },
+    {
+      "id": "reject-role-failed",
+      "note": "a successful job is never labelled failed",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"role\": \"baseline\"",
+            "with": "\"role\": \"failed\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/run/role"
+      }
+    },
+    {
+      "id": "reject-job-conclusion-failure",
+      "note": "the job's conclusion must be success",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"conclusion\": \"success\"",
+            "with": "\"conclusion\": \"failure\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/run/job/conclusion"
+      }
+    },
+    {
+      "id": "reject-source-run-role-failed",
+      "note": "sources belong to the baseline run",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"kind\": \"job_log\",\n      \"run_role\": \"baseline\"",
+            "with": "\"kind\": \"job_log\",\n      \"run_role\": \"failed\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/sources/0/run_role"
+      }
+    },
+    {
+      "id": "reject-selection-other-rule",
+      "note": "the selection rule must be the success selection",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"selection\": \"aftergreen.success-selection.1\"",
+            "with": "\"selection\": \"aftergreen.failure-selection.1\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/selection"
+      }
+    },
+    {
+      "id": "reject-run-completion-established",
+      "note": "v0 cannot establish when the whole run completed",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"status\": \"unresolved\",\n    \"jobs_listed\"",
+            "with": "\"status\": \"established\",\n    \"jobs_listed\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/run_completion/status"
+      }
+    },
+    {
+      "id": "reject-run-completion-completed-at",
+      "note": "no run completion time member exists",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"run_updated_at\": \"2026-11-01T09:07:40Z\"",
+            "with": "\"run_updated_at\": \"2026-11-01T09:07:40Z\",\n    \"completed_at\": \"2026-11-01T09:07:40Z\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "unknown_field",
+        "pointer": "/run_completion/completed_at"
+      }
+    },
+    {
+      "id": "reject-boolean-jobs-listed",
+      "note": "no member accepts a boolean",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"jobs_listed\": 2",
+            "with": "\"jobs_listed\": true"
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/run_completion/jobs_listed"
+      }
+    },
+    {
+      "id": "reject-missing-failed-reference",
+      "note": "the failed job it was checked against is required",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "  \"failed_reference\": {\n    \"repository_id\": 4242,\n    \"run_id\": 9002,\n    \"run_attempt\": 1,\n    \"job_id\": 90021,\n    \"created_at\": \"2026-11-02T10:00:00Z\",\n    \"attempt_started_at\": \"2026-11-02T10:00:05Z\"\n  },\n",
+            "with": ""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/failed_reference"
+      }
+    },
+    {
+      "id": "reject-run-missing-created-at",
+      "note": "the run's creation time is required",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "    \"created_at\": \"2026-11-01T09:00:00Z\",\n",
+            "with": ""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/run/created_at"
+      }
+    },
+    {
+      "id": "reject-repository-mismatch",
+      "note": "the two runs must be in one repository",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"repository_id\": 4242",
+            "with": "\"repository_id\": 4243"
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/failed_reference/repository_id"
+      }
+    },
+    {
+      "id": "reject-same-run",
+      "note": "the baseline is another run",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"run_id\": 9002",
+            "with": "\"run_id\": 9001"
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/failed_reference/run_id"
+      }
+    },
+    {
+      "id": "reject-failed-reference-order",
+      "note": "the failed attempt cannot start before its run was created",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"created_at\": \"2026-11-02T10:00:00Z\"",
+            "with": "\"created_at\": \"2026-11-02T10:00:06Z\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/failed_reference/attempt_started_at"
+      }
+    },
+    {
+      "id": "reject-created-same-second",
+      "note": "the baseline run must be created strictly before the failed run",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"created_at\": \"2026-11-01T09:00:00Z\"",
+            "with": "\"created_at\": \"2026-11-02T10:00:00Z\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/run/created_at"
+      }
+    },
+    {
+      "id": "reject-attempt-before-creation",
+      "note": "an attempt cannot start before its run was created",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"attempt_started_at\": \"2026-11-01T09:00:03Z\"",
+            "with": "\"attempt_started_at\": \"2026-11-01T08:59:59Z\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/run/attempt_started_at"
+      }
+    },
+    {
+      "id": "reject-attempt-after-failed-attempt",
+      "note": "the baseline attempt must start strictly before the failed attempt",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"attempt_started_at\": \"2026-11-01T09:00:03Z\"",
+            "with": "\"attempt_started_at\": \"2026-11-02T10:00:06Z\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/run/attempt_started_at"
+      }
+    },
+    {
+      "id": "reject-job-started-before-attempt",
+      "note": "the job must start within its attempt",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"started_at\": \"2026-11-01T09:00:10Z\"",
+            "with": "\"started_at\": \"2026-11-01T09:00:01Z\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/run/job/started_at"
+      }
+    },
+    {
+      "id": "reject-job-completed-at-failed-start",
+      "note": "the job must complete strictly before the failed attempt starts",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"completed_at\": \"2026-11-01T09:06:00Z\"",
+            "with": "\"completed_at\": \"2026-11-02T10:00:05Z\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/run/job/completed_at"
+      }
+    },
+    {
+      "id": "reject-jobs-completed-zero",
+      "note": "the matched job reported a completion",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"jobs_completed\": 2",
+            "with": "\"jobs_completed\": 0"
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/run_completion/jobs_completed"
+      }
+    },
+    {
+      "id": "reject-jobs-completed-zero-with-another-fault",
+      "note": "the section 3 minimum is checked before the cross-checks: a count of 0 is refused even when the repositories also differ",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"jobs_completed\": 2",
+            "with": "\"jobs_completed\": 0"
+          },
+          {
+            "find": "\"repository_id\": 4242",
+            "with": "\"repository_id\": 4243"
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/run_completion/jobs_completed"
+      }
+    },
+    {
+      "id": "reject-jobs-completed-over-listed",
+      "note": "more completed jobs than listed jobs",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"jobs_completed\": 2",
+            "with": "\"jobs_completed\": 3"
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/run_completion/jobs_completed"
+      }
+    },
+    {
+      "id": "reject-jobs-completed-under-listed",
+      "note": "2 jobs listed and 1 completed, the pinned job, so the latest completion is its own; the digest is recomputed, so only the count rule is broken",
+      "input": {
+        "file": "reject-jobs-completed-under-listed.json"
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/run_completion/jobs_completed"
+      }
+    },
+    {
+      "id": "reject-latest-before-job",
+      "note": "the latest job completion cannot precede the matched job's",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"latest_job_completed_at\": \"2026-11-01T09:07:30Z\"",
+            "with": "\"latest_job_completed_at\": \"2026-11-01T09:05:00Z\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/run_completion/latest_job_completed_at"
+      }
+    },
+    {
+      "id": "reject-latest-at-failed-start",
+      "note": "every job must complete strictly before the failed attempt starts",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"latest_job_completed_at\": \"2026-11-01T09:07:30Z\"",
+            "with": "\"latest_job_completed_at\": \"2026-11-02T10:00:05Z\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/run_completion/latest_job_completed_at"
+      }
+    },
+    {
+      "id": "reject-extent-prefix",
+      "note": "a partial log is never written as a success artifact",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"extent\": \"complete\"",
+            "with": "\"extent\": \"prefix\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/sources/0/extent"
+      }
+    },
+    {
+      "id": "reject-job-log-missing",
+      "note": "the job log must be present",
+      "input": {
+        "file": "reject-job-log-missing.json"
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/sources/0/status"
+      }
+    },
+    {
+      "id": "reject-collected-without-redaction",
+      "note": "a collected artifact must be redacted",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"status\": \"applied\",\n    \"rules\": \"aftergreen.redaction.1\"",
+            "with": "\"status\": \"none\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/redaction/status"
+      }
+    },
+    {
+      "id": "reject-workflow-path-mismatch",
+      "note": "the workflow source names the run's workflow",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"path\": \".github/workflows/ci.yml\",\n      \"missing_reason\"",
+            "with": "\"path\": \".github/workflows/other.yml\",\n      \"missing_reason\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/sources/3/path"
+      }
+    },
+    {
+      "id": "reject-lockfile-entry-missing",
+      "note": "every kind has a source, listed as missing when it was not obtained",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "    {\n      \"id\": \"baseline.lockfile\",\n      \"kind\": \"lockfile\",\n      \"run_role\": \"baseline\",\n      \"status\": \"missing\",\n      \"missing_reason\": \"not_collected\"\n    },\n    {\n      \"id\": \"baseline.manifest\",\n",
+            "with": "    {\n      \"id\": \"baseline.manifest\",\n"
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "missing_source_entry",
+        "pointer": "/run"
+      }
+    },
+    {
+      "id": "reject-duplicate-kind",
+      "note": "a second lockfile source",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "    {\n      \"id\": \"baseline.lockfile\",\n      \"kind\": \"lockfile\",\n      \"run_role\": \"baseline\",\n      \"status\": \"missing\",\n      \"missing_reason\": \"not_collected\"\n    },\n    {\n      \"id\": \"baseline.manifest\",\n",
+            "with": "    {\n      \"id\": \"baseline.lockfile\",\n      \"kind\": \"lockfile\",\n      \"run_role\": \"baseline\",\n      \"status\": \"missing\",\n      \"missing_reason\": \"not_collected\"\n    },\n    {\n      \"id\": \"baseline.lockfile2\",\n      \"kind\": \"lockfile\",\n      \"run_role\": \"baseline\",\n      \"status\": \"missing\",\n      \"missing_reason\": \"not_collected\"\n    },\n    {\n      \"id\": \"baseline.manifest\",\n"
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/sources/2/kind"
+      }
+    },
+    {
+      "id": "reject-source-ids-not-ascending",
+      "note": "source ids must be strictly ascending by byte value",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"id\": \"baseline.manifest\"",
+            "with": "\"id\": \"baseline.zzz\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/sources/3/id"
+      }
+    },
+    {
+      "id": "reject-too-many-sources",
+      "note": "21 entries; the count is checked before the entries",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"sources\": [",
+            "with": "\"sources\": [SOURCE-PADDING"
+          },
+          {
+            "find": "SOURCE-PADDING",
+            "with_repeat": {
+              "item": "{}, ",
+              "count": 17,
+              "separator": ""
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "too_many_sources",
+        "pointer": "/sources"
+      }
+    },
+    {
+      "id": "reject-lockfile-present",
+      "note": "v0 holds no source but the job log",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "    {\n      \"id\": \"baseline.lockfile\",\n      \"kind\": \"lockfile\",\n      \"run_role\": \"baseline\",\n      \"status\": \"missing\",\n      \"missing_reason\": \"not_collected\"\n    },\n",
+            "with": "    {\n      \"id\": \"baseline.lockfile\",\n      \"kind\": \"lockfile\",\n      \"run_role\": \"baseline\",\n      \"status\": \"present\",\n      \"path\": \"package-lock.json\",\n      \"revision\": \"1111111111111111111111111111111111111111\",\n      \"extent\": \"complete\",\n      \"received_bytes\": 0,\n      \"received_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n      \"authentication\": \"none\",\n      \"line_count\": 0,\n      \"redactions\": 0,\n      \"lines\": [],\n      \"omitted\": []\n    },\n"
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/sources/1/status"
+      }
+    },
+    {
+      "id": "reject-span-unknown-source",
+      "note": "a span names a source id that does not exist",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"labels\": [\"ubuntu-latest\"],\n      \"evidence\": []",
+            "with": "\"labels\": [\"ubuntu-latest\"],\n      \"evidence\": [{\"source_id\": \"baseline.nope\", \"start\": 1, \"end\": 1}]"
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "unknown_reference",
+        "pointer": "/run/runner/evidence/0/source_id"
+      }
+    },
+    {
+      "id": "reject-span-missing-source",
+      "note": "a span cites a source that is missing",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"labels\": [\"ubuntu-latest\"],\n      \"evidence\": []",
+            "with": "\"labels\": [\"ubuntu-latest\"],\n      \"evidence\": [{\"source_id\": \"baseline.lockfile\", \"start\": 1, \"end\": 1}]"
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "span_invalid",
+        "pointer": "/run/runner/evidence/0/source_id"
+      }
+    },
+    {
+      "id": "reject-span-omitted-line",
+      "note": "line 4 is omitted, so a span over it is not included",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"labels\": [\"ubuntu-latest\"],\n      \"evidence\": []",
+            "with": "\"labels\": [\"ubuntu-latest\"],\n      \"evidence\": [{\"source_id\": \"baseline.job_log\", \"start\": 4, \"end\": 4}]"
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "span_invalid",
+        "pointer": "/run/runner/evidence/0"
+      }
+    },
+    {
+      "id": "reject-line-number-shifted",
+      "note": "line 12 is listed as 13",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "{\"n\": 12, \"text\"",
+            "with": "{\"n\": 13, \"text\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "line_map_invalid",
+        "pointer": "/sources/0/lines/8/n"
+      }
+    },
+    {
+      "id": "reject-unknown-member",
+      "note": "no member is allowed beyond the contract's",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"status\": \"provisional\",",
+            "with": "\"status\": \"provisional\",\n  \"comparable\": \"yes\","
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "unknown_field",
+        "pointer": "/comparable"
+      }
+    },
+    {
+      "id": "reject-evaluator-root-cause",
+      "note": "evaluator-only names are rejected anywhere",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "\"selection\": \"aftergreen.success-selection.1\",",
+            "with": "\"selection\": \"aftergreen.success-selection.1\",\n  \"root_cause\": \"x\","
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "evaluator_field",
+        "pointer": "/root_cause"
+      }
+    },
+    {
+      "id": "reject-digest-mismatch",
+      "note": "a changed line without a recomputed digest",
+      "input": {
+        "base": "valid-collected-success.json",
+        "replace": [
+          {
+            "find": "Z Ubuntu\"",
+            "with": "Z Debian\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "digest_mismatch",
+        "pointer": "/evidence_sha256"
+      }
+    },
+    {
+      "id": "reject-too-large",
+      "note": "131,073 bytes",
+      "input": {
+        "base": "valid-collected-success.json",
+        "pad_to_bytes": 131073
+      },
+      "expect": {
+        "result": "reject",
+        "code": "input_too_large"
+      }
+    }
+  ]
+}

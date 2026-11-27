@@ -229,6 +229,7 @@ type sourceDoc struct {
 	lineCount int64
 	lines     []int64 // original line numbers of included lines
 	omitted   []rangeDoc
+	extent    string // v1 and the success artifact: the extent of a present source
 }
 
 type rangeDoc struct {

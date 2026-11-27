@@ -135,6 +135,28 @@ func rankLines(lines []lineDoc) ranking {
 		mark(i, 3)
 	}
 
+	rk := finishRanking(lines, rank)
+	from := -1 // the latest step header with no withheld or too long line after it
+	for i, l := range lines {
+		if l.withheld || l.tooLong {
+			from = -1
+			continue
+		}
+		if markers.StepHeader(markers.Body(l.text)) {
+			from = i
+		}
+		if rank[i] == 0 && from >= 0 && i-from < maxLines {
+			rk.spans = append(rk.spans, stepSpan{from, i})
+		}
+	}
+	return rk
+}
+
+// finishRanking computes what admission needs from each line's rank: the
+// reasons that do not depend on the budget, and the admissible candidates in
+// admission order (by rank, then later lines first) with their encoded sizes.
+func finishRanking(lines []lineDoc, rank []int) ranking {
+	n := len(lines)
 	rk := ranking{rank: rank, base: make([]decision, n)}
 	for i, l := range lines {
 		switch {
@@ -157,19 +179,6 @@ func rankLines(lines []lineDoc) ranking {
 	rk.cost = make([]int, len(rk.cands))
 	for k, i := range rk.cands {
 		rk.cost[k] = lineCost(int64(i+1), lines[i].text)
-	}
-	from := -1 // the latest step header with no withheld or too long line after it
-	for i, l := range lines {
-		if l.withheld || l.tooLong {
-			from = -1
-			continue
-		}
-		if markers.StepHeader(markers.Body(l.text)) {
-			from = i
-		}
-		if rank[i] == 0 && from >= 0 && i-from < maxLines {
-			rk.spans = append(rk.spans, stepSpan{from, i})
-		}
 	}
 	return rk
 }

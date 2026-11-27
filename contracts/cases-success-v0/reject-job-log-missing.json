@@ -1,0 +1,106 @@
+{
+  "schema": "aftergreen.success.v0",
+  "case_id": "synthetic-success-shape",
+  "evidence_class": "collected_public",
+  "created_at": "2026-11-16T12:00:00Z",
+  "status": "provisional",
+  "collection": {
+    "tool": "aftergreen-baseline",
+    "api_version": "2026-03-10",
+    "metadata_authentication": "none"
+  },
+  "redaction": {
+    "status": "applied",
+    "rules": "aftergreen.redaction.1"
+  },
+  "selection": "aftergreen.success-selection.1",
+  "failed_reference": {
+    "repository_id": 4242,
+    "run_id": 9002,
+    "run_attempt": 1,
+    "job_id": 90021,
+    "created_at": "2026-11-02T10:00:00Z",
+    "attempt_started_at": "2026-11-02T10:00:05Z"
+  },
+  "run": {
+    "role": "baseline",
+    "repository": {
+      "id": 4242,
+      "full_name": "example-org/example-repo",
+      "visibility": "public"
+    },
+    "workflow": {
+      "id": 77,
+      "path": ".github/workflows/ci.yml"
+    },
+    "run_id": 9001,
+    "run_attempt": 1,
+    "created_at": "2026-11-01T09:00:00Z",
+    "attempt_started_at": "2026-11-01T09:00:03Z",
+    "event": "push",
+    "branch": "main",
+    "head_sha": "1111111111111111111111111111111111111111",
+    "job": {
+      "id": 90011,
+      "name": "test",
+      "conclusion": "success",
+      "started_at": "2026-11-01T09:00:10Z",
+      "completed_at": "2026-11-01T09:06:00Z"
+    },
+    "checkout": {
+      "status": "unresolved",
+      "reason": "workflow_not_collected",
+      "evidence": []
+    },
+    "matrix": {
+      "status": "unresolved",
+      "reason": "workflow_not_collected",
+      "evidence": []
+    },
+    "runner": {
+      "os": "unknown",
+      "arch": "unknown",
+      "labels": ["ubuntu-latest"],
+      "evidence": []
+    }
+  },
+  "run_completion": {
+    "status": "unresolved",
+    "jobs_listed": 2,
+    "jobs_completed": 2,
+    "latest_job_completed_at": "2026-11-01T09:07:30Z",
+    "run_updated_at": "2026-11-01T09:07:40Z"
+  },
+  "sources": [
+    {
+      "id": "baseline.job_log",
+      "kind": "job_log",
+      "run_role": "baseline",
+      "status": "missing",
+      "missing_reason": "access_denied"
+    },
+    {
+      "id": "baseline.lockfile",
+      "kind": "lockfile",
+      "run_role": "baseline",
+      "status": "missing",
+      "missing_reason": "not_collected"
+    },
+    {
+      "id": "baseline.manifest",
+      "kind": "manifest",
+      "run_role": "baseline",
+      "status": "missing",
+      "missing_reason": "not_collected"
+    },
+    {
+      "id": "baseline.workflow",
+      "kind": "workflow_file",
+      "run_role": "baseline",
+      "status": "missing",
+      "path": ".github/workflows/ci.yml",
+      "missing_reason": "not_collected"
+    }
+  ],
+  "evidence_sha256": "8ebeafab9fdf70ae36cd5ef3779ed80d8aa1bbb390b87f67f297a3459559f7c0"
+}

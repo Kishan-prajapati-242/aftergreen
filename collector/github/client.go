@@ -279,7 +279,13 @@ func identityEncoding(h http.Header) bool {
 // A body over the JSON limit is never parsed, not even in part.
 func (c *collector) getJSON(stage, path string, q url.Values, out any) *Stop {
 	u := &url.URL{Scheme: "https", Host: apiHost, Path: path, RawQuery: q.Encode()}
-	x, s := c.send(stage, u, "GET "+u.RequestURI(), true, false)
+	return c.getJSONRoute(stage, u, "GET "+u.RequestURI(), out)
+}
+
+// getJSONRoute is getJSON with the request recorded under route, for a query
+// that carries text the report must not print.
+func (c *collector) getJSONRoute(stage string, u *url.URL, route string, out any) *Stop {
+	x, s := c.send(stage, u, route, true, false)
 	if s != nil {
 		return s
 	}

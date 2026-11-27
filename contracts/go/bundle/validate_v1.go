@@ -320,6 +320,12 @@ func checkRunV1(v *value, ptr string) (*runDoc, *failure) {
 // checkSourceV1 checks one source; pathGiven reports whether a path member
 // was present.
 func checkSourceV1(v *value, ptr string) (s *sourceDoc, pathGiven bool, f *failure) {
+	return checkSourceRole(v, ptr, "failed")
+}
+
+// checkSourceRole is the v1 source check with the one run role it allows. The
+// success artifact (validate_success.go) uses it with "baseline".
+func checkSourceRole(v *value, ptr, role string) (s *sourceDoc, pathGiven bool, f *failure) {
 	o, f := object(v, ptr, sourceMembersV1, []string{"id", "kind", "run_role", "status"})
 	if f != nil {
 		return nil, false, f
@@ -331,7 +337,7 @@ func checkSourceV1(v *value, ptr string) (s *sourceDoc, pathGiven bool, f *failu
 	if s.kind, f = o.enum("kind", requiredKinds...); f != nil {
 		return nil, false, f
 	}
-	if s.runRole, f = o.enum("run_role", "failed"); f != nil {
+	if s.runRole, f = o.enum("run_role", role); f != nil {
 		return nil, false, f
 	}
 	status, f := o.enum("status", "present", "missing")
@@ -389,7 +395,7 @@ func checkSourceV1(v *value, ptr string) (s *sourceDoc, pathGiven bool, f *failu
 	if o.has("missing_reason") {
 		return nil, false, schemaErr(o.at("missing_reason"), "missing_reason is not allowed for a present source")
 	}
-	if _, f = o.enum("extent", "complete", "prefix", "partial"); f != nil {
+	if s.extent, f = o.enum("extent", "complete", "prefix", "partial"); f != nil {
 		return nil, false, f
 	}
 	if _, f = o.integer("received_bytes", 0); f != nil {

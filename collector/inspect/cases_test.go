@@ -16,7 +16,7 @@ import (
 )
 
 // The input bundles of contracts/cases-inspection-v0 are built here, by the
-// v1 producer, from invented logs. None is a real GitHub run. Run with
+// v1 producer, from synthetic logs. None is a real GitHub run. Run with
 // -update-cases to rewrite them; the test fails if a stored bundle differs.
 
 var updateCases = flag.Bool("update-cases", false, "rewrite contracts/cases-inspection-v0/bundles from the synthetic logs")

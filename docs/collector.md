@@ -1,6 +1,6 @@
 # Collector
 
-`collector/` is a Go module, standard library only. It reads one failed job of one public GitHub Actions push run and either reports what it found (`aftergreen-probe`) or writes an evidence bundle v1 ([contract](../contracts/bundle-v1.md)) of that job (`aftergreen-collect`). Requests are read-only `GET`s.
+`collector/` is a Go module, standard library only. It reads one failed job of one public GitHub Actions push run. Then it reports what it found (`aftergreen-probe`), writes an evidence bundle v1 ([contract](../contracts/bundle-v1.md)) of that job (`aftergreen-collect`), audits that bundle's line selection without writing anything (`aftergreen-audit`), previews earlier successful runs that could serve as its baseline (`aftergreen-candidates`), or captures one pinned successful job as a provisional baseline, written as a success artifact ([contract](../contracts/success-v0.md)) (`aftergreen-baseline`). Requests are read-only `GET`s.
 
 ## Commands
 
@@ -10,6 +10,8 @@ Syntax, as run from `collector/` (add `GOTOOLCHAIN=local` before `go`, as in the
 go run ./cmd/aftergreen-probe   [-auth none|gh] [-job JOB_ID] https://github.com/OWNER/REPO/actions/runs/RUN_ID[/attempts/N]
 go run ./cmd/aftergreen-collect [-auth none|gh] [-job JOB_ID] -out FILE https://github.com/OWNER/REPO/actions/runs/RUN_ID[/attempts/N]
 go run ./cmd/aftergreen-audit   [-auth none|gh] [-job JOB_ID] [-saved BUNDLE] https://github.com/OWNER/REPO/actions/runs/RUN_ID[/attempts/N]
+go run ./cmd/aftergreen-candidates [-job JOB_ID] https://github.com/OWNER/REPO/actions/runs/RUN_ID[/attempts/N]
+go run ./cmd/aftergreen-baseline [-auth none|gh] -failed-job JOB_ID -job JOB_ID -out FILE https://github.com/OWNER/REPO/actions/runs/FAILED_RUN_ID/attempts/N https://github.com/OWNER/REPO/actions/runs/BASELINE_RUN_ID/attempts/N
 ```
 
 - **`aftergreen-probe`** prints a JSON report of run, attempt, job and log metadata. It downloads the log, counts and hashes it, and discards it.
@@ -18,7 +20,9 @@ go run ./cmd/aftergreen-audit   [-auth none|gh] [-job JOB_ID] [-saved BUNDLE] ht
   - Stdout gets a JSON summary: counts, digests and the collection report. It never holds log text, a signed URL or a credential.
   - Exit status: 0 for a bundle with a complete job log; 3 for a bundle whose job log is missing or incomplete; 1 when nothing was written; 2 for invalid arguments, before any request.
   - Keep bundles outside version control. A bundle is sanitized, but see [Limitations](#limitations).
-- **`aftergreen-audit`** makes the same collection, keeps the log in memory, writes nothing, and prints a [selection audit](#selection-audit).
+- **`aftergreen-audit`** makes the same collection and builds the same bundle, both in memory. It writes nothing, and prints a [selection audit](#selection-audit) of that bundle's line selection: counts and line numbers only.
+- **`aftergreen-candidates`** reads the failed run, attempt and jobs as a collection does, then searches for earlier successful runs and prints a [preview of baseline candidates](#baseline-candidates). It downloads no log, sends no credential and writes nothing.
+- **`aftergreen-baseline`** re-reads a pinned failed job and a pinned successful job and checks the pair. Only if every check passes, and the artifact's metadata is valid, does it download the successful job's log. It writes a [success artifact](#baseline-capture) to `FILE`, which must not exist. Exit status: 0 when the artifact was written; 1 when nothing was written; 2 for invalid arguments or an unusable `FILE`, before any request; 3 when the artifact was written but the report could not be printed.
 
 Check a bundle with either validator. Both print the same single JSON line. These examples run from the repository root and check the producer fixture stored there. For your own bundle, give its absolute path instead:
 
@@ -38,7 +42,7 @@ node contracts/ts/validate.ts -schema v1 contracts/cases-v1/valid-producer-fixtu
 5. **Only now, with `-auth gh`,** obtain the GitHub CLI's stored github.com login (see [Credential](#credential)).
 6. `GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs`. This is the only request that may carry the credential.
 7. Follow its 302 only if the destination passes the [host policy](#network-policy). The download is unauthenticated and is limited to 2 MiB.
-8. `aftergreen-collect` only: build, validate and check the bundle ([From log to bundle](#from-log-to-bundle)), then write it.
+8. `aftergreen-collect` and `aftergreen-audit`: build, validate and check the bundle ([From log to bundle](#from-log-to-bundle)). `aftergreen-collect` then writes it; `aftergreen-audit` audits its selection and writes nothing. `aftergreen-probe` builds no bundle.
 
 The collection stops at the first error, limit or ambiguity, such as several failed jobs without `-job`. It never retries.
 
@@ -55,7 +59,7 @@ The collection stops at the first error, limit or ambiguity, such as several fai
 
 - **Log over the limit:** only its first 2 MiB are read, and it is marked `prefix`.
 - **End not verifiable:** an HTTP/1 body with neither Content-Length nor chunked encoding ends when the connection closes, so a cut connection would look complete. It is marked `partial`, never `complete`.
-- **Rate limits:** before the run request, the collection stops (`rate_limit_low`) if fewer unauthenticated core requests remain than it could need: 6, or 5 with `-auth gh`. It stops at a reported rate limit, and once a response reports 0 requests remaining, no further API request is sent.
+- **Rate limits:** before the run request, the collection stops (`rate_limit_low`) if fewer unauthenticated core requests remain than it could need: 6, or 5 with `-auth gh`. For `aftergreen-candidates` that number is 21. GitHub documents that `GET /rate_limit` itself does not count against the allowance. The collection stops at a reported rate limit, and once a response reports 0 requests remaining, no further API request is sent.
 
 ### Network policy
 
@@ -173,7 +177,147 @@ Package `collector/logbundle` turns the received bytes into the job-log source o
     - `saved_log_missing`: the saved bundle has no job log;
     - `saved_bundle_invalid`.
 - **The requests.** They are the requests of one `aftergreen-collect` run, under the same limits and host policy, with the credential (with `-auth gh`) on the job-log request only.
-- **Exit status:** 0 for an audit (and, with `-saved`, a comparison); 3 when a saved bundle was given but not compared; 1 when no audit was produced; 2 for invalid arguments, before any request. Under `go run`, an exit status other than 0 is reported as 1, with Go printing `exit status N`. Build the command to see its own exit status.
+- **Exit status:** 0 for an audit (and, with `-saved`, a comparison); 3 when a saved bundle was given but not compared; 1 when no audit was produced; 2 for invalid arguments, before any request. Under `go run`, an exit status other than 0 is reported as 1, with Go printing `exit status N`. Build the command, as the README shows, to see its own exit status.
+
+## Baseline candidates
+
+`aftergreen-candidates` lists earlier runs that a person could review as the passing baseline for one failed job. It never chooses one: `baseline_chosen` is always `false`.
+
+1. **The failed side.** Steps 1 to 4 of [a collection](#what-a-collection-does), all unauthenticated, with the same checks: a public repository, a completed `push` attempt with conclusion `failure`, and the single failed job or the one named by `-job`. When several jobs failed, the preview lists their IDs, but not their names; `aftergreen-probe` shows those. If the attempt has no workflow ID, no usable `head_branch`, no `created_at` or `run_started_at` timestamp, or the job has no name, the preview stops (`failed_run_incomplete`) before searching.
+2. **One search.** `GET /repos/{owner}/{repo}/actions/workflows/{workflow_id}/runs` with `branch` set to the failed attempt's `head_branch`, `event=push`, `status=success`, `created=<` the failed run's `created_at`, `exclude_pull_requests=true` and `per_page=5`. GitHub documents that such filtered searches return at most 1,000 runs. It does not document their order, so the five listed are not known to be the most recent. Every listed run must state `"private": false`; otherwise the preview stops and reports none of them. A run listed twice is shown once.
+3. **Run checks**, made on the search's description of each run. The filters are not trusted, so each is checked again:
+
+   | Check | Passes when |
+   | --- | --- |
+   | `same_repository` | the repository ID and name (in any letter case), and the head repository's ID, are the failed run's |
+   | `same_workflow_id` | the workflow ID is the failed run's |
+   | `push_event` | the event is `push` |
+   | `completed_with_success` | the status is `completed` and the conclusion `success` |
+   | `same_branch_name` | `head_branch` is exactly the failed attempt's |
+   | `created_before_failed_run` | `created_at` is strictly before the failed run's, cut to whole seconds |
+   | `attempt_started_before_failed_attempt` | `run_started_at` of the listed attempt is strictly before the failed attempt's |
+
+   A value the search does not give makes its check `unknown`, not `fail`: a missing repository, head repository, workflow ID, event, status, conclusion, branch or timestamp. `head_branch` is compared as a name; whether it names a branch or a tag is not checked.
+
+   GitHub does not document which attempt a listed run describes. The preview takes the attempt number (`run_attempt`) and `run_started_at` that the search gives, and reads that attempt's jobs. A run whose listed attempt is not 1 is a rerun. When the failed attempt is itself a rerun, every time check compares with that attempt's `run_started_at`, which is later than the start of the run's first attempt, and a note says so.
+4. **Job checks**, only for a run whose run checks all passed. Its jobs are listed from the attempt-specific route, up to 3 pages of 100, and names are compared exactly, in memory:
+
+   | Check | Passes when |
+   | --- | --- |
+   | `one_job_with_same_name` | exactly one job in a complete list has the failed job's name |
+   | `job_succeeded` | that job's conclusion is `success`; a missing conclusion is `unknown` |
+   | `job_timeline_coherent` | its status is `completed`, and the listed attempt's `run_started_at` ≤ its `started_at` ≤ its `completed_at` |
+   | `job_completed_before_failed_attempt_started` | its `completed_at` is strictly before the failed attempt's `run_started_at`, and the failed job's times place it within that attempt |
+
+   `job_timeline_coherent` never fails. A missing or contradictory status or time makes it `unknown`, with a reason that names what the data shows, such as `job_status_missing`, `job_status_not_completed`, `started_at_missing`, `completed_at_missing`, `job_started_before_listed_attempt` or `job_completed_before_started`. In a rerun attempt, a job that started before its listed attempt may have been carried over from an earlier attempt. A first attempt has no earlier attempt. Either way, the preview does not establish why.
+
+   When a single job with the name is found, a `completed_at` at or after the failed attempt's start fails `job_completed_before_failed_attempt_started`, whatever the job's status, conclusion or timeline.
+
+   The failed attempt's start is shown to bound the failure only if the failed job's times place it within that attempt. Otherwise a completion before the attempt's start is `unknown`, and a note says so; a later completion still fails. The reasons:
+   - `failed_job_started_at_missing`;
+   - `failed_job_started_before_failed_attempt`: the failed job's `started_at` is earlier than its attempt's `run_started_at`;
+   - `failed_job_completed_before_started`: its `completed_at` is earlier than its `started_at`.
+
+   So a `candidate` has one job with the failed job's name, and that job:
+   - is completed;
+   - succeeded;
+   - started at or after its listed attempt's start, and did not complete before starting;
+   - completed before the failed attempt started, which the failed job's times show to bound the failure.
+
+   Several jobs with that name make `one_job_with_same_name` `unknown`, and their IDs are listed, at most 10. So does a list cut by the page limit. A missing job is `fail` in a first attempt's complete list, but `unknown` in a rerun attempt's list, which is not known to include the jobs that were not rerun.
+
+   The name must first single out the failed job in its own attempt. `failed.same_name_jobs` counts the failed attempt's jobs with that name. If it is more than 1 (`failed_job_name_not_unique`), or the failed attempt's job list is incomplete (`failed_job_list_partial`, possible with `-job`), every run's `one_job_with_same_name` is `unknown`, and no job list is read.
+
+   A job list that holds a job of another run or attempt (`job_list_other_run_or_attempt`), or that is malformed (`job_list_invalid`), makes that run `unknown`, and the preview goes on to the next run.
+5. **Results.** A check is `pass`, `fail`, `unknown` when the data could not establish it, or `not_checked`. A result other than `pass` has a fixed reason, such as `not_earlier`, `run_started_at_missing`, `job_list_partial`, `run_checks_not_all_passed`, `no_single_job` or `preview_stopped`. A run is `not_candidate` when any check failed, `unknown` when none failed but one did not pass, and `candidate` when every check passed.
+6. **Facts, shown and not checked:**
+   - whether `head_sha` is the failed run's. The SHA, and this fact, are shown only for a run whose `created_before_failed_run` passed; for any other run the fact is `unknown`. The commit of a later run may be the failure's repair, which a later comparison must not see as evidence. Such a run is still listed by its run ID, with its times and run checks, and its commit can be looked up from that ID;
+   - whether the two jobs requested the same runner labels, compared as sets. These are the labels the jobs asked for, not a description of the machines: the same label can name different runner images at different times;
+   - `matrix: unresolved`;
+   - `job_identity: not_established`.
+
+What `candidate` means: every check above passed, and nothing more. It is not a finding that the run is comparable.
+
+- A job with the same name in the same workflow may be defined differently. The workflow file is not read, and the two commits may hold different versions of it.
+- These API responses carry no matrix values. A job name that looks like a matrix name is compared as plain text.
+- `head_sha` is run metadata. Which commit each job checked out, and whether one commit is an ancestor of the other, are not established.
+- The times are the API's. A job with conclusion `success` does not show that any test ran.
+- **Rerun job lists are not documented.** GitHub does not say what a rerun attempt's job list holds: whether jobs that were not rerun are listed, under which `run_attempt`, or with which times. The preview treats these cases as `unknown`, without guessing what GitHub did:
+  - a job of another attempt in the list;
+  - a missing job in a rerun attempt;
+  - a job that started before its listed attempt.
+
+  One case cannot be told apart. A job that was not rerun may be listed under the rerun attempt, with that attempt's `run_attempt` or none, and with times inside it. It then looks like a rerun job and can pass.
+
+  The same holds on the failed side. A failed job listed that way under a rerun failed attempt makes the attempt's start look like a bound on the failure, although the job may have failed earlier. A run created after the failed run still cannot pass, because `created_before_failed_run` is checked as well. Whether GitHub ever lists jobs that way is not established.
+- **The search cuts off at whole seconds.** The search asks for runs created before the failed run's `created_at`, cut to whole seconds. Each run's `created_at` must be strictly earlier than that same cutoff. So a run created in the same second as the failed run is never a candidate, even if it was created first. Whether GitHub applies the time of day in the `created` filter at all is not established. If it applied only the date, runs from earlier on the same day would not be listed. Either way, the local check keeps a later run from passing.
+- No log, workflow file, commit or diff is read, and no cause of the failure is inferred.
+
+**What it prints.** IDs, timestamps re-formatted in UTC, counts, the fixed check names, results and reasons, the requests made, and the owner and repository names of the URL, as validated. The search's request is recorded with a placeholder for the branch name, which is sent to GitHub but not printed. `search.total_count` is absent unless GitHub reported it. A stop names the condition that failed, not GitHub's value: for example "the event is not push", never the event itself. The preview never prints a job, step, workflow or branch name, a path, a runner label, a commit message, an author name or e-mail address, a raw response or log text.
+
+**Limits.** The [limits of a collection](#limits) apply. The preview needs at most 22 requests, `GET /rate_limit` included: the run, the attempt, 3 job pages, the search and 3 job pages for each of 5 runs. It stops before the run request unless 21 unauthenticated core requests remain. It stops at the first rate limit, budget limit or error, and never retries. A stop while job lists are being read leaves the job checks of the runs not yet read `not_checked` (`preview_stopped`).
+
+**Exit status:** 0 for a complete preview, with or without a candidate; 1 when it stopped or is incomplete; 2 for invalid arguments, before any request. Under `go run`, 2 is reported as 1, as for `aftergreen-audit`.
+
+## Baseline capture
+
+`aftergreen-baseline` captures one successful job, which a person pinned, as a provisional baseline for one failed job, which they also pinned. Both run URLs must name their attempt, and both jobs must be given. Nothing is chosen, searched or ranked. A successful job is never written as bundle v1, which holds failed jobs only; it is written as a [success artifact v0](../contracts/success-v0.md).
+
+Before any request, `FILE` must not exist, and its directory must exist and allow a file to be created and hard-linked there: a probe file and a link to it are created and removed. If either cannot be removed, the command stops and gives their name prefix, `.FILE.probe-`, on stderr.
+
+1. **Read both pins again**, without a credential: `GET /rate_limit`, then for each run the run, the pinned attempt and its attempt-specific job list.
+   - Both responses for each run must state `"private": false`, and the identities must be the pinned ones.
+   - Each job list must be complete: up to 3 pages of 100.
+   - The pinned job must be in its list.
+
+   Otherwise the capture stops before the pairing.
+2. **Check the pair.** Each check is `pass`, `fail` or `unknown`, and the report lists them all. Any result other than `pass` stops the capture, and then no credential is obtained and no log is requested. In order:
+   - the same repository (ID and name), the same workflow ID, `push` events and the same branch name;
+   - the failed attempt completed with `failure`, the successful attempt with `success`;
+   - the failed job's conclusion is `failure`; the successful job's status is `completed` and its conclusion `success`; both state their pinned attempt;
+   - both jobs have a name, the two names are equal, and each occurs once in its own complete job list. A job without a name makes these checks `unknown`;
+   - each job ran within its attempt: the attempt's start ≤ the job's start ≤ its completion;
+   - the successful run was created before the failed run (whole seconds), its attempt started before the failed attempt, and its job completed before the failed attempt started;
+   - every listed job of the successful attempt, the pinned one included, states the pinned run and attempt and the status `completed`, and ran within the attempt and before the failed attempt started: the attempt's start ≤ the job's start ≤ its completion, which is before the failed attempt's start. It fails for a job of another run or attempt, a status other than `completed`, or a violated comparison between two present times: the attempt's start and the job's start, the job's start and its completion, or its completion and the failed attempt's start. A fail wins over a missing value. Otherwise, any missing value makes it `unknown`, even when the times that are present contradict each other in some other way: such a job may not have finished. The reason given is the first failing job's, in list order, or else the first reason of the first job with missing data.
+3. **Record what is known about the whole run's completion,** without calling it one. The API reports no completion time for a run, so `run_completion` is always `unresolved`. It records:
+   - how many jobs were listed and how many completed: status `completed` and a completion time. An artifact is written only when the two are equal;
+   - the latest of those completions;
+   - the attempt's `updated_at`.
+
+   Neither timestamp is a completion time, and every listed job passing the check above does not establish one either. The artifact is `provisional`, never comparable.
+4. **Check the artifact's metadata,** still before any credential. The artifact is built with a job log that holds no line and checked with the success validator: the fixed timestamp form, the name and path patterns, and the timeline of the contract's section 6, which also requires each run to be created no later than its attempt started. Metadata that a success artifact cannot hold stops the capture with `metadata_not_representable`. Timestamps are taken as GitHub gave them and never re-formatted for the artifact, so one in another form, such as with fractions of a second, stops it too.
+5. **Download the successful job's log,** only now. With `-auth gh`, the credential is obtained at this step and sent only on the job-log request, as in a collection. The download is limited to 2 MiB and held in memory. A log that is not received completely (`log_limit`, `unframed_body`, a cut transfer) or not received at all stops the capture.
+6. **Build the artifact.** The log is numbered, cleaned and redacted as in [From log to bundle](#from-log-to-bundle), and selected by rule `aftergreen.success-selection.1`, which suits a passing log: a passing log has no failure to center on, so the rule keeps the job's structure. Candidates, in this order:
+   - every step header (a line whose text, after an optional timestamp, starts with `##[group]Run` and a space);
+   - the 3 lines after each step header;
+   - the first 40 and last 20 lines: the job's setup and its end.
+
+   Admission, budgets, limits and omission reasons are those of a bundle. The rule uses no error signal and adds no step span.
+7. **Check, then write.** The artifact is checked with the success validator and for any 12-character piece of the credential. It is written to a temporary file in `FILE`'s directory with mode 0600, synced, and linked to `FILE`, which fails rather than overwrite an existing file. The directory is then synced, as a best effort.
+   - A failed check stops the capture at stage `artifact`, before any file is written.
+   - A failed write removes the temporary file and leaves no artifact. The report's outcome is then `stopped`, at stage `write`.
+   - A temporary file that cannot be removed is named on stderr and noted in the report. It holds some or all of the redacted artifact. A process killed during the write can leave one too, and a process killed during the probe can leave the empty probe files.
+
+**What it prints.** The capture report, which holds:
+- the IDs, and the owner and repository name as given in the URLs: they appear in `failed`, `baseline` and each request's route;
+- timestamps, re-formatted from their parsed values, and empty when GitHub's value is not an RFC 3339 timestamp;
+- the check results and counts;
+- the log's received bytes, line count and SHA-256;
+- the artifact's evidence digest and its included and omitted counts;
+- the requests.
+
+The baseline's `head_sha` is printed only when its run was shown to be created before the failed run: a later run's commit may be the repair of the failure. No log text, and no job, step, workflow or branch name, is printed. The artifact itself holds the selected, redacted lines and the names: keep it outside version control.
+
+**Limits.** Those of a collection. A capture makes at most 13 requests, `GET /rate_limit` included: 5 for each run (the run, the attempt, up to 3 job pages), the job-log link and the download. It stops before the first run request unless 10 unauthenticated core requests remain, or 11 without `-auth gh`.
+
+**What it does not establish.**
+- that the two runs are comparable;
+- that the whole successful run finished before the failed run started;
+- which commit either job checked out;
+- the matrix;
+- whether one commit is an ancestor of the other.
+
+A matching job name does not establish the same job, and the artifact is not a comparison. Names are compared exactly, so a matrix job whose name includes its matrix values, such as a runtime version, cannot be paired with a job of another value.
 
 ## Limitations
 
@@ -182,13 +326,14 @@ Package `collector/logbundle` turns the received bytes into the job-log source o
   - GitHub masks registered secrets as `***` before the log is stored. That covers only secrets registered with GitHub.
   - Treat a bundle as sanitized, not as secret-free.
 - **Withholding is conservative.** A coloured line, or a line with `\"`, that matches any rule is dropped whole. The `url-query` and `email` rules also hit harmless URLs and addresses. The summary counts omitted lines by reason. A withheld line also keeps its step's span out.
+- **A success artifact keeps more ordinary lines.** The success selection keeps the first 40 lines, where a bundle keeps 5; these usually describe the runner, its image and the token's permissions. It also keeps the 3 lines after every step header, which usually hold the step's script, `with:` inputs or `env:` values. Redaction treats them like any other line, so a value its rules do not recognize, such as a webhook URL with the secret in its path, stays in the artifact.
 - **Step spans include ordinary lines.** A span can add up to 475 lines that match no signal, including the failing step's printed script and its `env:` and `with:` values. Redaction treats them like any other line. So a bundle can now hold more values that the rules do not recognize, such as a webhook URL with the secret in its path, or a password passed as a command-line flag.
 - **Selection is keyword-based.** The lines that explain a failure may not be selected. Step headers are not selection signals. A step header can be cited for a failure line only when its whole step span fits. A long step, a withheld or over-long line in the step, or a crowded log leaves the step undetermined. When a header is cited, it is only the nearest earlier header-shaped line, which does not prove that this step printed the line.
 - **Cut logs.** A log over 2 MiB loses its end. In a `prefix` or `partial` log, the last line may be cut short.
 - **Visibility is read once.** The repository is shown public by the unauthenticated run and attempt responses. The job-log request comes seconds later, and a change of visibility in between would not be noticed.
-- **Narrow scope.** One failed job of one public push run. No baseline run is selected, and no workflow file, manifest or lockfile is fetched.
+- **Narrow scope.** One failed job of one public push run. `aftergreen-candidates` lists earlier runs, and `aftergreen-baseline` captures one successful job that a person pinned; nothing chooses a baseline. No workflow file, manifest or lockfile is fetched, and nothing compares a failed bundle with a success artifact yet.
 - **Producer claims.** A bundle states what the producer says it collected. Nothing in it proves that it came from GitHub.
-- **Tested mostly offline.** Except as recorded in the [README](../README.md), the collector has been exercised only against local mock servers and invented fixtures.
+- **Tested mostly offline.** Except as recorded in the [README](../README.md), the collector has been exercised only against local mock servers and synthetic fixtures.
 
 ## Tests
 
@@ -206,6 +351,46 @@ All tests are offline. They use local TLS mock servers, a refusing test transpor
   - a deterministic run of 1,500 random logs built from awkward fragments.
   - step spans: 28 synthetic logs with hand-derived selections and cited step headers, checked through the inspector and its verifier. Also comparisons with spans turned off (only `outside_selected_span` lines may become included), 200 random logs, range pressure, exact limit checks, and the two trade-offs above (an observation pushed out of the inspector's list, and an unrecognized value in an included env block).
   - Negative controls: shifted line numbers, a missing omission, redaction turned off, and v1 output given to the v0 validator.
+  - the success selection:
+    - a synthetic passing log with hand-derived line fates: step headers, the lines after them, the head and tail, redacted and over-long lines, and an error-shaped line that stays out;
+    - the line limit, with later lines admitted first;
+    - inputs that must give no artifact: an incomplete log, a job that did not succeed, and contradictory timestamps, each checked by the reason or pointer in its error. The metadata check without a log must give the same error for each refusal that is not about the log.
 - `github`:
   - the whole path from mocked API to validated bundle, compared with [a golden bundle](../contracts/cases-v1/valid-producer-fixture.json);
-  - credential placement, including negative controls for a credential on a metadata request or the download.
+  - credential placement, including negative controls for a credential on a metadata request or the download;
+  - baseline candidates: synthetic cases with hand-written expected states, check results, request counts and stops. They cover:
+    - a valid earlier run, and runs of another workflow, branch, repository or event;
+    - renamed, matrix and same-name jobs, and a failed job whose name is not unique;
+    - reruns on either side, and job lists that hold another attempt's jobs;
+    - runs that are not earlier, including the same second and fractions of a second;
+    - missing or contradictory run metadata, job status, conclusion and job times;
+    - job-page, request and rate limits, and a stopped search;
+    - invalid input.
+  - The preview's output at the most it can request and list stays under 64 KiB and holds no name. Sentinels in the mocked runs' `name`, `path`, `head_branch`, `display_title`, `actor` and `head_commit`, in the jobs' `name`, `labels`, `runner_name`, `workflow_name`, `head_branch`, step names and `status`, and in an unexpected event or conclusion that stops the preview do not reach the output.
+  - baseline capture, in synthetic pairs:
+    - a valid baseline, with `-auth gh` and without a credential, and an allowance of 10 requests, enough only with `-auth gh`;
+    - a table of pairs that must stop. For each, it checks the stop, every check result, the request count, whether the baseline's `head_sha` was printed, that no credential was obtained, no log requested and no artifact returned before the checks passed, and that no sentinel reaches the report. The table covers the next eight items;
+    - mismatched identity or outcome: repository, run, visibility, workflow, branch, event, an attempt or job that did not fail or succeed as pinned or did not complete, job name, a name that is not unique, a missing job, on the baseline side and, where it applies, the failed side;
+    - an attempt beyond the run's latest, and an attempt response for another attempt;
+    - a partial rerun: a job of another attempt, a job that does not state its attempt;
+    - contradictory timing on either side, a baseline created in the failed run's second, another job that completed after the failed attempt started, and another job without a completion time;
+    - another job that says it is in progress, has an unexpected status, states no status or no attempt, started before its attempt, completed before it started, or has no start time; and a job that completed after the pinned failed attempt started but before that run's later rerun did;
+    - jobs without names, and metadata that a success artifact cannot hold, which must stop before the credential;
+    - an incomplete job list on either side, and too low an allowance;
+    - log access and size failures, an unverifiable end and a missing credential;
+    - outside the table: boundary times that must pass (a job that starts with its attempt, completes as it starts, or completes one second before the failed attempt starts), the counts of listed and completed jobs; and that the artifact records the pinned failed attempt when that run has a later rerun;
+    - tested directly on the checks: the all-jobs check's reasons and precedence, including a job of another run or attempt, which the job listing already refuses; that checks 16 to 18 compare with the pinned failed attempt, not the run's latest attempt; and their reasons when a start time is missing;
+    - redaction and a credential piece in the log;
+    - sentinels in the runs' `name`, `path`, `head_branch`, `display_title`, `actor` and `head_commit`, the jobs' `name`, `labels`, `runner_name`, `workflow_name` and `head_branch`, and the log, none of which may reach the report;
+    - an `updated_at` that is not a timestamp and a completion time in another form, neither of which may reach the report;
+    - invalid input.
+- `cmd/aftergreen-baseline`:
+  - invalid arguments, and a read-only directory or one without hard links: each refused before the capture;
+  - mode 0600, and a stopped capture, which writes nothing even when it returned bytes; a captured outcome without bytes, nil or empty, is reported as `stopped`, at stage `write`;
+  - a failed write and a file that appears just before the link: each reported as `stopped`, at stage `write`;
+  - a report that cannot be printed after the write, including one printed to a closed pipe by a child process (exit status 3);
+  - probe and temporary files that cannot be removed, each reported.
+
+  None of them leaves a partial file at `FILE` or overwrites one.
+
+The contracts module checks the success artifact's conformance cases (`contracts/cases-success-v0/`) and that bundles and success artifacts reject each other. The accepted cases' digests were derived by an independent script, which `go test` does not run; run it by hand to check them ([contracts/README.md](../contracts/README.md#success-artifact-cases)).

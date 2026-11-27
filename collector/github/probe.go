@@ -355,7 +355,7 @@ func (c *collector) run(ref RunRef, rep *Report) (*evidence, *Stop) {
 	}
 
 	// 4. The jobs of this attempt, from the attempt-specific route.
-	jobs, info, s := c.listJobs(base, ref.RunID, attempt, note)
+	jobs, info, s := c.listJobs("jobs", base, ref.RunID, attempt, note)
 	rep.Jobs = info
 	if s != nil {
 		return nil, s
@@ -434,8 +434,8 @@ func runInfo(d *runDoc, latest int64) *RunInfo {
 
 // listJobs lists the jobs of one attempt, up to MaxJobPages pages of 100. A
 // job from another run or attempt stops the probe: those jobs are not this
-// attempt's evidence.
-func (c *collector) listJobs(base string, runID, attempt int64, note func(string, ...any)) ([]jobDoc, *JobsInfo, *Stop) {
+// attempt's evidence. stage names the requests and any stop.
+func (c *collector) listJobs(stage, base string, runID, attempt int64, note func(string, ...any)) ([]jobDoc, *JobsInfo, *Stop) {
 	route := fmt.Sprintf("%s/attempts/%d/jobs", base, attempt)
 	var jobs []jobDoc
 	var total int64
@@ -444,27 +444,27 @@ func (c *collector) listJobs(base string, runID, attempt int64, note func(string
 	for page := 1; page <= c.lim.MaxJobPages; page++ {
 		var doc jobsDoc
 		q := url.Values{"per_page": {"100"}, "page": {strconv.Itoa(page)}}
-		if s := c.getJSON("jobs", route, q, &doc); s != nil {
+		if s := c.getJSON(stage, route, q, &doc); s != nil {
 			return nil, nil, s
 		}
 		pages = page
 		switch {
 		case doc.TotalCount == nil || *doc.TotalCount < 0:
-			return nil, nil, &Stop{Stage: "jobs", Code: "invalid_response", Detail: "total_count is missing"}
+			return nil, nil, &Stop{Stage: stage, Code: "invalid_response", Detail: "total_count is missing"}
 		case page == 1:
 			total = *doc.TotalCount
 		case *doc.TotalCount != total:
-			return nil, nil, &Stop{Stage: "jobs", Code: "invalid_response", Detail: "total_count changed between pages"}
+			return nil, nil, &Stop{Stage: stage, Code: "invalid_response", Detail: "total_count changed between pages"}
 		}
 		for _, j := range doc.Jobs {
 			switch {
 			case j.ID < 1:
-				return nil, nil, &Stop{Stage: "jobs", Code: "invalid_response", Detail: "a job has no id"}
+				return nil, nil, &Stop{Stage: stage, Code: "invalid_response", Detail: "a job has no id"}
 			case j.RunID != runID:
-				return nil, nil, &Stop{Stage: "jobs", Code: "attempt_mismatch",
+				return nil, nil, &Stop{Stage: stage, Code: "attempt_mismatch",
 					Detail: fmt.Sprintf("job %d belongs to run %d, not run %d", j.ID, j.RunID, runID)}
 			case j.RunAttempt != nil && *j.RunAttempt != attempt:
-				return nil, nil, &Stop{Stage: "jobs", Code: "attempt_mismatch",
+				return nil, nil, &Stop{Stage: stage, Code: "attempt_mismatch",
 					Detail: fmt.Sprintf("job %d belongs to attempt %d, not attempt %d", j.ID, *j.RunAttempt, attempt)}
 			}
 			if j.RunAttempt == nil {
