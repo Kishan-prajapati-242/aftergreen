@@ -20,9 +20,14 @@ Early. What exists today:
   - Only if every check passes does it download the successful job's log and write a redacted, validated artifact.
   - The artifact is provisional: whether the whole successful run finished before the failed run started is unresolved, because the API reports no run completion time. Checkout and matrix stay unresolved too.
   - Bundle v1 still holds failed jobs only. The success artifact has a Go validator, but no TypeScript one yet.
+- **An offline pair comparison** (`aftergreen-pair`, [contract](contracts/pair-comparison-v0.md)) of one failed v1 bundle with one success artifact captured for it.
+  - It validates both. It refuses a pair whose `failed_reference` does not name the failed bundle's run, and inputs given in the wrong order.
+  - It lists differences side by side: run and job metadata, and the pattern observations of each side's included log lines, with their line numbers and up to 3 equal lines among the other side's included lines.
+  - It also counts each side's omitted lines by reason, and lists what neither document establishes: the whole run's completion, checkout, matrix, commit ancestry and missing source files.
+  - A result is always indeterminate. It never says the runs are comparable or what caused the failure, and it copies no log text.
 - **Twelve simulated development cases** ([eval/dev](eval/dev/README.md)) with expected comparison results.
 
-Not built yet: choosing a baseline run, comparing a failed bundle with a success artifact, a two-run bundle, collecting workflow and dependency files, retrieval, model analysis, the web application and any hosted service.
+Not built yet: choosing a baseline run, a two-run bundle, collecting workflow and dependency files, retrieval, model analysis, the web application and any hosted service.
 
 ## Requirements
 
@@ -34,7 +39,7 @@ Not built yet: choosing a baseline run, comparing a failed bundle with a success
 
 Run the commands below from the repository root. Each `sh` block can be pasted as it is.
 
-Collecting a run reaches GitHub, so it is shown as syntax. `RUN_URL` is `https://github.com/OWNER/REPO/actions/runs/RUN_ID`, optionally followed by `/attempts/N`. `FILE` must be a path that does not exist yet, in a directory that does. Use an absolute path outside the repository, because the command runs inside `collector/`:
+Collecting a run reaches GitHub, so it is shown as syntax. `RUN_URL` is `https://github.com/OWNER/REPO/actions/runs/RUN_ID`, optionally followed by `/attempts/N`. `FILE` must be a path that does not exist yet, in a directory that does. Use an absolute path, because the command runs inside `collector/`, and keep the file outside version control: outside the repository, or under the git-ignored `imports/` directory:
 
 ```text
 (cd collector && GOTOOLCHAIN=local go run ./cmd/aftergreen-collect [-auth none|gh] [-job JOB_ID] -out FILE RUN_URL)
@@ -45,7 +50,7 @@ Collecting a run reaches GitHub, so it is shown as syntax. `RUN_URL` is `https:/
 ```
 
 - **`-auth`:** without `-auth gh`, everything is unauthenticated. With it, the GitHub CLI's login is sent only on the job-log request. In the one repository tried, the job-log endpoint answered 403 without a credential.
-- **`-job JOB_ID`:** needed when several jobs failed.
+- **`-job JOB_ID`:** for the probe, collect, audit and candidates commands, the failed job; needed when several jobs failed. `aftergreen-baseline` always takes both: `-failed-job` for the failed job and `-job` for the successful one.
 - **Report only:** `aftergreen-probe` prints metadata and writes no bundle.
 - **Audit only:** `aftergreen-audit` collects in memory, writes nothing, and prints pattern counts and capped line-number lists. With `-saved`, it also audits a saved bundle's selection, but only when the collected bytes are the bytes that bundle was built from. The saved bundle must be of the same job: `RUN_URL` must end in its `/attempts/N` and `-job` must give its job, checked before any request. Under `go run`, an exit status other than 0 is reported as 1, with Go printing `exit status N`. To see the command's own exit status, build it into the git-ignored `bin/` directory with `(cd collector && GOTOOLCHAIN=local go build -o ../bin/aftergreen-audit ./cmd/aftergreen-audit)`, then run `bin/aftergreen-audit` from the repository root.
 - **Candidates only:** `aftergreen-candidates` is always unauthenticated and writes nothing. It prints a preview of earlier successful push runs that could serve as a baseline; it does not choose one.
@@ -54,9 +59,9 @@ Collecting a run reaches GitHub, so it is shown as syntax. `RUN_URL` is `https:/
   2. From the repository root, create the directory if needed (`mkdir -p imports/live`) and check that the path is ignored: `git check-ignore -v imports/live/NAME.json` must print the `.gitignore` rule for `imports/`.
   3. Run `bin/aftergreen-baseline [-auth gh] -failed-job JOB_ID -job JOB_ID -out imports/live/NAME.json FAILED_RUN_URL BASELINE_RUN_URL` from the repository root. Stdout is the capture report: IDs and the owner and repository name, but no log text. To keep it, redirect it into `imports/live/` as well.
 
-  Exit status: 0 when the artifact was written; 1 when nothing was written; 2 for invalid arguments or an unusable directory, before any request; 3 when the artifact was written but the report could not be printed.
+  Exit status: 0 when the artifact was written; 1 when no artifact was written at `FILE`; 2 for invalid arguments or an unusable directory, before any request; 3 when the artifact was written but the report could not be printed.
 
-Check a bundle with both validators. This example checks the producer fixture stored in the repository; for your own bundle, give its absolute path instead:
+Check a bundle with both validators. This example checks the producer fixture stored in the repository; for your own bundle, give its absolute path instead. `aftergreen-validate` checks bundles v0 and v1 only. A success artifact is validated by `aftergreen-pair` before it compares it:
 
 ```sh
 (cd contracts/go && GOTOOLCHAIN=local go run ./cmd/aftergreen-validate -schema v1 ../cases-v1/valid-producer-fixture.json)
@@ -75,6 +80,15 @@ Compare a simulated v0 bundle:
 ```sh
 (cd collector && GOTOOLCHAIN=local go run ./cmd/aftergreen-compare ../eval/dev/bundles/dev-01.json)
 ```
+
+Compare a failed v1 bundle with a success artifact captured for it. This example compares a synthetic pair stored in the repository, then checks the stored expected result against the same pair:
+
+```sh
+(cd collector && GOTOOLCHAIN=local go run ./cmd/aftergreen-pair ../contracts/cases-pair-comparison-v0/inputs/npm-failure-failed.json ../contracts/cases-pair-comparison-v0/inputs/npm-failure-baseline.json)
+(cd collector && GOTOOLCHAIN=local go run ./cmd/aftergreen-pair -verify ../contracts/cases-pair-comparison-v0/expected/npm-failure.json ../contracts/cases-pair-comparison-v0/inputs/npm-failure-failed.json ../contracts/cases-pair-comparison-v0/inputs/npm-failure-baseline.json)
+```
+
+For your own files, give absolute paths. The result holds no log text. From either input it holds only source IDs and values restricted to fixed forms: IDs, commit SHAs, digests, timestamps, enumerated values, and integers such as line numbers, counts and exit codes. It still describes the inputs, so keep it with them, outside version control. Exit status: 0 for a result, or a result that verifies; 1 when the inputs are not compared or the result does not verify; 2 for invalid arguments or an unreadable file. Under `go run`, 2 is reported as 1.
 
 ## Tests
 
@@ -101,7 +115,13 @@ The tests are offline. Collector tests use local mock servers and synthetic fixt
 - **Checkout is not established.** The run's head commit is recorded as run metadata, never as what the job checked out. Matrix values and runner details stay unresolved.
 - **Baseline candidates are a preview.** The checks compare run metadata, job names, job status and conclusion, and timestamps from one page of one search, in an order GitHub does not document. A `candidate` may still be unsuitable: its workflow file, job definition or matrix may differ, and whether its commit is an ancestor of the failed one is not checked.
 - **A success artifact keeps more ordinary log lines than a bundle:** the first 40 lines, and the 3 lines after every step header, where a step's script, `with:` inputs and `env:` values appear. Values the redaction rules do not recognize stay in it.
-- **A captured baseline is provisional.** It shows that a pinned pair passed fixed checks, not that the runs are comparable. A matching job name does not establish the same job. The commits' ancestry and the whole run's completion are not established, and no comparison exists yet.
+- **A captured baseline is provisional.** It shows that a pinned pair passed fixed checks, not that the runs are comparable. A matching job name does not establish the same job. The commits' ancestry and the whole run's completion are not established.
+- **A pair comparison is indeterminate.** It compares two documents whose log lines were selected by different rules.
+  - A line with no equal line on the other side may still be among that side's omitted lines.
+  - Lines are matched exactly, apart from the leading timestamp, so a line that differs only in a duration or an ID does not match. They are compared after redaction, so different secrets replaced by the same placeholder look equal.
+  - Counts on the two sides are over differently selected lines. A count of 0 on a side that omitted lines does not show the log has no such line.
+  - The same commit SHA does not mean the same checkout.
+  - It does not rank differences or name a cause.
 - **Producer claims.** A bundle's statements are the producer's claims. Nothing in a bundle proves that it came from GitHub.
 - **Live use so far:** one failed job in one public repository, six times. The sixth also read one successful job of an earlier run in that repository. Other repositories have not been tried.
   - 2026-11-08: `aftergreen-probe` without a credential. The job-log endpoint answered 403.
@@ -118,15 +138,15 @@ The tests are offline. Collector tests use local mock servers and synthetic fixt
     - The failed job's name is unique among the attempt's 7 jobs.
     - GitHub reported 912 runs for the search. The preview listed the first 5, created 1 h 25 min to 2 h 5 min before the failed run, and all 5 were `candidate`.
     - Each had one job with the failed job's name that succeeded and completed before the failed attempt started.
-    - That version did not check a job's status or its start time. The preview has changed since. It now also requires `job_timeline_coherent`, and it does not pass the time check when the failed job has no start time or its times do not place it within its own attempt (see the collector guide).
+    - That version did not check a job's status or its start time. The preview has changed since. It now also requires `job_timeline_coherent`, and it does not pass the time check when the failed job has no start time or its times do not place it within its own attempt (see the [collector guide](docs/collector.md#baseline-candidates)).
     - The saved times of the 5 jobs run from their attempt's start, through the job's start, to its completion, and the failed job started 4 seconds after its attempt. Their status was not saved, so what the current preview would report for them is not established.
     - All 5 were created on the date before the failed run's, so this does not show whether GitHub applied the time of day in the `created` filter.
     - No baseline was chosen and no log was read. Whether any of the 5 is comparable was not established.
-  - 2026-11-16 UTC: `aftergreen-baseline -auth gh`, once, for the same failed job and one successful job of an earlier run, both pinned by the owner. It made 9 requests: 7 unauthenticated metadata requests, the authenticated job-log link and the download.
+  - 2026-11-16 UTC: `aftergreen-baseline -auth gh`, once, for the same failed job and one successful job of an earlier run, both given explicitly on the command line. It made 9 requests: 7 unauthenticated metadata requests, the authenticated job-log link and the download.
     - All 18 pairing checks passed, and so did the artifact's metadata check. In that version, the all-jobs check looked only at the other jobs' completion times. It now also requires each job's stated attempt, status and start time. Whether that run's other jobs meet it was not established, because their metadata was not kept.
     - The log was received complete: 182,130 bytes, 1,758 lines. The artifact holds 104 of the lines; the other 1,654 are outside the selected spans, and none was redacted.
     - The validator of that version accepted the artifact, and it is provisional. All 7 jobs of the successful attempt reported a completion time before the failed attempt started. Their status was not checked, so the artifact's job counts follow that version's rule, not the current contract's, which also requires the status `completed`. The current validator (`ValidateSuccessV0`), run offline on 2026-11-27 UTC, still accepts it: it compares the two declared counts, which are equal, and cannot see the jobs' status. Whether the whole run finished before then is unresolved, because the API reports no completion time for a run.
-    - Checkout, matrix, commit ancestry and the workflow, manifest and lockfile contents are not established. Whether the two runs are comparable was not established, and nothing compared them. Whether the selected lines are useful was not checked.
+    - Checkout, matrix, commit ancestry and the workflow, manifest and lockfile contents are not established. Whether the two runs are comparable was not established. Whether the selected lines are useful was not checked.
 
 See [docs/collector.md](docs/collector.md) for the network policy, the credential boundary and the redaction rules.
 
@@ -134,11 +154,12 @@ See [docs/collector.md](docs/collector.md) for the network policy, the credentia
 
 | Path | Contents |
 | --- | --- |
-| `contracts/` | Bundle contracts v0 and v1, success artifact contract v0, comparison contract v0, test cases, Go and TypeScript validators ([README](contracts/README.md)) |
+| `contracts/` | Bundle contracts v0 and v1, success artifact contract v0, comparison contract v0, pair comparison contract v0, test cases, Go and TypeScript validators ([README](contracts/README.md)) |
 | `collector/github` | GitHub client: probe, collection into a bundle, the collection behind the selection audit, the baseline candidate preview and the pinned baseline capture |
 | `collector/logbundle` | Log numbering, cleaning, redaction and selection into bundle v1 and the success artifact, and the selection audit |
 | `collector/inspect` | Inspection of a v1 bundle, and its independent verification |
 | `collector/markers` | The fixed line patterns the inspector and the audit share |
 | `collector/compare` | Comparison of v0 bundles |
-| `collector/cmd/` | `aftergreen-probe`, `aftergreen-collect`, `aftergreen-audit`, `aftergreen-candidates`, `aftergreen-baseline`, `aftergreen-inspect`, `aftergreen-compare` |
+| `collector/pair` | Comparison of a failed v1 bundle with a success artifact captured for it, and its verification |
+| `collector/cmd/` | `aftergreen-probe`, `aftergreen-collect`, `aftergreen-audit`, `aftergreen-candidates`, `aftergreen-baseline`, `aftergreen-inspect`, `aftergreen-compare`, `aftergreen-pair` |
 | `eval/dev/` | Simulated development cases and their expected results |

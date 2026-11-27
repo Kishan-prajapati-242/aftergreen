@@ -1,6 +1,13 @@
 # contracts
 
-Offline contracts for evidence bundles, success artifacts, comparison results and inspection results, with their test cases: shared bundle cases for the Go and TypeScript validators, success artifact cases for the Go validator, and synthetic inspection cases for the inspector. Nothing here touches the network, GitHub, a model or a hosted service.
+Offline contracts for evidence bundles, success artifacts, comparison results, inspection results and pair comparison results, with their test cases:
+
+- shared bundle cases for the Go and TypeScript validators;
+- success artifact cases for the Go validator;
+- synthetic inspection cases for the inspector;
+- synthetic pair comparison cases.
+
+Nothing here touches the network, GitHub, a model or a hosted service.
 
 | Path | Contents |
 | --- | --- |
@@ -10,6 +17,8 @@ Offline contracts for evidence bundles, success artifacts, comparison results an
 | `comparison-v0.md` | Comparison result contract v0, computed from a v0 bundle. v1 bundles are refused by name |
 | `inspection-v0.md` | Inspection result contract v0, computed from a v1 bundle: mechanical observations with line citations, and limitations. No log text, no cause |
 | `cases-inspection-v0/` | Synthetic v1 input bundles (`bundles/`) and their expected inspections (`expected/`), with the script that derived the expected files |
+| `pair-comparison-v0.md` | Pair comparison result contract v0, computed from one failed v1 bundle and one success artifact captured for it. Always indeterminate; no log text, no cause |
+| `cases-pair-comparison-v0/` | Synthetic input pairs (`inputs/`), their expected results (`expected/`), and a `manifest.json` that gives each case's expected result or refusal |
 | `cases/`, `cases-v1/` | Test bundles and a `manifest.json` per version, which states every case's expected result |
 | `cases-success-v0/` | Synthetic success artifacts and a `manifest.json` in the same form, with `derive.py`, which derives the case files' digests independently of the Go validator |
 | `go/` | Go module `aftergreen/contracts`: package `bundle` (`Validate`, `ValidateV1`, `DigestV1`, `ValidateSuccessV0`, `DigestSuccessV0`) and the `aftergreen-validate` command. Standard library only |
@@ -48,7 +57,7 @@ node contracts/ts/validate.ts -schema v1 contracts/cases-v1/valid-producer-fixtu
 
 ## Success artifact cases
 
-- **Validator:** only the Go validator checks `cases-success-v0/`; there is no TypeScript validator for this contract yet. The Go tests also give every accepted success case to the v0 and v1 validators, and every accepted bundle case to the success validator, and expect each to be rejected.
+- **Validator:** only the Go validator checks `cases-success-v0/`; there is no TypeScript validator for this contract yet. `aftergreen-validate` checks bundles v0 and v1 only. A success artifact is checked by `ValidateSuccessV0`, which `aftergreen-pair` also runs on its baseline input before comparing. The Go tests also give every accepted success case to the v0 and v1 validators, and every accepted bundle case to the success validator, and expect each to be rejected.
 - **Digests:** the digests of the case files were derived by `cases-success-v0/derive.py`, a separate Python implementation of the contract's section 7. That includes the two rejected files, `reject-job-log-missing.json` and `reject-jobs-completed-under-listed.json`, so that each is rejected only for the rule it breaks. The Go tests require the validator to give the stored digests of the accepted cases, and every case file to store the digest of its own evidence members. They do not run `derive.py`; run it by hand to check that the stored digests are the ones it derives:
 
   ```sh
@@ -58,7 +67,7 @@ node contracts/ts/validate.ts -schema v1 contracts/cases-v1/valid-producer-fixtu
 ## Inspection cases
 
 - **Input bundles** in `cases-inspection-v0/bundles/` come from the Go producer (`collector/logbundle`), applied to synthetic logs in `collector/inspect/cases_test.go`. They are labelled `simulated`. That test fails if a stored bundle no longer matches the producer's output.
-- **Expected results** in `cases-inspection-v0/expected/` are derived by `cases-inspection-v0/oracle.py`, a separate Python implementation of the contract. The first eleven were derived before the Go inspector was written. After review, both implementations were changed to follow the revised contract, and the oracle derived every file again; only `partial-log` changed, and `no-observations` was added. Later, the producer's step spans ([docs/collector.md](../docs/collector.md)) changed one input bundle, `ambiguous-steps`, which now includes lines 150–208. The oracle derived every file again, and only `expected/ambiguous-steps.json` changed. Its observations at lines 212 and 230, undetermined before, now cite the header-shaped line at 150. That case no longer hides a header in an omitted gap; `failure-in-middle` and `redacted-and-long` still leave a step undetermined because of omitted lines:
+- **Expected results** in `cases-inspection-v0/expected/` are derived by `cases-inspection-v0/oracle.py`, a separate Python implementation of the contract. Running it rewrites every expected file from the input bundles. In `ambiguous-steps`, the producer's step spans ([docs/collector.md](../docs/collector.md)) include lines 150–208, so its observations at lines 212 and 230 cite the header-shaped line at 150. `failure-in-middle` and `redacted-and-long` leave a step undetermined because of omitted lines:
 
   ```sh
   python3 -I contracts/cases-inspection-v0/oracle.py
@@ -66,9 +75,21 @@ node contracts/ts/validate.ts -schema v1 contracts/cases-v1/valid-producer-fixtu
 
 - **Tests:** the Go tests in `collector/inspect` require the inspector to reproduce every expected file, and its verifier to accept each one and to reject forged variants.
 
+## Pair comparison cases
+
+- **Inputs** in `cases-pair-comparison-v0/inputs/` come from the Go producers (`collector/logbundle`), applied to synthetic logs in `collector/pair/pair_test.go` and `collector/pair/cases_test.go`. They are labelled `simulated`. The two `tampered-` files are copies with one included line changed and the digest left as it was. A test fails if a stored input no longer matches the producers' output.
+- **Expected results** in `expected/` are kept apart from the inputs. They are the Go implementation's output, recorded once the hand-written tests in `collector/pair/pair_test.go` passed. Those tests state the expected rows, log facts, observations, matches, unresolved items, limitations and refusals, derived by hand from the synthetic logs. The stored files detect changes; they are not an independent derivation.
+- **The manifest** gives each case's input pair and either its expected result file or its expected refusal, written by hand.
+- **Tests:** the Go tests in `collector/pair` require the comparison to reproduce every expected file byte for byte and the verifier to accept it, and every refusal to match. After a deliberate change, first make the hand-written tests pass, then regenerate the inputs and results, and review the difference:
+
+  ```sh
+  (cd collector && GOTOOLCHAIN=local go test ./pair -run 'TestCompare|TestRows|TestVerify|TestEncode|TestResult')
+  (cd collector && GOTOOLCHAIN=local go test ./pair -run 'TestCase' -update-cases)
+  ```
+
 ## Case manifest
 
-Each case has an `id`, an optional `note`, an `input` and an `expect`.
+This section describes the bundle and success artifact manifests; the pair comparison manifest is described [above](#pair-comparison-cases). Each case has an `id`, an optional `note`, an `input` and an `expect`.
 
 An `input` takes one of these forms:
 
@@ -103,4 +124,5 @@ None of the case bundles was collected from GitHub.
     - Its `authentication` is `gh_cli` because the test puts a stand-in credential source in place of the GitHub CLI. No real login was used.
 - **Success artifacts:** the cases in `cases-success-v0/` are written for these tests. `example-org/example-repo` and every ID, time, hash and line in them are synthetic. The job log's `received_sha256` is not the hash of a log, since no log exists for these lines. It is the SHA-256 of the phrase `synthetic baseline log, not received from anywhere`, with no newline.
 - **Inspection cases:** the input bundles in `cases-inspection-v0/bundles/` are the Go producer's output for synthetic logs written for these tests, and are labelled `simulated` ([Inspection cases](#inspection-cases)). Their expected files are derived from them by the oracle.
+- **Pair comparison cases:** the inputs in `cases-pair-comparison-v0/inputs/` are the Go producers' output for synthetic logs written for these tests, and are labelled `simulated`. `example-org/example-repo`, `example-org/example-renamed`, every workflow path and runner label, and every ID, commit SHA and time in them are invented ([Pair comparison cases](#pair-comparison-cases)).
 - **Identifiers** such as `case_id`, the repository name and the package name are neutral on purpose: an identifier must not give away the diagnosis.

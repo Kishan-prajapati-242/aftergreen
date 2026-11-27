@@ -319,6 +319,8 @@ The baseline's `head_sha` is printed only when its run was shown to be created b
 
 A matching job name does not establish the same job, and the artifact is not a comparison. Names are compared exactly, so a matrix job whose name includes its matrix values, such as a runtime version, cannot be paired with a job of another value.
 
+**Comparing it with the failed bundle.** `aftergreen-pair` ([contract](../contracts/pair-comparison-v0.md)) compares an artifact with a v1 bundle of its failed job, offline. It validates both, and checks that the artifact's `failed_reference` names the bundle's repository, run, attempt, job and attempt start. Its result is always indeterminate.
+
 ## Limitations
 
 - **Redaction is rule-based.**
@@ -327,11 +329,11 @@ A matching job name does not establish the same job, and the artifact is not a c
   - Treat a bundle as sanitized, not as secret-free.
 - **Withholding is conservative.** A coloured line, or a line with `\"`, that matches any rule is dropped whole. The `url-query` and `email` rules also hit harmless URLs and addresses. The summary counts omitted lines by reason. A withheld line also keeps its step's span out.
 - **A success artifact keeps more ordinary lines.** The success selection keeps the first 40 lines, where a bundle keeps 5; these usually describe the runner, its image and the token's permissions. It also keeps the 3 lines after every step header, which usually hold the step's script, `with:` inputs or `env:` values. Redaction treats them like any other line, so a value its rules do not recognize, such as a webhook URL with the secret in its path, stays in the artifact.
-- **Step spans include ordinary lines.** A span can add up to 475 lines that match no signal, including the failing step's printed script and its `env:` and `with:` values. Redaction treats them like any other line. So a bundle can now hold more values that the rules do not recognize, such as a webhook URL with the secret in its path, or a password passed as a command-line flag.
+- **Step spans include ordinary lines.** A span can add up to 475 lines that match no signal, including the failing step's printed script and its `env:` and `with:` values. Redaction treats them like any other line. So a bundle can hold values that the rules do not recognize, such as a webhook URL with the secret in its path, or a password passed as a command-line flag.
 - **Selection is keyword-based.** The lines that explain a failure may not be selected. Step headers are not selection signals. A step header can be cited for a failure line only when its whole step span fits. A long step, a withheld or over-long line in the step, or a crowded log leaves the step undetermined. When a header is cited, it is only the nearest earlier header-shaped line, which does not prove that this step printed the line.
 - **Cut logs.** A log over 2 MiB loses its end. In a `prefix` or `partial` log, the last line may be cut short.
 - **Visibility is read once.** The repository is shown public by the unauthenticated run and attempt responses. The job-log request comes seconds later, and a change of visibility in between would not be noticed.
-- **Narrow scope.** One failed job of one public push run. `aftergreen-candidates` lists earlier runs, and `aftergreen-baseline` captures one successful job that a person pinned; nothing chooses a baseline. No workflow file, manifest or lockfile is fetched, and nothing compares a failed bundle with a success artifact yet.
+- **Narrow scope.** One failed job of one public push run. `aftergreen-candidates` lists earlier runs, and `aftergreen-baseline` captures one successful job that a person pinned; nothing chooses a baseline. No workflow file, manifest or lockfile is fetched. `aftergreen-pair` compares a success artifact with its failed bundle, offline; its result is always indeterminate.
 - **Producer claims.** A bundle states what the producer says it collected. Nothing in it proves that it came from GitHub.
 - **Tested mostly offline.** Except as recorded in the [README](../README.md), the collector has been exercised only against local mock servers and synthetic fixtures.
 
@@ -392,5 +394,29 @@ All tests are offline. They use local TLS mock servers, a refusing test transpor
   - probe and temporary files that cannot be removed, each reported.
 
   None of them leaves a partial file at `FILE` or overwrites one.
+- `pair`: a synthetic pair with expectations derived by hand:
+  - the reference checks, with `created_at` not checkable;
+  - every metadata row, both log facts, and every observation and its matches. The matches include lines that differ only in their timestamp or line number, and a failed line whose text the baseline holds only in an omitted line;
+  - the counts and their scopes, and the unresolved items and limitations.
+
+  It also covers:
+  - refusals for each mismatched reference field, one job ID in both runs, swapped inputs, two documents of one kind, a changed line without a new digest, an empty or non-JSON input and a v0 bundle;
+  - a missing failed log, `prefix` and `partial` extents, a cut last line with an exit code, and a cut last line cited only as a baseline match;
+  - a failed rerun; another repository name, workflow and labels; another branch and job name; and a redaction difference;
+  - near-miss lines that differ in a port, an exit code, letter case or spacing and must not match, and a failed log that omits a step header the baseline holds;
+  - omission counts of every reason, unknown runner values, a duration of centuries, and which side's checkout goes where;
+  - the bounds on observations and matches, with every listed observation citing 3 matches in the size test, and no input text in the result;
+  - verification:
+    - the result itself, another pair's result, a changed count, an added or reordered member;
+    - member names the result schema does not define for that object, which the pointer never names: secret-named and token-shaped ones at the top level, at the end, nested and among the marker and omission counts, and a name defined only for another kind of object;
+    - pointers to known names: reordered, repeated and missing members, a member added where the result has none, and counts keyed by a marker name or an omission reason;
+    - another encoding, a number written another way, a repeated member, a string escape, an extra newline and bytes after the document;
+    - deep nesting, a non-JSON or too large result, and swapped inputs;
+  - the stored cases of `contracts/cases-pair-comparison-v0/`.
+- `cmd/aftergreen-pair`:
+  - invalid arguments, an empty `-verify` value, and flag errors that print only the usage line;
+  - the stored result printed byte for byte;
+  - refusals, including an input over the size limit;
+  - verification, forged member names (including token-shaped ones) kept off stdout and stderr with the pointer at the enclosing object, and unreadable files.
 
 The contracts module checks the success artifact's conformance cases (`contracts/cases-success-v0/`) and that bundles and success artifacts reject each other. The accepted cases' digests were derived by an independent script, which `go test` does not run; run it by hand to check them ([contracts/README.md](../contracts/README.md#success-artifact-cases)).

@@ -22,8 +22,8 @@ import (
 
 // APIVersion is sent as X-GitHub-Api-Version on every API request. It is the
 // version the current REST documentation describes for the endpoints used
-// here (checked 2026-11-07, America/New_York). Requests without the header
-// would get 2022-11-28.
+// here (checked 2026-11-07). Requests without the header would get
+// 2022-11-28.
 const APIVersion = "2026-03-10"
 
 const (

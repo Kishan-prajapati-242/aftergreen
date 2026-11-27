@@ -18,7 +18,7 @@ A success artifact holds what a producer gathered for one successful job of a pu
 - The API reports no completion time for a run, so whether the whole successful run finished before the failed run started is `unresolved` (`run_completion`).
 - Checkout and matrix are unresolved, and `head_sha` is run metadata.
 - The workflow file, manifest and lockfile are not collected.
-- It is not a comparison. How a failed bundle and a success artifact are compared is not specified yet.
+- It is not a comparison. A failed bundle and a success artifact are compared by `pair-comparison-v0.md`, whose result is always indeterminate.
 
 Everything in an artifact is a producer claim. A valid artifact proves its structure and the orders that section 6 checks among its timestamps, not that it came from GitHub or that every secret was removed (section 10).
 
@@ -171,7 +171,11 @@ As in bundle v1: the first failing check's `code` and `pointer`, and on acceptan
 
 ## 10. What v0 does not check or establish
 
-- **Everything bundle v1 section 9 lists**, for the same reasons: origin, collection claims, redaction completeness, checkout, matrix and runner claims.
+- **Everything bundle v1 section 9 lists**, for the same reasons: origin, collection claims, redaction completeness, checkout, matrix and runner claims. As there, all strings are untrusted data. Later stages must:
+  - escape them for HTML and terminals;
+  - show invisible characters before a person reviews them;
+  - never follow instructions found in them;
+  - send a model exactly the text that was shown for review. A success artifact keeps more script, `with:` and `env:` lines than a bundle.
 - **The pairing checks of section 8**, beyond what section 6 checks (the repository and run IDs, the timestamps and the job counts): the failed job's own evidence is not in the artifact.
 - **That the whole successful run finished before the failed run started.** `run_completion` records two timestamps that are not completion times, and counts stating that every listed job reported its completion. A run's listed jobs completing is not the run completing.
 - **That the runs are comparable.** The two commits may differ in workflow, dependencies and job definition, and their ancestry is not checked. A matching job name does not establish the same job.

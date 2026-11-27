@@ -1,0 +1,524 @@
+{
+  "schema": "aftergreen.pair-comparison.v0",
+  "status": "indeterminate",
+  "failed": {
+    "schema": "aftergreen.bundle.v1",
+    "evidence_sha256": "587548d978a5cfdbedfb0c013773c6caa67a6403b36920f724f5626c919eda68",
+    "evidence_class": "simulated"
+  },
+  "baseline": {
+    "schema": "aftergreen.success.v0",
+    "evidence_sha256": "63bba233dea44284d77f3861d5632723af58f58cc35f45f379551c6089783696",
+    "evidence_class": "simulated",
+    "status": "provisional"
+  },
+  "reference": [
+    {
+      "field": "repository_id",
+      "result": "match"
+    },
+    {
+      "field": "run_id",
+      "result": "match"
+    },
+    {
+      "field": "run_attempt",
+      "result": "match"
+    },
+    {
+      "field": "job_id",
+      "result": "match"
+    },
+    {
+      "field": "attempt_started_at",
+      "result": "match"
+    },
+    {
+      "field": "created_at",
+      "result": "not_checkable"
+    }
+  ],
+  "metadata": [
+    {
+      "field": "repository_id",
+      "failed": 4242,
+      "baseline": 4242,
+      "outcome": "same"
+    },
+    {
+      "field": "repository_full_name",
+      "outcome": "same"
+    },
+    {
+      "field": "workflow_id",
+      "failed": 77,
+      "baseline": 77,
+      "outcome": "same"
+    },
+    {
+      "field": "workflow_path",
+      "outcome": "same"
+    },
+    {
+      "field": "event",
+      "failed": "push",
+      "baseline": "push",
+      "outcome": "same"
+    },
+    {
+      "field": "branch",
+      "outcome": "same"
+    },
+    {
+      "field": "head_sha",
+      "failed": "2222222222222222222222222222222222222222",
+      "baseline": "1111111111111111111111111111111111111111",
+      "outcome": "different"
+    },
+    {
+      "field": "run_id",
+      "failed": 9002,
+      "baseline": 9001,
+      "outcome": "different"
+    },
+    {
+      "field": "run_attempt",
+      "failed": 1,
+      "baseline": 1,
+      "outcome": "same"
+    },
+    {
+      "field": "attempt_started_at",
+      "failed": "2026-11-02T10:00:05Z",
+      "baseline": "2026-11-01T09:00:03Z",
+      "outcome": "different"
+    },
+    {
+      "field": "job_id",
+      "failed": 90021,
+      "baseline": 90011,
+      "outcome": "different"
+    },
+    {
+      "field": "job_name",
+      "outcome": "same"
+    },
+    {
+      "field": "job_conclusion",
+      "failed": "failure",
+      "baseline": "success",
+      "outcome": "different"
+    },
+    {
+      "field": "job_started_at",
+      "failed": "2026-11-02T10:00:10Z",
+      "baseline": "2026-11-01T09:00:10Z",
+      "outcome": "different"
+    },
+    {
+      "field": "job_completed_at",
+      "failed": "2026-11-02T10:04:00Z",
+      "baseline": "2026-11-01T09:06:00Z",
+      "outcome": "different"
+    },
+    {
+      "field": "job_duration_seconds",
+      "failed": 230,
+      "baseline": 350,
+      "outcome": "different"
+    },
+    {
+      "field": "runner_os",
+      "failed": "unknown",
+      "baseline": "unknown",
+      "outcome": "unknown"
+    },
+    {
+      "field": "runner_arch",
+      "failed": "unknown",
+      "baseline": "unknown",
+      "outcome": "unknown"
+    },
+    {
+      "field": "runner_labels",
+      "outcome": "same"
+    },
+    {
+      "field": "evidence_class",
+      "failed": "simulated",
+      "baseline": "simulated",
+      "outcome": "same"
+    },
+    {
+      "field": "redaction",
+      "failed": "applied",
+      "baseline": "applied",
+      "outcome": "same"
+    }
+  ],
+  "logs": {
+    "failed": {
+      "source_id": "failed.job_log",
+      "status": "present",
+      "extent": "complete",
+      "received_bytes": 1106,
+      "received_sha256": "e12ac90a57d3d893ad240f1f7d762e7affa1f6ebb95c50ad1b4e08bba9926bee",
+      "line_count": 20,
+      "included_lines": 20,
+      "omitted_lines": {
+        "line_limit": 0,
+        "line_too_long": 0,
+        "outside_selected_span": 0,
+        "redacted": 0
+      },
+      "omitted_ranges": 0,
+      "inline_redactions": 0
+    },
+    "baseline": {
+      "source_id": "baseline.job_log",
+      "status": "present",
+      "extent": "complete",
+      "received_bytes": 4568,
+      "received_sha256": "de1e0748611c583eb64c78fffe6966fb5ce99ab4ea92f106aed4af0bccbdbde7",
+      "line_count": 100,
+      "included_lines": 60,
+      "omitted_lines": {
+        "line_limit": 0,
+        "line_too_long": 0,
+        "outside_selected_span": 40,
+        "redacted": 0
+      },
+      "omitted_ranges": 1,
+      "inline_redactions": 0
+    }
+  },
+  "observations": {
+    "failed": [
+      {
+        "kind": "step_header",
+        "citation": {
+          "source_id": "failed.job_log",
+          "start": 2,
+          "end": 2
+        },
+        "other_side": {
+          "search": "included_lines_only",
+          "matching_lines": [
+            {
+              "source_id": "baseline.job_log",
+              "start": 2,
+              "end": 2
+            }
+          ],
+          "matching_total": 1
+        }
+      },
+      {
+        "kind": "step_header",
+        "citation": {
+          "source_id": "failed.job_log",
+          "start": 6,
+          "end": 6
+        },
+        "other_side": {
+          "search": "included_lines_only",
+          "matching_lines": [
+            {
+              "source_id": "baseline.job_log",
+              "start": 6,
+              "end": 6
+            }
+          ],
+          "matching_total": 1
+        }
+      },
+      {
+        "kind": "error_marker",
+        "marker": "error_line",
+        "citation": {
+          "source_id": "failed.job_log",
+          "start": 11,
+          "end": 11
+        },
+        "other_side": {
+          "search": "included_lines_only",
+          "matching_lines": [
+            {
+              "source_id": "baseline.job_log",
+              "start": 11,
+              "end": 11
+            }
+          ],
+          "matching_total": 1
+        }
+      },
+      {
+        "kind": "error_marker",
+        "marker": "npm_error",
+        "citation": {
+          "source_id": "failed.job_log",
+          "start": 12,
+          "end": 12
+        },
+        "other_side": {
+          "search": "included_lines_only",
+          "matching_lines": [],
+          "matching_total": 0
+        }
+      },
+      {
+        "kind": "error_marker",
+        "marker": "npm_error",
+        "citation": {
+          "source_id": "failed.job_log",
+          "start": 13,
+          "end": 13
+        },
+        "other_side": {
+          "search": "included_lines_only",
+          "matching_lines": [],
+          "matching_total": 0
+        }
+      },
+      {
+        "kind": "error_marker",
+        "marker": "gha_error",
+        "citation": {
+          "source_id": "failed.job_log",
+          "start": 14,
+          "end": 14
+        },
+        "other_side": {
+          "search": "included_lines_only",
+          "matching_lines": [],
+          "matching_total": 0
+        }
+      },
+      {
+        "kind": "nonzero_exit",
+        "exit_code": 1,
+        "citation": {
+          "source_id": "failed.job_log",
+          "start": 14,
+          "end": 14
+        },
+        "other_side": {
+          "search": "included_lines_only",
+          "matching_lines": [],
+          "matching_total": 0
+        }
+      },
+      {
+        "kind": "step_header",
+        "citation": {
+          "source_id": "failed.job_log",
+          "start": 15,
+          "end": 15
+        },
+        "other_side": {
+          "search": "included_lines_only",
+          "matching_lines": [
+            {
+              "source_id": "baseline.job_log",
+              "start": 90,
+              "end": 90
+            }
+          ],
+          "matching_total": 1
+        }
+      }
+    ],
+    "baseline": [
+      {
+        "kind": "step_header",
+        "citation": {
+          "source_id": "baseline.job_log",
+          "start": 2,
+          "end": 2
+        },
+        "other_side": {
+          "search": "all_lines",
+          "matching_lines": [
+            {
+              "source_id": "failed.job_log",
+              "start": 2,
+              "end": 2
+            }
+          ],
+          "matching_total": 1
+        }
+      },
+      {
+        "kind": "step_header",
+        "citation": {
+          "source_id": "baseline.job_log",
+          "start": 6,
+          "end": 6
+        },
+        "other_side": {
+          "search": "all_lines",
+          "matching_lines": [
+            {
+              "source_id": "failed.job_log",
+              "start": 6,
+              "end": 6
+            }
+          ],
+          "matching_total": 1
+        }
+      },
+      {
+        "kind": "error_marker",
+        "marker": "error_line",
+        "citation": {
+          "source_id": "baseline.job_log",
+          "start": 11,
+          "end": 11
+        },
+        "other_side": {
+          "search": "all_lines",
+          "matching_lines": [
+            {
+              "source_id": "failed.job_log",
+              "start": 11,
+              "end": 11
+            }
+          ],
+          "matching_total": 1
+        }
+      },
+      {
+        "kind": "step_header",
+        "citation": {
+          "source_id": "baseline.job_log",
+          "start": 90,
+          "end": 90
+        },
+        "other_side": {
+          "search": "all_lines",
+          "matching_lines": [
+            {
+              "source_id": "failed.job_log",
+              "start": 15,
+              "end": 15
+            }
+          ],
+          "matching_total": 1
+        }
+      }
+    ]
+  },
+  "counts": {
+    "failed": {
+      "scope": "all_lines",
+      "error_marker": {
+        "error_line": 1,
+        "failed_count": 0,
+        "gha_error": 1,
+        "go_panic": 0,
+        "go_test_fail": 0,
+        "npm_error": 2,
+        "pytest_failed": 0,
+        "python_traceback": 0,
+        "timeout": 0
+      },
+      "nonzero_exit": 1,
+      "step_header": 3,
+      "observations": 8
+    },
+    "baseline": {
+      "scope": "included_lines_only",
+      "error_marker": {
+        "error_line": 1,
+        "failed_count": 0,
+        "gha_error": 0,
+        "go_panic": 0,
+        "go_test_fail": 0,
+        "npm_error": 0,
+        "pytest_failed": 0,
+        "python_traceback": 0,
+        "timeout": 0
+      },
+      "nonzero_exit": 0,
+      "step_header": 3,
+      "observations": 4
+    }
+  },
+  "unresolved": [
+    {
+      "item": "whole_run_completion",
+      "status": "unresolved",
+      "jobs_listed": 2,
+      "jobs_completed": 2,
+      "latest_job_completed_at": "2026-11-01T09:07:30Z",
+      "run_updated_at": "2026-11-01T09:07:40Z"
+    },
+    {
+      "item": "checkout",
+      "failed": {
+        "status": "unresolved",
+        "reason": "workflow_not_collected"
+      },
+      "baseline": {
+        "status": "unresolved",
+        "reason": "workflow_not_collected"
+      }
+    },
+    {
+      "item": "matrix",
+      "failed": {
+        "status": "unresolved",
+        "reason": "workflow_not_collected"
+      },
+      "baseline": {
+        "status": "unresolved",
+        "reason": "workflow_not_collected"
+      }
+    },
+    {
+      "item": "commit_ancestry",
+      "status": "unresolved"
+    },
+    {
+      "item": "source_missing",
+      "run_role": "failed",
+      "kind": "lockfile",
+      "missing_reason": "not_collected"
+    },
+    {
+      "item": "source_missing",
+      "run_role": "failed",
+      "kind": "manifest",
+      "missing_reason": "not_collected"
+    },
+    {
+      "item": "source_missing",
+      "run_role": "failed",
+      "kind": "workflow_file",
+      "missing_reason": "not_collected"
+    },
+    {
+      "item": "source_missing",
+      "run_role": "baseline",
+      "kind": "lockfile",
+      "missing_reason": "not_collected"
+    },
+    {
+      "item": "source_missing",
+      "run_role": "baseline",
+      "kind": "manifest",
+      "missing_reason": "not_collected"
+    },
+    {
+      "item": "source_missing",
+      "run_role": "baseline",
+      "kind": "workflow_file",
+      "missing_reason": "not_collected"
+    }
+  ],
+  "limitations": [
+    {
+      "code": "different_selection_rules"
+    }
+  ]
+}

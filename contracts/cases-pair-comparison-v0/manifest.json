@@ -1,0 +1,207 @@
+{
+  "schema": "aftergreen.pair-comparison-cases.v0",
+  "contract": "aftergreen.pair-comparison.v0",
+  "cases": [
+    {
+      "id": "npm-failure",
+      "note": "the standard pair: lines that differ only in their timestamp or line number match; the baseline omits lines 41-80, one of which has the text of failed line 12, so that line has no match and the search is included_lines_only",
+      "failed": "inputs/npm-failure-failed.json",
+      "baseline": "inputs/npm-failure-baseline.json",
+      "expect": {
+        "result": "expected/npm-failure.json"
+      }
+    },
+    {
+      "id": "same-commit",
+      "note": "both runs report the same head_sha: the row says same, and checkout stays unresolved",
+      "failed": "inputs/same-commit-failed.json",
+      "baseline": "inputs/same-commit-baseline.json",
+      "expect": {
+        "result": "expected/same-commit.json"
+      }
+    },
+    {
+      "id": "failed-log-missing",
+      "note": "the failed job log is missing: no failed observations, and every baseline observation searches nothing",
+      "failed": "inputs/failed-log-missing-failed.json",
+      "baseline": "inputs/failed-log-missing-baseline.json",
+      "expect": {
+        "result": "expected/failed-log-missing.json"
+      }
+    },
+    {
+      "id": "failed-log-prefix",
+      "note": "a simulated cut at the byte limit: the failed log's last line, an exit-code line, has no newline, so log_incomplete and line_may_be_cut apply, and the baseline's searches are included_lines_only",
+      "failed": "inputs/failed-log-prefix-failed.json",
+      "baseline": "inputs/failed-log-prefix-baseline.json",
+      "expect": {
+        "result": "expected/failed-log-prefix.json"
+      }
+    },
+    {
+      "id": "pairing-differs",
+      "note": "the baseline names another branch and job name: the rows say different, and pairing_differs lists them",
+      "failed": "inputs/pairing-differs-failed.json",
+      "baseline": "inputs/pairing-differs-baseline.json",
+      "expect": {
+        "result": "expected/pairing-differs.json"
+      }
+    },
+    {
+      "id": "many-markers",
+      "note": "230 error lines: the first 200 observations are listed and observations_truncated gives the total",
+      "failed": "inputs/many-markers-failed.json",
+      "baseline": "inputs/many-markers-baseline.json",
+      "expect": {
+        "result": "expected/many-markers.json"
+      }
+    },
+    {
+      "id": "compared-fields-differ",
+      "note": "another repository name with the same ID, another workflow ID and path, and other runner labels: the rows say different, and pairing_differs lists the repository name and both workflow fields",
+      "failed": "inputs/compared-fields-differ-failed.json",
+      "baseline": "inputs/compared-fields-differ-baseline.json",
+      "expect": {
+        "result": "expected/compared-fields-differ.json"
+      }
+    },
+    {
+      "id": "failed-rerun",
+      "note": "the failed attempt is a rerun (attempt 2) and the reference names it: compared, with run_attempt 2 against 1",
+      "failed": "inputs/failed-rerun-failed.json",
+      "baseline": "inputs/failed-rerun-baseline.json",
+      "expect": {
+        "result": "expected/failed-rerun.json"
+      }
+    },
+    {
+      "id": "reference-run-mismatch",
+      "note": "the baseline's failed_reference names another run",
+      "failed": "inputs/npm-failure-failed.json",
+      "baseline": "inputs/reference-run-mismatch-baseline.json",
+      "expect": {
+        "refusal": {
+          "schema": "aftergreen.pair-comparison.v0",
+          "compared": false,
+          "code": "reference_mismatch",
+          "fields": [
+            "run_id"
+          ]
+        }
+      }
+    },
+    {
+      "id": "reference-job-and-start-mismatch",
+      "note": "another job and another attempt start: both listed, in contract order",
+      "failed": "inputs/npm-failure-failed.json",
+      "baseline": "inputs/reference-job-and-start-mismatch-baseline.json",
+      "expect": {
+        "refusal": {
+          "schema": "aftergreen.pair-comparison.v0",
+          "compared": false,
+          "code": "reference_mismatch",
+          "fields": [
+            "job_id",
+            "attempt_started_at"
+          ]
+        }
+      }
+    },
+    {
+      "id": "reference-repository-mismatch",
+      "note": "the baseline and its reference name another repository",
+      "failed": "inputs/npm-failure-failed.json",
+      "baseline": "inputs/reference-repository-mismatch-baseline.json",
+      "expect": {
+        "refusal": {
+          "schema": "aftergreen.pair-comparison.v0",
+          "compared": false,
+          "code": "reference_mismatch",
+          "fields": [
+            "repository_id"
+          ]
+        }
+      }
+    },
+    {
+      "id": "baseline-same-job-id",
+      "note": "the baseline's job has the failed job's ID: one job cannot belong to two runs",
+      "failed": "inputs/npm-failure-failed.json",
+      "baseline": "inputs/baseline-same-job-id-baseline.json",
+      "expect": {
+        "refusal": {
+          "schema": "aftergreen.pair-comparison.v0",
+          "compared": false,
+          "code": "job_id_repeated"
+        }
+      }
+    },
+    {
+      "id": "inputs-swapped",
+      "note": "the two inputs in the wrong order",
+      "failed": "inputs/npm-failure-baseline.json",
+      "baseline": "inputs/npm-failure-failed.json",
+      "expect": {
+        "refusal": {
+          "schema": "aftergreen.pair-comparison.v0",
+          "compared": false,
+          "code": "inputs_swapped"
+        }
+      }
+    },
+    {
+      "id": "failed-is-success-artifact",
+      "note": "a success artifact given as the failed bundle",
+      "failed": "inputs/npm-failure-baseline.json",
+      "baseline": "inputs/npm-failure-baseline.json",
+      "expect": {
+        "refusal": {
+          "schema": "aftergreen.pair-comparison.v0",
+          "compared": false,
+          "code": "failed_is_success_artifact"
+        }
+      }
+    },
+    {
+      "id": "baseline-is-bundle",
+      "note": "a bundle given as the baseline",
+      "failed": "inputs/npm-failure-failed.json",
+      "baseline": "inputs/npm-failure-failed.json",
+      "expect": {
+        "refusal": {
+          "schema": "aftergreen.pair-comparison.v0",
+          "compared": false,
+          "code": "baseline_is_bundle"
+        }
+      }
+    },
+    {
+      "id": "failed-digest-mismatch",
+      "note": "a failed bundle with one included line changed and its digest left as it was",
+      "failed": "inputs/tampered-failed.json",
+      "baseline": "inputs/npm-failure-baseline.json",
+      "expect": {
+        "refusal": {
+          "schema": "aftergreen.pair-comparison.v0",
+          "compared": false,
+          "code": "failed_invalid",
+          "validator_code": "digest_mismatch"
+        }
+      }
+    },
+    {
+      "id": "baseline-digest-mismatch",
+      "note": "a baseline with one included line changed and its digest left as it was",
+      "failed": "inputs/npm-failure-failed.json",
+      "baseline": "inputs/tampered-baseline.json",
+      "expect": {
+        "refusal": {
+          "schema": "aftergreen.pair-comparison.v0",
+          "compared": false,
+          "code": "baseline_invalid",
+          "validator_code": "digest_mismatch"
+        }
+      }
+    }
+  ]
+}
