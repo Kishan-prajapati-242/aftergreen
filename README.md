@@ -25,9 +25,18 @@ Early. What exists today:
   - It lists differences side by side: run and job metadata, and the pattern observations of each side's included log lines, with their line numbers and up to 3 equal lines among the other side's included lines.
   - It also counts each side's omitted lines by reason, and lists what neither document establishes: the whole run's completion, checkout, matrix, commit ancestry and missing source files.
   - A result is always indeterminate. It never says the runs are comparable or what caused the failure, and it copies no log text.
+- **A source context supplement** (`aftergreen-source`, [contract](contracts/source-context-v0.md), [details](docs/collector.md#source-context)) for one failed v1 bundle and the success artifact captured for it.
+  - It validates and pairs the two as `aftergreen-pair` does. Then, with unauthenticated read-only requests to the GitHub API, it reads each run's workflow file at the run's head commit. When you name them, it also reads one `package.json` and one `package-lock.json`, at the same path on both sides.
+  - It checks every file it reads against the Git object IDs of that commit's directories. A missing file, a symbolic link, a submodule, an oversized file or a rate limit is recorded as such; no other path is tried.
+  - It lists the differences from the baseline to the failed run, citing original line numbers on both sides:
+    - changed workflow lines, with their job, step and key;
+    - steps added, removed or changed;
+    - changed npm dependencies and lockfile packages.
+  - These files are **run-head source context, not checkout evidence**: a run's head SHA does not prove what its job checked out. The supplement never calls a difference the cause of the failure.
+  - It keeps the changed lines and values as text, cleaned and redacted, so the command writes it with mode 0600 and only under a directory named `imports`. This repository ignores `imports/`, but the command does not consult git. Redaction cannot guarantee that the text is free of secrets.
 - **Twelve simulated development cases** ([eval/dev](eval/dev/README.md)) with expected comparison results.
 
-Not built yet: choosing a baseline run, a two-run bundle, collecting workflow and dependency files, retrieval, model analysis, the web application and any hosted service.
+Not built yet: choosing a baseline run, a two-run bundle, workflow and dependency files inside a bundle, establishing what a job checked out, retrieval, model analysis, the web application and any hosted service.
 
 ## Requirements
 
@@ -47,6 +56,8 @@ Collecting a run reaches GitHub, so it is shown as syntax. `RUN_URL` is `https:/
 (cd collector && GOTOOLCHAIN=local go run ./cmd/aftergreen-audit [-auth none|gh] [-job JOB_ID] [-saved BUNDLE] RUN_URL)
 (cd collector && GOTOOLCHAIN=local go run ./cmd/aftergreen-candidates [-job JOB_ID] RUN_URL)
 (cd collector && GOTOOLCHAIN=local go run ./cmd/aftergreen-baseline [-auth none|gh] -failed-job JOB_ID -job JOB_ID -out FILE FAILED_RUN_URL BASELINE_RUN_URL)
+(cd collector && GOTOOLCHAIN=local go run ./cmd/aftergreen-source [-manifest PATH] [-lockfile PATH] -out FILE FAILED_BUNDLE BASELINE)
+(cd collector && GOTOOLCHAIN=local go run ./cmd/aftergreen-source -check FILE FAILED_BUNDLE BASELINE)
 ```
 
 - **`-auth`:** without `-auth gh`, everything is unauthenticated. With it, the GitHub CLI's login is sent only on the job-log request. In the one repository tried, the job-log endpoint answered 403 without a credential.
@@ -60,6 +71,14 @@ Collecting a run reaches GitHub, so it is shown as syntax. `RUN_URL` is `https:/
   3. Run `bin/aftergreen-baseline [-auth gh] -failed-job JOB_ID -job JOB_ID -out imports/live/NAME.json FAILED_RUN_URL BASELINE_RUN_URL` from the repository root. Stdout is the capture report: IDs and the owner and repository name, but no log text. To keep it, redirect it into `imports/live/` as well.
 
   Exit status: 0 when the artifact was written; 1 when no artifact was written at `FILE`; 2 for invalid arguments or an unusable directory, before any request; 3 when the artifact was written but the report could not be printed.
+- **Source context:** `aftergreen-source` takes a failed bundle and the success artifact captured for it, and never sends a credential.
+  - `-manifest` and `-lockfile` name one `package.json` and one `package-lock.json`, relative to the repository root, read at the same path on both sides. Without them, only the workflow files are read.
+  - `FILE` must lie under a directory named `imports` once symbolic links are resolved, as in the baseline capture steps above; check with `git check-ignore -v` that it is ignored. It is written with mode 0600 and never overwrites a file.
+  - Nothing is requested while `GODEBUG` turns on Go's HTTP/2 debug logging. An interrupt writes nothing.
+  - Stdout is a summary with statuses, counts, digests and commit SHAs, and no source text.
+  - `-check` checks a saved supplement against its two inputs, offline.
+
+  Exit status: 0 when the supplement was written, or checks; 1 when the inputs are refused, nothing was written, or the check finds a problem; 2 for invalid arguments or an unusable `FILE`, before any request; 3 when the supplement was written but the summary could not be printed.
 
 Check a bundle with both validators. This example checks the producer fixture stored in the repository; for your own bundle, give its absolute path instead. `aftergreen-validate` checks bundles v0 and v1 only. A success artifact is validated by `aftergreen-pair` before it compares it:
 
@@ -96,9 +115,10 @@ For your own files, give absolute paths. The result holds no log text. From eith
 (cd collector && GOTOOLCHAIN=local go test ./...)
 (cd contracts/go && GOTOOLCHAIN=local go test ./...)
 node --test contracts/ts/bundle.test.ts contracts/ts/bundle-v1.test.ts contracts/ts/validate.test.ts
+python3 -I contracts/cases-source-context-v0/check.py
 ```
 
-The tests are offline. Collector tests use local mock servers and synthetic fixtures.
+The tests are offline. Collector tests use local mock servers and synthetic fixtures. `check.py` recomputes the source context cases from their synthetic files: a second implementation of that contract, by the same author. It does not reimplement redaction, and the stored expected files are the Go code's output.
 
 ## Limitations
 
@@ -122,8 +142,14 @@ The tests are offline. Collector tests use local mock servers and synthetic fixt
   - Counts on the two sides are over differently selected lines. A count of 0 on a side that omitted lines does not show the log has no such line.
   - The same commit SHA does not mean the same checkout.
   - It does not rank differences or name a cause.
+- **Source context is run-head context.**
+  - The workflow file and npm files are read at each run's head commit, which is run metadata. A job can check out another commit or repository, or change files before using them, so a supplement does not show what a job used.
+  - It reads no reusable workflow or action, and a lockfile need not match what was installed.
+  - Workflows are read by indentation, not by a YAML parser. A workflow in another layout is still compared line by line, but without job and step names.
+  - Files over 512 KiB are not read, and only `package-lock.json` versions 2 and 3 are compared.
+- **A supplement keeps source text:** changed lines, dependency names and versions, and job, step and key names, after the bundle's rule-based redaction. A dependency name or value on a line that redaction changed is withheld whole, and such a line gets no digest; harmless names such as `js-tokens` trigger this too. Keep the supplement in `imports/`.
 - **Producer claims.** A bundle's statements are the producer's claims. Nothing in a bundle proves that it came from GitHub.
-- **Live use so far:** one failed job in one public repository, six times. The sixth also read one successful job of an earlier run in that repository. Other repositories have not been tried.
+- **Live use so far:** one failed job in one public repository, seven times. The sixth also read one successful job of an earlier run in that repository, and the seventh read source files at both runs' head commits. Other repositories have not been tried.
   - 2026-11-08: `aftergreen-probe` without a credential. The job-log endpoint answered 403.
   - 2026-11-10: `aftergreen-probe -auth gh`, with an earlier version that sent the login on every API request, not only the job-log request. The log was downloaded, counted and discarded.
   - 2026-11-11 UTC: `aftergreen-collect -auth gh`. It wrote a bundle that both validators accept. Whether the selected lines show why the job failed was not checked.
@@ -147,6 +173,11 @@ The tests are offline. Collector tests use local mock servers and synthetic fixt
     - The log was received complete: 182,130 bytes, 1,758 lines. The artifact holds 104 of the lines; the other 1,654 are outside the selected spans, and none was redacted.
     - The validator of that version accepted the artifact, and it is provisional. All 7 jobs of the successful attempt reported a completion time before the failed attempt started. Their status was not checked, so the artifact's job counts follow that version's rule, not the current contract's, which also requires the status `completed`. The current validator (`ValidateSuccessV0`), run offline on 2026-11-27 UTC, still accepts it: it compares the two declared counts, which are equal, and cannot see the jobs' status. Whether the whole run finished before then is unresolved, because the API reports no completion time for a run.
     - Checkout, matrix, commit ancestry and the workflow, manifest and lockfile contents are not established. Whether the two runs are comparable was not established. Whether the selected lines are useful was not checked.
+  - 2026-11-28 UTC: `aftergreen-source -manifest package.json -lockfile package-lock.json`, once, for the same failed job and the baseline captured on 2026-11-16.
+    - It made 11 unauthenticated requests, all answered 200. 59 of the 60 hourly requests remained when it started, and it could need at most 15.
+    - All six files were read and checked against their Git IDs: the workflow file (1,553 bytes, 55 lines), `package.json` (7,455 bytes, 169 lines) and `package-lock.json` (346,896 bytes, 9,896 lines, lockfile version 3).
+    - Each is byte for byte the same at the two head commits, so the supplement lists no difference. Both workflow files were read with their jobs and steps recognized. The supplement checks offline against its two inputs.
+    - This shows only that these three files are the same at the two runs' head commits. It does not show what either job checked out, installed or ran, and it says nothing about the cause of the failure.
 
 See [docs/collector.md](docs/collector.md) for the network policy, the credential boundary and the redaction rules.
 
@@ -154,12 +185,13 @@ See [docs/collector.md](docs/collector.md) for the network policy, the credentia
 
 | Path | Contents |
 | --- | --- |
-| `contracts/` | Bundle contracts v0 and v1, success artifact contract v0, comparison contract v0, pair comparison contract v0, test cases, Go and TypeScript validators ([README](contracts/README.md)) |
-| `collector/github` | GitHub client: probe, collection into a bundle, the collection behind the selection audit, the baseline candidate preview and the pinned baseline capture |
+| `contracts/` | Bundle contracts v0 and v1, success artifact contract v0, comparison contract v0, pair comparison contract v0, source context contract v0, test cases, Go and TypeScript validators ([README](contracts/README.md)) |
+| `collector/github` | GitHub client: probe, collection into a bundle, the collection behind the selection audit, the baseline candidate preview, the pinned baseline capture, and the source file requests |
 | `collector/logbundle` | Log numbering, cleaning, redaction and selection into bundle v1 and the success artifact, and the selection audit |
 | `collector/inspect` | Inspection of a v1 bundle, and its independent verification |
 | `collector/markers` | The fixed line patterns the inspector and the audit share |
 | `collector/compare` | Comparison of v0 bundles |
 | `collector/pair` | Comparison of a failed v1 bundle with a success artifact captured for it, and its verification |
-| `collector/cmd/` | `aftergreen-probe`, `aftergreen-collect`, `aftergreen-audit`, `aftergreen-candidates`, `aftergreen-baseline`, `aftergreen-inspect`, `aftergreen-compare`, `aftergreen-pair` |
+| `collector/source` | The source context supplement: line differences, the workflow's structure, npm dependency changes, kept text, the summary and the offline check |
+| `collector/cmd/` | `aftergreen-probe`, `aftergreen-collect`, `aftergreen-audit`, `aftergreen-candidates`, `aftergreen-baseline`, `aftergreen-inspect`, `aftergreen-compare`, `aftergreen-pair`, `aftergreen-source` |
 | `eval/dev/` | Simulated development cases and their expected results |

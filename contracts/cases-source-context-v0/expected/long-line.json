@@ -1,0 +1,129 @@
+{
+  "files": [
+    {
+      "role": "workflow",
+      "side": "failed",
+      "path": ".github/workflows/ci.yml",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "8e319f28d4b0c22cc295a52bf59195123a6bc7d5",
+      "bytes": 47,
+      "sha256": "de6c14ffb72f2792a5433dbf34d10d322032c5ffa1db7c5c0942e177a70a873e",
+      "text": "utf8",
+      "line_count": 4
+    },
+    {
+      "role": "workflow",
+      "side": "baseline",
+      "path": ".github/workflows/ci.yml",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "8e319f28d4b0c22cc295a52bf59195123a6bc7d5",
+      "bytes": 47,
+      "sha256": "de6c14ffb72f2792a5433dbf34d10d322032c5ffa1db7c5c0942e177a70a873e",
+      "text": "utf8",
+      "line_count": 4
+    },
+    {
+      "role": "manifest",
+      "side": "failed",
+      "path": "package.json",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "884509e356fa1fa190881488657ec5a58bb5d6ef",
+      "bytes": 2144,
+      "sha256": "e9a78d14827fb968e010e31d0da2aa80fd60b4bb9444c8c3e06fcba699dbce13",
+      "text": "utf8",
+      "line_count": 1
+    },
+    {
+      "role": "manifest",
+      "side": "baseline",
+      "path": "package.json",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "8a45ecaea19d502f9282c81b6e8ee8c4ee625708",
+      "bytes": 33,
+      "sha256": "36d2cbc0feef7ee7bf33d8a7afdeaf083a51806e9e4c1bcfc0c8c6b620720678",
+      "text": "utf8",
+      "line_count": 1
+    },
+    {
+      "role": "lockfile",
+      "side": "failed",
+      "status": "not_requested"
+    },
+    {
+      "role": "lockfile",
+      "side": "baseline",
+      "status": "not_requested"
+    }
+  ],
+  "workflow": {
+    "status": "compared",
+    "same_bytes": true,
+    "structure": {
+      "failed": "recognized",
+      "baseline": "recognized"
+    },
+    "changed_lines": {
+      "failed": 0,
+      "baseline": 0
+    },
+    "hunks_total": 0,
+    "hunks": [],
+    "lines": [],
+    "steps_touched": 0,
+    "steps": []
+  },
+  "manifest": {
+    "status": "compared",
+    "same_bytes": false,
+    "notes": {
+      "failed": {},
+      "baseline": {}
+    },
+    "totals": {
+      "added": 1,
+      "removed": 0,
+      "changed": 1
+    },
+    "changes": [
+      {
+        "section": "dependencies",
+        "name": {
+          "withheld": "too_long"
+        },
+        "change": "changed",
+        "baseline": {
+          "value": "0.9.0",
+          "line": 1,
+          "line_sha256": "0a65575f3bf72a3156bc939ba364ae70d946e86bf2215543186b0df9b80014e8"
+        },
+        "failed": {
+          "value": {
+            "withheld": "too_long"
+          },
+          "line": 1
+        }
+      },
+      {
+        "section": "dependencies",
+        "name": {
+          "withheld": "too_long"
+        },
+        "change": "added",
+        "failed": {
+          "value": {
+            "withheld": "too_long"
+          },
+          "line": 1
+        }
+      }
+    ]
+  },
+  "lockfile": {
+    "status": "not_compared",
+    "reason": "not_requested"
+  }
+}

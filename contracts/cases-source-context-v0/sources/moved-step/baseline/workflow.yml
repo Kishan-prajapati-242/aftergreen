@@ -1,0 +1,10 @@
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: make build
+      - run: make check
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: make test

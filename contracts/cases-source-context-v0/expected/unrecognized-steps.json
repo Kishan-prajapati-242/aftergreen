@@ -1,0 +1,120 @@
+{
+  "files": [
+    {
+      "role": "workflow",
+      "side": "failed",
+      "path": ".github/workflows/ci.yml",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "62541dc49d4053901fe458dbc8cb7fe0462dc390",
+      "bytes": 69,
+      "sha256": "6d93d35e621edc89d04afd91f726c5306a47efde6ac3f3446090bb98dfe544c9",
+      "text": "utf8",
+      "line_count": 4
+    },
+    {
+      "role": "workflow",
+      "side": "baseline",
+      "path": ".github/workflows/ci.yml",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "7379572f9a8c9a0e9203260c1296ee1196db9054",
+      "bytes": 73,
+      "sha256": "aa2e89a6103ab7ff08901d1fb6360709e7375b7b2cf9e65847a9272ed086160c",
+      "text": "utf8",
+      "line_count": 5
+    },
+    {
+      "role": "manifest",
+      "side": "failed",
+      "status": "not_requested"
+    },
+    {
+      "role": "manifest",
+      "side": "baseline",
+      "status": "not_requested"
+    },
+    {
+      "role": "lockfile",
+      "side": "failed",
+      "status": "not_requested"
+    },
+    {
+      "role": "lockfile",
+      "side": "baseline",
+      "status": "not_requested"
+    }
+  ],
+  "workflow": {
+    "status": "compared",
+    "same_bytes": false,
+    "structure": {
+      "failed": "steps_not_block",
+      "baseline": "recognized"
+    },
+    "changed_lines": {
+      "failed": 1,
+      "baseline": 2
+    },
+    "hunks_total": 1,
+    "hunks": [
+      {
+        "baseline": {
+          "start": 4,
+          "count": 2
+        },
+        "failed": {
+          "start": 4,
+          "count": 1
+        }
+      }
+    ],
+    "lines": [
+      {
+        "side": "baseline",
+        "line": 4,
+        "line_sha256": "852e02987ac0996c306470272eec27c20cad7d321dffa4294d8b8626f76f7708",
+        "text": "    steps:",
+        "job": "test",
+        "key": "steps"
+      },
+      {
+        "side": "baseline",
+        "line": 5,
+        "line_sha256": "7e5f8c68468dd8844fbc58aa9bf51fd3b90007c997264a69b6b8f16b48f19300",
+        "text": "      - run: npm test",
+        "job": "test",
+        "step": 1,
+        "key": "run"
+      },
+      {
+        "side": "failed",
+        "line": 4,
+        "line_sha256": "e8871a6faf8c3d6f33cd715827d1e280f1d78a0413f220b8bfab740c1f26c84c",
+        "text": "    steps: [{run: npm test}]"
+      }
+    ],
+    "steps_touched": 1,
+    "steps": [
+      {
+        "side": "baseline",
+        "job": "test",
+        "step": 1,
+        "start": 5,
+        "end": 5,
+        "change": "removed",
+        "keys": [
+          "run"
+        ]
+      }
+    ]
+  },
+  "manifest": {
+    "status": "not_compared",
+    "reason": "not_requested"
+  },
+  "lockfile": {
+    "status": "not_compared",
+    "reason": "not_requested"
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "schema": "aftergreen.source-context-cases.v0",
+  "contract": "aftergreen.source-context.v0",
+  "note": "Synthetic sources. A role whose file is absent on both sides was not requested. The expected results were recorded from the Go implementation; check.py recomputes them as a second implementation of the contract. Under kept, lines names the lines of each role and side that redaction must change (redacted) or withhold (withheld); check.py does not reimplement redaction.",
+  "inputs": {
+    "failed": "../cases-pair-comparison-v0/inputs/npm-failure-failed.json",
+    "baseline": "../cases-pair-comparison-v0/inputs/npm-failure-baseline.json"
+  },
+  "paths": {
+    "workflow": ".github/workflows/ci.yml",
+    "manifest": "package.json",
+    "lockfile": "package-lock.json"
+  },
+  "cases": [
+    {
+      "id": "npm-step-change",
+      "note": "A run command, a setup input and steps change; a dependency bump in the manifest and the lockfile.",
+      "expect": "expected/npm-step-change.json"
+    },
+    {
+      "id": "moved-step",
+      "note": "A step moves from one job to another; the removal and the addition cite each side's own line.",
+      "expect": "expected/moved-step.json"
+    },
+    {
+      "id": "repeated-line",
+      "note": "The same command appears twice; only the second changes, and the citation must name line 7, not line 5.",
+      "expect": "expected/repeated-line.json"
+    },
+    {
+      "id": "line-endings",
+      "note": "CRLF line endings, a byte-order mark and a last line without LF (ending in a CR) on one side; only the last line differs.",
+      "expect": "expected/line-endings.json"
+    },
+    {
+      "id": "unrecognized-steps",
+      "note": "Steps in flow style on one side: no contexts or steps there, but the lines are still compared.",
+      "expect": "expected/unrecognized-steps.json"
+    },
+    {
+      "id": "step-forms",
+      "note": "Items at the steps indentation, an item line alone, quoted keys and values, comments and block scalars; top-level, job-level and step-level changes.",
+      "expect": "expected/step-forms.json"
+    },
+    {
+      "id": "manifest-edges",
+      "note": "Byte order of names, a repeated name, a value that is not a string, a section that is not an object, and an added section.",
+      "expect": "expected/manifest-edges.json"
+    },
+    {
+      "id": "lockfile-edges",
+      "note": "Lockfile versions 2 and 3, the root entry, a nested path, a link removed, an invalid field and a package that is not an object.",
+      "expect": "expected/lockfile-edges.json"
+    },
+    {
+      "id": "lockfile-v1",
+      "note": "A version 1 lockfile on one side is not compared; the workflow and the manifest are, without differences.",
+      "expect": "expected/lockfile-v1.json"
+    },
+    {
+      "id": "not-utf8",
+      "note": "A manifest with a Latin-1 byte on one side is not compared.",
+      "expect": "expected/not-utf8.json"
+    },
+    {
+      "id": "unchanged",
+      "note": "The same three files on both sides: compared, with no differences.",
+      "expect": "expected/unchanged.json"
+    },
+    {
+      "id": "kept-redaction",
+      "note": "Changed lines with an assignment, an authorization header, URL credentials, a signed query and a private-key block: kept only redacted or withheld.",
+      "kept": {
+        "secrets": [
+          "hunter2-example",
+          "abc123",
+          "pass99",
+          "sig=abc",
+          "b3BlbnNzaC1rZXktdjEAexample"
+        ],
+        "lines": {
+          "workflow": {
+            "failed": {
+              "redacted": [
+                8,
+                9
+              ],
+              "withheld": [
+                12,
+                13,
+                14
+              ]
+            }
+          }
+        }
+      },
+      "expect": "expected/kept-redaction.json"
+    },
+    {
+      "id": "lockfile-missing",
+      "note": "The failed side has no lockfile at the path: the lockfile is not compared, and nothing else is guessed.",
+      "missing": {
+        "role": "lockfile",
+        "side": "failed"
+      },
+      "expect": "expected/lockfile-missing.json"
+    },
+    {
+      "id": "manifest-redaction",
+      "note": "A value assigned to a secret-shaped name, a value on the line after its name, and a second entry on that line: names and values on a line that redaction changed are withheld, and such a line has no digest.",
+      "kept": {
+        "secrets": [
+          "abc123"
+        ],
+        "lines": {
+          "manifest": {
+            "failed": {
+              "redacted": [
+                4,
+                6
+              ]
+            }
+          }
+        }
+      },
+      "expect": "expected/manifest-redaction.json"
+    },
+    {
+      "id": "long-line",
+      "note": "A manifest written on one line longer than 2,048 bytes: names and values on it are withheld as too_long, and the line has no digest.",
+      "expect": "expected/long-line.json"
+    }
+  ]
+}

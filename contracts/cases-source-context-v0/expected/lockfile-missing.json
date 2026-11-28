@@ -1,0 +1,82 @@
+{
+  "files": [
+    {
+      "role": "workflow",
+      "side": "failed",
+      "path": ".github/workflows/ci.yml",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "78aa0c89ece858f12ef67466ed2a6b0827c1bb28",
+      "bytes": 45,
+      "sha256": "57a2e79331d3cd6730432e3ac6d8cd2afcc43a3966bed18afd656af48aaab37b",
+      "text": "utf8",
+      "line_count": 4
+    },
+    {
+      "role": "workflow",
+      "side": "baseline",
+      "path": ".github/workflows/ci.yml",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "78aa0c89ece858f12ef67466ed2a6b0827c1bb28",
+      "bytes": 45,
+      "sha256": "57a2e79331d3cd6730432e3ac6d8cd2afcc43a3966bed18afd656af48aaab37b",
+      "text": "utf8",
+      "line_count": 4
+    },
+    {
+      "role": "manifest",
+      "side": "failed",
+      "status": "not_requested"
+    },
+    {
+      "role": "manifest",
+      "side": "baseline",
+      "status": "not_requested"
+    },
+    {
+      "role": "lockfile",
+      "side": "failed",
+      "path": "package-lock.json",
+      "status": "missing",
+      "at": 1
+    },
+    {
+      "role": "lockfile",
+      "side": "baseline",
+      "path": "package-lock.json",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "49e902c36f5bb03a53a8e4539a0ce252618b4a8c",
+      "bytes": 150,
+      "sha256": "5c6cf69b554e33e3b07c25804717049fd69b9010556694bbf76fafe7666d68a7",
+      "text": "utf8",
+      "line_count": 11
+    }
+  ],
+  "workflow": {
+    "status": "compared",
+    "same_bytes": true,
+    "structure": {
+      "failed": "recognized",
+      "baseline": "recognized"
+    },
+    "changed_lines": {
+      "failed": 0,
+      "baseline": 0
+    },
+    "hunks_total": 0,
+    "hunks": [],
+    "lines": [],
+    "steps_touched": 0,
+    "steps": []
+  },
+  "manifest": {
+    "status": "not_compared",
+    "reason": "not_requested"
+  },
+  "lockfile": {
+    "status": "not_compared",
+    "reason": "file_unavailable"
+  }
+}

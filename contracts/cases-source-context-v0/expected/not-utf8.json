@@ -1,0 +1,87 @@
+{
+  "files": [
+    {
+      "role": "workflow",
+      "side": "failed",
+      "path": ".github/workflows/ci.yml",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "8e319f28d4b0c22cc295a52bf59195123a6bc7d5",
+      "bytes": 47,
+      "sha256": "de6c14ffb72f2792a5433dbf34d10d322032c5ffa1db7c5c0942e177a70a873e",
+      "text": "utf8",
+      "line_count": 4
+    },
+    {
+      "role": "workflow",
+      "side": "baseline",
+      "path": ".github/workflows/ci.yml",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "8e319f28d4b0c22cc295a52bf59195123a6bc7d5",
+      "bytes": 47,
+      "sha256": "de6c14ffb72f2792a5433dbf34d10d322032c5ffa1db7c5c0942e177a70a873e",
+      "text": "utf8",
+      "line_count": 4
+    },
+    {
+      "role": "manifest",
+      "side": "failed",
+      "path": "package.json",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "a7221741697758626295d756d0036b8758b88cbf",
+      "bytes": 28,
+      "sha256": "b3895db8102f33fb835d91ed0a73aacf039108b2c308d731410931abaf7fc28d",
+      "text": "not_utf8",
+      "line_count": 3
+    },
+    {
+      "role": "manifest",
+      "side": "baseline",
+      "path": "package.json",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "9974831f2f647f69eb2eb91b1626af6e154e5eab",
+      "bytes": 28,
+      "sha256": "57b1497236c640585a62b72d8e73a69f20d3d86597e50c713634ff597e8bb6d0",
+      "text": "utf8",
+      "line_count": 3
+    },
+    {
+      "role": "lockfile",
+      "side": "failed",
+      "status": "not_requested"
+    },
+    {
+      "role": "lockfile",
+      "side": "baseline",
+      "status": "not_requested"
+    }
+  ],
+  "workflow": {
+    "status": "compared",
+    "same_bytes": true,
+    "structure": {
+      "failed": "recognized",
+      "baseline": "recognized"
+    },
+    "changed_lines": {
+      "failed": 0,
+      "baseline": 0
+    },
+    "hunks_total": 0,
+    "hunks": [],
+    "lines": [],
+    "steps_touched": 0,
+    "steps": []
+  },
+  "manifest": {
+    "status": "not_compared",
+    "reason": "not_utf8"
+  },
+  "lockfile": {
+    "status": "not_compared",
+    "reason": "not_requested"
+  }
+}

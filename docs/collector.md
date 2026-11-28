@@ -1,6 +1,6 @@
 # Collector
 
-`collector/` is a Go module, standard library only. It reads one failed job of one public GitHub Actions push run. Then it reports what it found (`aftergreen-probe`), writes an evidence bundle v1 ([contract](../contracts/bundle-v1.md)) of that job (`aftergreen-collect`), audits that bundle's line selection without writing anything (`aftergreen-audit`), previews earlier successful runs that could serve as its baseline (`aftergreen-candidates`), or captures one pinned successful job as a provisional baseline, written as a success artifact ([contract](../contracts/success-v0.md)) (`aftergreen-baseline`). Requests are read-only `GET`s.
+`collector/` is a Go module, standard library only. It reads one failed job of one public GitHub Actions push run. Then it reports what it found (`aftergreen-probe`), writes an evidence bundle v1 ([contract](../contracts/bundle-v1.md)) of that job (`aftergreen-collect`), audits that bundle's line selection without writing anything (`aftergreen-audit`), previews earlier successful runs that could serve as its baseline (`aftergreen-candidates`), or captures one pinned successful job as a provisional baseline, written as a success artifact ([contract](../contracts/success-v0.md)) (`aftergreen-baseline`). For a failed bundle and its baseline, it can also read the workflow file and named npm files at each run's head commit, as a source context supplement ([contract](../contracts/source-context-v0.md)) (`aftergreen-source`). Requests are read-only `GET`s.
 
 ## Commands
 
@@ -12,6 +12,8 @@ go run ./cmd/aftergreen-collect [-auth none|gh] [-job JOB_ID] -out FILE https://
 go run ./cmd/aftergreen-audit   [-auth none|gh] [-job JOB_ID] [-saved BUNDLE] https://github.com/OWNER/REPO/actions/runs/RUN_ID[/attempts/N]
 go run ./cmd/aftergreen-candidates [-job JOB_ID] https://github.com/OWNER/REPO/actions/runs/RUN_ID[/attempts/N]
 go run ./cmd/aftergreen-baseline [-auth none|gh] -failed-job JOB_ID -job JOB_ID -out FILE https://github.com/OWNER/REPO/actions/runs/FAILED_RUN_ID/attempts/N https://github.com/OWNER/REPO/actions/runs/BASELINE_RUN_ID/attempts/N
+go run ./cmd/aftergreen-source [-manifest PATH] [-lockfile PATH] -out FILE FAILED_BUNDLE BASELINE
+go run ./cmd/aftergreen-source -check FILE FAILED_BUNDLE BASELINE
 ```
 
 - **`aftergreen-probe`** prints a JSON report of run, attempt, job and log metadata. It downloads the log, counts and hashes it, and discards it.
@@ -23,6 +25,7 @@ go run ./cmd/aftergreen-baseline [-auth none|gh] -failed-job JOB_ID -job JOB_ID 
 - **`aftergreen-audit`** makes the same collection and builds the same bundle, both in memory. It writes nothing, and prints a [selection audit](#selection-audit) of that bundle's line selection: counts and line numbers only.
 - **`aftergreen-candidates`** reads the failed run, attempt and jobs as a collection does, then searches for earlier successful runs and prints a [preview of baseline candidates](#baseline-candidates). It downloads no log, sends no credential and writes nothing.
 - **`aftergreen-baseline`** re-reads a pinned failed job and a pinned successful job and checks the pair. Only if every check passes, and the artifact's metadata is valid, does it download the successful job's log. It writes a [success artifact](#baseline-capture) to `FILE`, which must not exist. Exit status: 0 when the artifact was written; 1 when nothing was written; 2 for invalid arguments or an unusable `FILE`, before any request; 3 when the artifact was written but the report could not be printed.
+- **`aftergreen-source`** reads files for a failed bundle and its baseline at each run's head commit and writes a [source context supplement](#source-context) to `FILE`, which must not exist and must lie under a directory named `imports`. `-check` checks a saved supplement against its two inputs, offline. Exit status: 0 when the supplement was written or checks; 1 when the inputs are refused, nothing was written, or the check finds a problem; 2 for invalid arguments or an unusable `FILE`, before any request; 3 when the supplement was written but the summary could not be printed.
 
 Check a bundle with either validator. Both print the same single JSON line. These examples run from the repository root and check the producer fixture stored there. For your own bundle, give its absolute path instead:
 
@@ -321,6 +324,65 @@ A matching job name does not establish the same job, and the artifact is not a c
 
 **Comparing it with the failed bundle.** `aftergreen-pair` ([contract](../contracts/pair-comparison-v0.md)) compares an artifact with a v1 bundle of its failed job, offline. It validates both, and checks that the artifact's `failed_reference` names the bundle's repository, run, attempt, job and attempt start. Its result is always indeterminate.
 
+## Source context
+
+`aftergreen-source` adds source files to a failed bundle and the success artifact captured for it. It never changes either document.
+
+**What the files are.** Each file is read at its run's head commit, which is run metadata. A run's head SHA does not prove what its job checked out: a job can check out another commit or repository, several or none, and can change files before using them. The supplement says so in its first statement, and it never calls a difference the cause of the failure. It does not show that the workflow file it read is the definition the run used, and it reads no reusable workflow or action.
+
+**Before any request:**
+
+- `GODEBUG` must not turn on Go's HTTP/2 debug logging, which could print response bytes to stderr;
+- the two inputs are validated and paired exactly as `aftergreen-pair` does, with the same refusals, and a repository named `.` or `..` is refused;
+- the manifest and lockfile paths must be relative, with 1 to 8 segments of letters, digits and `._@+-`, ending in `package.json` and `package-lock.json`;
+- `FILE` must lie under a directory named `imports` after symbolic links are resolved, must not exist, and its directory must allow a file of that name to be created and hard-linked there. The command does not consult git; this repository ignores `imports/`.
+
+**The requests,** unauthenticated `GET`s to `https://api.github.com` only, with no redirect followed:
+
+1. `GET /rate_limit`, which does not count, to check that the allowance covers the most requests the supplement can still make.
+2. The repository by the bundle's owner and name. Its ID must be the bundle's repository ID, and it must be public.
+3. For each run in turn, its head commit (`git/commits`). The response must name that commit, and gives its root directory. When the commit is not available, that run's files are `revision_unavailable`.
+4. Then that run's files: each path is walked one directory at a time (`git/trees`, never recursive), then the file is read (`git/blobs`). A commit, directory or file already received is not requested again.
+
+Limits: 30 requests, 1 MiB per response, 512 KiB per file, 8 MiB in total, 15 seconds per request and 90 seconds overall. For two different commits, a workflow under `.github/workflows/` and npm files at the repository root, the supplement needs at most 15 requests after the rate-limit check; fewer when the commits share directories or files.
+
+**Checks.** Every directory listing must hash to its Git ID, and every file's bytes must hash to its blob ID. A truncated listing cannot be checked, so a path through one is `tree_truncated`. The link from the commit to its root directory is taken from GitHub's reply.
+
+- A reply for another commit, directory or file, or for another or a private repository, stops the supplement, and nothing is written. So do an interrupt and a supplement that would exceed 2 MiB.
+- A rate limit, a request or byte limit, or a timeout stops it too. The supplement is then written as `incomplete`, and every file not yet read is `not_fetched`.
+
+**When a file is not a plain file.** A path that does not exist, passes through a symbolic link or a submodule, or ends at a link, a submodule or a directory is recorded as such. So is a file over 512 KiB, which is not read, and an encoding the supplement does not read. Nothing else is tried in its place.
+
+**The differences** run from the baseline, the earlier passing run, to the failed run:
+
+- **The workflow**, line by line, by one fixed longest-common-subsequence rule, so the same files always give the same result. Each changed line cites its line number on its own side, and the SHA-256 of a line that is kept whole and unchanged.
+  - When a side's layout is recognized, each changed line also names its job, step number and key.
+  - The steps that changed are listed with their names, `id` and `uses` values.
+  - Line endings and a byte-order mark do not move lines.
+- **The manifest:** changed entries of `dependencies`, `devDependencies`, `optionalDependencies` and `peerDependencies`. Repeated names count as JavaScript's `JSON.parse` counts them.
+- **The lockfile:** changed `packages` entries of `package-lock.json` versions 2 and 3, by `version`, `resolved`, `integrity` and `link`.
+
+Each comparison counts everything, and lists up to a fixed number of entries. It also says whether the two files' bytes are equal (`same_bytes`), because files can differ where no listed difference shows: in line endings, or in manifest fields outside the dependency sections.
+
+**What is kept.** The fetched bytes stay in memory. The supplement keeps each file's Git ID, SHA-256, size and line count, and the text of the changed lines and entries only.
+
+- That text is cleaned and redacted with rule set `aftergreen.redaction.1`, as a log line is, and a private-key block across lines is withheld whole.
+- A dependency name or value, or a step's name, `id` or `uses`, on a line that redaction changed is withheld whole. A rule can catch a secret by the name it is assigned to, as in `"api_token": "…"`, which the value alone does not show. Harmless names can trigger it too: an entry named `js-tokens` or `jsonwebtoken` is withheld.
+- A cited line's SHA-256 is given only when the line is kept whole and unchanged, so a line digest cannot confirm a guessed secret. Each file's own SHA-256 and Git ID still describe the whole file, which anyone can read while the commit is public.
+
+Redaction cannot guarantee that the text is free of secrets, so the file is written with mode 0600, to a temporary file first and then linked to `FILE`. A temporary or probe file that cannot be removed is named on stderr. Stdout gets a summary with statuses, counts, digests and commit SHAs. It holds no path, name, job, step, key or value.
+
+**The check.** `-check` reads a supplement and the two inputs, without a network. It reports the first problem among:
+
+- a supplement that is too large or not valid, including file entries that do not fit their status and comparisons that do not follow from their files;
+- a refused pair;
+- an input that differs;
+- another head commit;
+- a citation outside its file;
+- bytes that are not the canonical encoding.
+
+The cited text itself can be checked only against the files, for example with `git show HEAD_SHA:PATH` in a clone.
+
 ## Limitations
 
 - **Redaction is rule-based.**
@@ -333,7 +395,8 @@ A matching job name does not establish the same job, and the artifact is not a c
 - **Selection is keyword-based.** The lines that explain a failure may not be selected. Step headers are not selection signals. A step header can be cited for a failure line only when its whole step span fits. A long step, a withheld or over-long line in the step, or a crowded log leaves the step undetermined. When a header is cited, it is only the nearest earlier header-shaped line, which does not prove that this step printed the line.
 - **Cut logs.** A log over 2 MiB loses its end. In a `prefix` or `partial` log, the last line may be cut short.
 - **Visibility is read once.** The repository is shown public by the unauthenticated run and attempt responses. The job-log request comes seconds later, and a change of visibility in between would not be noticed.
-- **Narrow scope.** One failed job of one public push run. `aftergreen-candidates` lists earlier runs, and `aftergreen-baseline` captures one successful job that a person pinned; nothing chooses a baseline. No workflow file, manifest or lockfile is fetched. `aftergreen-pair` compares a success artifact with its failed bundle, offline; its result is always indeterminate.
+- **Narrow scope.** One failed job of one public push run. `aftergreen-candidates` lists earlier runs, and `aftergreen-baseline` captures one successful job that a person pinned; nothing chooses a baseline. `aftergreen-pair` compares a success artifact with its failed bundle, offline; its result is always indeterminate. Only `aftergreen-source` reads source files: each run's workflow file and one named manifest and lockfile, at each run's head commit, never into a bundle.
+- **Source context is not checkout evidence.** A run's head commit is run metadata. The workflow reading is by indentation, without a YAML parser, so a workflow in another layout gets line differences without job and step names.
 - **Producer claims.** A bundle states what the producer says it collected. Nothing in it proves that it came from GitHub.
 - **Tested mostly offline.** Except as recorded in the [README](../README.md), the collector has been exercised only against local mock servers and synthetic fixtures.
 
@@ -418,5 +481,34 @@ All tests are offline. They use local TLS mock servers, a refusing test transpor
   - the stored result printed byte for byte;
   - refusals, including an input over the size limit;
   - verification, forged member names (including token-shaped ones) kept off stdout and stderr with the pointer at the enclosing object, and unreadable files.
+- `github`, the source requests, against a mocked repository whose Git IDs are computed by functions checked against IDs that `git` itself computed:
+  - the whole path for two commits that share files, with every request made once, no credential or cookie, and the fixed headers;
+  - a symbolic link at the end and on the way, a submodule on the way, a directory, missing paths, a file where a directory was needed, a file over the limit and one at it, an executable file, another mode, another encoding, and truncated listings with and without the entry;
+  - replies that must stop everything: another commit, a directory listing or file that does not hash to its ID, a listing naming another tree, a file of another size or not in base64, another or a private repository, and a moved repository or redirected tree;
+  - HTTP/2 debug logging, which stops everything before any request;
+  - stops that leave a partial supplement: a rate limit, too little allowance, an unavailable commit (404 and 409), the request limit and a reply over the limit.
+- `logbundle`: kept text for other documents, with the same numbering, cleaning, redaction and withholding as a log.
+- `source`: expectations derived by hand from the contract's rules:
+  - the edit script and its hunks, including the tie rule;
+  - the workflow's contexts and steps, and every rule that leaves a layout unrecognized;
+  - workflow, manifest and lockfile differences with their line citations;
+  - line endings, a byte-order mark and Latin-1 text;
+  - redaction of kept text, a private-key block, credentials in a dependency URL, a value assigned to a secret-shaped name, a value on a later line than its name, and no digest for a redacted line;
+  - step keys that two builds give alike, and `same_bytes` when only line endings or other manifest fields differ;
+  - the listing limits;
+  - the binding to both inputs' digests, head commits and root directories, which two builds reproduce byte for byte;
+  - the offline check's codes, including another baseline, another head commit, a citation past the end of a file, a changed statement and a compact encoding, and supplements whose files, comparisons, lists or notes do not fit together;
+  - a fetch made for other commits or paths, which is not built;
+  - negative controls for citations: a citation moved to another line, and the files of another revision, fail `VerifySources`.
+
+  It also runs the 15 cases of `contracts/cases-source-context-v0/`, whose expected files `check.py` recomputes as a second implementation of the contract.
+- `cmd/aftergreen-source`, with the requests replaced by invented sources:
+  - invalid arguments and paths, including `.env` and a path outside the repository;
+  - an output outside `imports`, an existing file and a missing directory, all refused before any request;
+  - refused inputs, which request nothing;
+  - stops that write nothing;
+  - a written supplement: mode 0600, nothing else left in the directory, and no source text or path on stdout;
+  - a symbolic link out of `imports`, refused before any request; an incomplete fetch, which is written; an interrupt and a supplement over 2 MiB, which write nothing; and a summary that cannot be printed (exit status 3);
+  - `-check` on the written file and against another baseline.
 
 The contracts module checks the success artifact's conformance cases (`contracts/cases-success-v0/`) and that bundles and success artifacts reject each other. The accepted cases' digests were derived by an independent script, which `go test` does not run; run it by hand to check them ([contracts/README.md](../contracts/README.md#success-artifact-cases)).

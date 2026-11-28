@@ -1,0 +1,8 @@
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: npm ci
+      - run: npm test
+      - run: npm install
+      - run: npm run e2e

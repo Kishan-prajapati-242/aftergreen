@@ -1,0 +1,14 @@
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: make deploy
+      - name: Notify
+        env:
+          DB_PASSWORD: "hunter2-example"
+        run: curl -H "Authorization: Bearer abc123" https://deploy:pass99@example.com/hook?sig=abc
+      - name: Key
+        run: |
+          echo "-----BEGIN OPENSSH PRIVATE KEY-----"
+          echo "b3BlbnNzaC1rZXktdjEAexample"
+          echo "-----END OPENSSH PRIVATE KEY-----"

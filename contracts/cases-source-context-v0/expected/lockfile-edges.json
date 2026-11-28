@@ -1,0 +1,179 @@
+{
+  "files": [
+    {
+      "role": "workflow",
+      "side": "failed",
+      "path": ".github/workflows/ci.yml",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "8e319f28d4b0c22cc295a52bf59195123a6bc7d5",
+      "bytes": 47,
+      "sha256": "de6c14ffb72f2792a5433dbf34d10d322032c5ffa1db7c5c0942e177a70a873e",
+      "text": "utf8",
+      "line_count": 4
+    },
+    {
+      "role": "workflow",
+      "side": "baseline",
+      "path": ".github/workflows/ci.yml",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "8e319f28d4b0c22cc295a52bf59195123a6bc7d5",
+      "bytes": 47,
+      "sha256": "de6c14ffb72f2792a5433dbf34d10d322032c5ffa1db7c5c0942e177a70a873e",
+      "text": "utf8",
+      "line_count": 4
+    },
+    {
+      "role": "manifest",
+      "side": "failed",
+      "status": "not_requested"
+    },
+    {
+      "role": "manifest",
+      "side": "baseline",
+      "status": "not_requested"
+    },
+    {
+      "role": "lockfile",
+      "side": "failed",
+      "path": "package-lock.json",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "975aa820a9eea1c02442678c204eb3337c2a18a7",
+      "bytes": 552,
+      "sha256": "7ff1f4022a934b5aa676ecf07f842721b310e47640bd3db1838186b12730dccd",
+      "text": "utf8",
+      "line_count": 26
+    },
+    {
+      "role": "lockfile",
+      "side": "baseline",
+      "path": "package-lock.json",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "0ffb2c832d97ef921c717a7aed02863f5c80881e",
+      "bytes": 594,
+      "sha256": "da67ac36e48dd87fbdd21da043943269d25d9deb92fabec4efca1034544a95a1",
+      "text": "utf8",
+      "line_count": 31
+    }
+  ],
+  "workflow": {
+    "status": "compared",
+    "same_bytes": true,
+    "structure": {
+      "failed": "recognized",
+      "baseline": "recognized"
+    },
+    "changed_lines": {
+      "failed": 0,
+      "baseline": 0
+    },
+    "hunks_total": 0,
+    "hunks": [],
+    "lines": [],
+    "steps_touched": 0,
+    "steps": []
+  },
+  "manifest": {
+    "status": "not_compared",
+    "reason": "not_requested"
+  },
+  "lockfile": {
+    "status": "compared",
+    "same_bytes": false,
+    "lockfile_version": {
+      "failed": 3,
+      "baseline": 2
+    },
+    "notes": {
+      "failed": {
+        "package_not_object": 1
+      },
+      "baseline": {
+        "field_invalid": 1
+      }
+    },
+    "totals": {
+      "added": 1,
+      "removed": 1,
+      "changed": 3
+    },
+    "changes": [
+      {
+        "path": "",
+        "change": "changed",
+        "fields": [
+          "version"
+        ],
+        "baseline": {
+          "version": "1.0.0",
+          "line": 6,
+          "line_sha256": "4a0001a745380cd24c580dbe9ae69567d81e419b91a64f3b8de3b6efb3f83077"
+        },
+        "failed": {
+          "version": "1.1.0",
+          "line": 6,
+          "line_sha256": "4a0001a745380cd24c580dbe9ae69567d81e419b91a64f3b8de3b6efb3f83077"
+        }
+      },
+      {
+        "path": "node_modules/a/node_modules/b",
+        "change": "changed",
+        "fields": [
+          "version"
+        ],
+        "baseline": {
+          "version": "2.0.0",
+          "line": 15,
+          "line_sha256": "3c7f73a855bd4dc4da8b42532540aa5338f9a743b74a6ef7a47a5c452ce49e2e"
+        },
+        "failed": {
+          "version": "2.1.0",
+          "line": 15,
+          "line_sha256": "3c7f73a855bd4dc4da8b42532540aa5338f9a743b74a6ef7a47a5c452ce49e2e"
+        }
+      },
+      {
+        "path": "node_modules/local",
+        "change": "changed",
+        "fields": [
+          "link"
+        ],
+        "baseline": {
+          "resolved": "packages/local",
+          "link": true,
+          "line": 18,
+          "line_sha256": "f13b780e926e8a7918512ea8c27bfb452a4c4ff062015cd1d529f1859e4dad65"
+        },
+        "failed": {
+          "resolved": "packages/local",
+          "line": 18,
+          "line_sha256": "f13b780e926e8a7918512ea8c27bfb452a4c4ff062015cd1d529f1859e4dad65"
+        }
+      },
+      {
+        "path": "node_modules/num",
+        "change": "removed",
+        "fields": [],
+        "baseline": {
+          "line": 22,
+          "line_sha256": "7eb0cac70a7d2d70db34d048ab81327afd5f4723b55cf2df9353882a47698143"
+        }
+      },
+      {
+        "path": "packages/local",
+        "change": "added",
+        "fields": [
+          "version"
+        ],
+        "failed": {
+          "version": "0.1.0",
+          "line": 22,
+          "line_sha256": "2521d121df77d2c371b8812647b121f7583a21a2719ced9b8c9e042adcff1418"
+        }
+      }
+    ]
+  }
+}

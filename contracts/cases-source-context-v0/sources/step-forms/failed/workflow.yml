@@ -1,0 +1,21 @@
+# A synthetic workflow.
+name: forms
+env:
+  CI: "1"
+jobs:
+  "build":
+    runs-on: ubuntu-22.04
+    steps:
+    - name: 'Check out'   # the item is at the steps indentation
+      uses: actions/checkout@v4
+    -
+      name: Build
+      run: |
+        make all
+        make site
+  test:
+    runs-on: ubuntu-24.04
+    needs: build
+    steps:
+      - id: unit
+        run: make test TEST_FLAGS=-v

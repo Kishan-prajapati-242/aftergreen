@@ -1,0 +1,136 @@
+{
+  "files": [
+    {
+      "role": "workflow",
+      "side": "failed",
+      "path": ".github/workflows/ci.yml",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "e848c4a6345fe4e58ea4d569afa2fb7e64cb5ed4",
+      "bytes": 168,
+      "sha256": "628dfe48eef07c73aafec1228850235651c0731b9f1a8caca84f3071a547e42e",
+      "text": "utf8",
+      "line_count": 10
+    },
+    {
+      "role": "workflow",
+      "side": "baseline",
+      "path": ".github/workflows/ci.yml",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "df1ac96fe1fe746e97d0fb30469be7fefc39a1f4",
+      "bytes": 168,
+      "sha256": "cf6a2cc241b1d8b4ca19e026116395849f1f480808e5ddb0014134e499fcc7fb",
+      "text": "utf8",
+      "line_count": 10
+    },
+    {
+      "role": "manifest",
+      "side": "failed",
+      "status": "not_requested"
+    },
+    {
+      "role": "manifest",
+      "side": "baseline",
+      "status": "not_requested"
+    },
+    {
+      "role": "lockfile",
+      "side": "failed",
+      "status": "not_requested"
+    },
+    {
+      "role": "lockfile",
+      "side": "baseline",
+      "status": "not_requested"
+    }
+  ],
+  "workflow": {
+    "status": "compared",
+    "same_bytes": false,
+    "structure": {
+      "failed": "recognized",
+      "baseline": "recognized"
+    },
+    "changed_lines": {
+      "failed": 1,
+      "baseline": 1
+    },
+    "hunks_total": 2,
+    "hunks": [
+      {
+        "baseline": {
+          "start": 6,
+          "count": 1
+        },
+        "failed": {
+          "start": 6,
+          "count": 0
+        }
+      },
+      {
+        "baseline": {
+          "start": 10,
+          "count": 0
+        },
+        "failed": {
+          "start": 9,
+          "count": 1
+        }
+      }
+    ],
+    "lines": [
+      {
+        "side": "baseline",
+        "line": 6,
+        "line_sha256": "464d466677852c5220a957ac50d4974a96bed06fd4c994627af5284476c6b350",
+        "text": "      - run: make check",
+        "job": "build",
+        "step": 2,
+        "key": "run"
+      },
+      {
+        "side": "failed",
+        "line": 9,
+        "line_sha256": "464d466677852c5220a957ac50d4974a96bed06fd4c994627af5284476c6b350",
+        "text": "      - run: make check",
+        "job": "test",
+        "step": 1,
+        "key": "run"
+      }
+    ],
+    "steps_touched": 2,
+    "steps": [
+      {
+        "side": "failed",
+        "job": "test",
+        "step": 1,
+        "start": 9,
+        "end": 9,
+        "change": "added",
+        "keys": [
+          "run"
+        ]
+      },
+      {
+        "side": "baseline",
+        "job": "build",
+        "step": 2,
+        "start": 6,
+        "end": 6,
+        "change": "removed",
+        "keys": [
+          "run"
+        ]
+      }
+    ]
+  },
+  "manifest": {
+    "status": "not_compared",
+    "reason": "not_requested"
+  },
+  "lockfile": {
+    "status": "not_compared",
+    "reason": "not_requested"
+  }
+}

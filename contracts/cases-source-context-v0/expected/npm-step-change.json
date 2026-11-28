@@ -1,0 +1,455 @@
+{
+  "files": [
+    {
+      "role": "workflow",
+      "side": "failed",
+      "path": ".github/workflows/ci.yml",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "d170ed0931d2d475282e360e590b107e79e5958d",
+      "bytes": 460,
+      "sha256": "600dbc7c78a88597748372d1770bd41e534e6992a7cc75d7850b14ffcc3667cb",
+      "text": "utf8",
+      "line_count": 23
+    },
+    {
+      "role": "workflow",
+      "side": "baseline",
+      "path": ".github/workflows/ci.yml",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "b05b487f3dac91996edeaf9f04cae4b62324f501",
+      "bytes": 359,
+      "sha256": "9b6c5078892d29aa34b04e96373774e0a42c7dd1c5cf44a955bc562fa9e2ba65",
+      "text": "utf8",
+      "line_count": 20
+    },
+    {
+      "role": "manifest",
+      "side": "failed",
+      "path": "package.json",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "c5d9309d07fdbe9f8e6f2f7979a89c8ff07beeb8",
+      "bytes": 219,
+      "sha256": "5bb2023012325d625899f454033ce2519986f0f25775b7e3114f9273a31a3408",
+      "text": "utf8",
+      "line_count": 14
+    },
+    {
+      "role": "manifest",
+      "side": "baseline",
+      "path": "package.json",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "ccea8b085b7b3b717c22c82146c23b9b274037f1",
+      "bytes": 268,
+      "sha256": "ff75f6e085ebd527920cc75b60441548b43d7720e8cf497f40de679b4be61a5e",
+      "text": "utf8",
+      "line_count": 16
+    },
+    {
+      "role": "lockfile",
+      "side": "failed",
+      "path": "package-lock.json",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "9ae32c167db036de86984477ec16ef44441581d0",
+      "bytes": 901,
+      "sha256": "81426607d193136ffc7718a9c093065869082e3fc12d1e38c9d56685e402ad3e",
+      "text": "utf8",
+      "line_count": 34
+    },
+    {
+      "role": "lockfile",
+      "side": "baseline",
+      "path": "package-lock.json",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "1557323f254aa5b14196cc614d4e4c1e20cedd12",
+      "bytes": 952,
+      "sha256": "b339ecf34e7581d2be5aa816f958d6851158806f5619ec57ce6809d0be9b2d27",
+      "text": "utf8",
+      "line_count": 36
+    }
+  ],
+  "workflow": {
+    "status": "compared",
+    "same_bytes": false,
+    "structure": {
+      "failed": "recognized",
+      "baseline": "recognized"
+    },
+    "changed_lines": {
+      "failed": 7,
+      "baseline": 4
+    },
+    "hunks_total": 3,
+    "hunks": [
+      {
+        "baseline": {
+          "start": 14,
+          "count": 1
+        },
+        "failed": {
+          "start": 14,
+          "count": 1
+        }
+      },
+      {
+        "baseline": {
+          "start": 16,
+          "count": 3
+        },
+        "failed": {
+          "start": 16,
+          "count": 1
+        }
+      },
+      {
+        "baseline": {
+          "start": 21,
+          "count": 0
+        },
+        "failed": {
+          "start": 19,
+          "count": 5
+        }
+      }
+    ],
+    "lines": [
+      {
+        "side": "baseline",
+        "line": 14,
+        "line_sha256": "953baf0e74071bcd6399e3fbb1aef8ed672441f1d805d0e7a506e1c63981c3c8",
+        "text": "          node-version: 20",
+        "job": "test",
+        "step": 2,
+        "key": "with"
+      },
+      {
+        "side": "failed",
+        "line": 14,
+        "line_sha256": "91bf95d28a23d40e6b4c7e376cd7f46b5df6d91ff7da8ea675f26aa6ac43f746",
+        "text": "          node-version: 22",
+        "job": "test",
+        "step": 2,
+        "key": "with"
+      },
+      {
+        "side": "baseline",
+        "line": 16,
+        "line_sha256": "b264e11dacc0541646c1f4830e5b8cf19fe09523c0b8860577fe8b7e3b2a194c",
+        "text": "        run: npm ci",
+        "job": "test",
+        "step": 3,
+        "key": "run"
+      },
+      {
+        "side": "baseline",
+        "line": 17,
+        "line_sha256": "421682c98a476b5ccc73b3300bb904853202efb129c499df0e55e71f269cb297",
+        "text": "      - name: Lint",
+        "job": "test",
+        "step": 4,
+        "key": "name"
+      },
+      {
+        "side": "baseline",
+        "line": 18,
+        "line_sha256": "5378abe129b807bbd72578caf940d17bc7307774d42cee33597fd77c525f243a",
+        "text": "        run: npm run lint",
+        "job": "test",
+        "step": 4,
+        "key": "run"
+      },
+      {
+        "side": "failed",
+        "line": 16,
+        "line_sha256": "bb299fb629f7472467cd1cb485682dd456d069d2228e1f9725fac5d5e272bb06",
+        "text": "        run: npm install --no-audit",
+        "job": "test",
+        "step": 3,
+        "key": "run"
+      },
+      {
+        "side": "failed",
+        "line": 19,
+        "line_sha256": "5f5bfd217301119a1efe7fb5d859a7590bc380ab4c67c0a6ffc78bf76d171a18",
+        "text": "      - name: Upload report",
+        "job": "test",
+        "step": 5,
+        "key": "name"
+      },
+      {
+        "side": "failed",
+        "line": 20,
+        "line_sha256": "e985c840d4df30a10bac8c84a5be0fe7f91b2b2d0cefe344b1c351666affcba3",
+        "text": "        uses: actions/upload-artifact@v4",
+        "job": "test",
+        "step": 5,
+        "key": "uses"
+      },
+      {
+        "side": "failed",
+        "line": 21,
+        "line_sha256": "2eef3e8a89ab23f32d774c5c3bb56e9d5caaacaef173f8971d2e5e8589e0ff93",
+        "text": "        with:",
+        "job": "test",
+        "step": 5,
+        "key": "with"
+      },
+      {
+        "side": "failed",
+        "line": 22,
+        "line_sha256": "d2ed3619f44ee9b855fb9137417f41c1af4d947b8a7b65fd82b0ba48ba72f4a7",
+        "text": "          name: report",
+        "job": "test",
+        "step": 5,
+        "key": "with"
+      },
+      {
+        "side": "failed",
+        "line": 23,
+        "line_sha256": "850163d2cbc6eaa7ea85f748b2d611e090d05cab22cf63c9ccf5fdc1f5a87cb1",
+        "text": "          path: report/",
+        "job": "test",
+        "step": 5,
+        "key": "with"
+      }
+    ],
+    "steps_touched": 6,
+    "steps": [
+      {
+        "side": "failed",
+        "job": "test",
+        "step": 2,
+        "start": 11,
+        "end": 14,
+        "change": "changed",
+        "keys": [
+          "with"
+        ],
+        "name": "Set up Node",
+        "uses": "actions/setup-node@v4"
+      },
+      {
+        "side": "failed",
+        "job": "test",
+        "step": 3,
+        "start": 15,
+        "end": 16,
+        "change": "changed",
+        "keys": [
+          "run"
+        ],
+        "name": "Install"
+      },
+      {
+        "side": "failed",
+        "job": "test",
+        "step": 5,
+        "start": 19,
+        "end": 23,
+        "change": "added",
+        "keys": [
+          "name",
+          "uses",
+          "with"
+        ],
+        "name": "Upload report",
+        "uses": "actions/upload-artifact@v4"
+      },
+      {
+        "side": "baseline",
+        "job": "test",
+        "step": 2,
+        "start": 11,
+        "end": 14,
+        "change": "changed",
+        "keys": [
+          "with"
+        ],
+        "name": "Set up Node",
+        "uses": "actions/setup-node@v4"
+      },
+      {
+        "side": "baseline",
+        "job": "test",
+        "step": 3,
+        "start": 15,
+        "end": 16,
+        "change": "changed",
+        "keys": [
+          "run"
+        ],
+        "name": "Install"
+      },
+      {
+        "side": "baseline",
+        "job": "test",
+        "step": 4,
+        "start": 17,
+        "end": 18,
+        "change": "removed",
+        "keys": [
+          "name",
+          "run"
+        ],
+        "name": "Lint"
+      }
+    ]
+  },
+  "manifest": {
+    "status": "compared",
+    "same_bytes": false,
+    "notes": {
+      "failed": {},
+      "baseline": {}
+    },
+    "totals": {
+      "added": 0,
+      "removed": 1,
+      "changed": 2
+    },
+    "changes": [
+      {
+        "section": "dependencies",
+        "name": "express",
+        "change": "changed",
+        "baseline": {
+          "value": "^4.19.2",
+          "line": 10,
+          "line_sha256": "01a15dc6c055d14014ccd37eb27595fb512834421bba228fa05a40bc589fe85b"
+        },
+        "failed": {
+          "value": "^5.0.0",
+          "line": 9,
+          "line_sha256": "f198c9f00bdc330dcbeef9f603203d883a635702368967ca99fe72d04efe4a85"
+        }
+      },
+      {
+        "section": "devDependencies",
+        "name": "eslint",
+        "change": "removed",
+        "baseline": {
+          "value": "^9.4.0",
+          "line": 13,
+          "line_sha256": "ae433bc39dd7735af71997dd4f5f4000b229a2d2f340def2d3555b15092afdda"
+        }
+      },
+      {
+        "section": "devDependencies",
+        "name": "typescript",
+        "change": "changed",
+        "baseline": {
+          "value": "~5.4.5",
+          "line": 14,
+          "line_sha256": "07563437a94ab71195055da3b18b85ecd4ac467bb5bf8e877d6f80c39e600898"
+        },
+        "failed": {
+          "value": "~5.6.2",
+          "line": 12,
+          "line_sha256": "09f9fb79a11de1ebf0081f7f0caf8b914cd2d070fed1a55b90c0c86b255e888b"
+        }
+      }
+    ]
+  },
+  "lockfile": {
+    "status": "compared",
+    "same_bytes": false,
+    "lockfile_version": {
+      "failed": 3,
+      "baseline": 3
+    },
+    "notes": {
+      "failed": {},
+      "baseline": {}
+    },
+    "totals": {
+      "added": 1,
+      "removed": 1,
+      "changed": 2
+    },
+    "changes": [
+      {
+        "path": "node_modules/eslint",
+        "change": "removed",
+        "fields": [
+          "version",
+          "resolved",
+          "integrity"
+        ],
+        "baseline": {
+          "version": "9.4.0",
+          "resolved": "https://registry.npmjs.org/eslint/-/eslint-9.4.0.tgz",
+          "integrity": "sha512-EXAMPLE-eslint-940",
+          "line": 18,
+          "line_sha256": "4fa77ec83ab286885b8865ca8fab84324aec3afe2d12a40003401d0aafc266eb"
+        }
+      },
+      {
+        "path": "node_modules/express",
+        "change": "changed",
+        "fields": [
+          "version",
+          "resolved",
+          "integrity"
+        ],
+        "baseline": {
+          "version": "4.19.2",
+          "resolved": "https://registry.npmjs.org/express/-/express-4.19.2.tgz",
+          "integrity": "sha512-EXAMPLE-express-4192",
+          "line": 24,
+          "line_sha256": "4bb883e51a9375ed53a9972d5ed69a18a01dc657bb6ea28148147fcca2b3fe2e"
+        },
+        "failed": {
+          "version": "5.0.0",
+          "resolved": "https://registry.npmjs.org/express/-/express-5.0.0.tgz",
+          "integrity": "sha512-EXAMPLE-express-500",
+          "line": 17,
+          "line_sha256": "4bb883e51a9375ed53a9972d5ed69a18a01dc657bb6ea28148147fcca2b3fe2e"
+        }
+      },
+      {
+        "path": "node_modules/router",
+        "change": "added",
+        "fields": [
+          "version",
+          "resolved",
+          "integrity"
+        ],
+        "failed": {
+          "version": "2.0.0",
+          "resolved": "https://registry.npmjs.org/router/-/router-2.0.0.tgz",
+          "integrity": "sha512-EXAMPLE-router-200",
+          "line": 22,
+          "line_sha256": "e2cc8f119cec3e47cb1f2203d06d8c7a9a19f407b490e3d1e1475f36d2e3e71d"
+        }
+      },
+      {
+        "path": "node_modules/typescript",
+        "change": "changed",
+        "fields": [
+          "version",
+          "resolved",
+          "integrity"
+        ],
+        "baseline": {
+          "version": "5.4.5",
+          "resolved": "https://registry.npmjs.org/typescript/-/typescript-5.4.5.tgz",
+          "integrity": "sha512-EXAMPLE-typescript-545",
+          "line": 29,
+          "line_sha256": "9bcf39738bd81418ab3b59d87385b1f151d4da0142f41348d873294c45af01b3"
+        },
+        "failed": {
+          "version": "5.6.2",
+          "resolved": "https://registry.npmjs.org/typescript/-/typescript-5.6.2.tgz",
+          "integrity": "sha512-EXAMPLE-typescript-562",
+          "line": 27,
+          "line_sha256": "9bcf39738bd81418ab3b59d87385b1f151d4da0142f41348d873294c45af01b3"
+        }
+      }
+    ]
+  }
+}

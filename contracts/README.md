@@ -1,13 +1,14 @@
 # contracts
 
-Offline contracts for evidence bundles, success artifacts, comparison results, inspection results and pair comparison results, with their test cases:
+Offline contracts for evidence bundles, success artifacts, comparison results, inspection results, pair comparison results and source context supplements, with their test cases:
 
 - shared bundle cases for the Go and TypeScript validators;
 - success artifact cases for the Go validator;
 - synthetic inspection cases for the inspector;
-- synthetic pair comparison cases.
+- synthetic pair comparison cases;
+- synthetic source context cases, with a second implementation that checks them.
 
-Nothing here touches the network, GitHub, a model or a hosted service.
+Nothing here touches the network, GitHub, a model or a hosted service. The source context contract describes requests that `aftergreen-source` makes; its cases and `check.py` are offline.
 
 | Path | Contents |
 | --- | --- |
@@ -19,6 +20,8 @@ Nothing here touches the network, GitHub, a model or a hosted service.
 | `cases-inspection-v0/` | Synthetic v1 input bundles (`bundles/`) and their expected inspections (`expected/`), with the script that derived the expected files |
 | `pair-comparison-v0.md` | Pair comparison result contract v0, computed from one failed v1 bundle and one success artifact captured for it. Always indeterminate; no log text, no cause |
 | `cases-pair-comparison-v0/` | Synthetic input pairs (`inputs/`), their expected results (`expected/`), and a `manifest.json` that gives each case's expected result or refusal |
+| `source-context-v0.md` | Source context supplement contract v0: the workflow file and named npm files read at each run's head commit, with line-cited differences. Run-head source context, not checkout evidence; no cause. Keeps selected, redacted text |
+| `cases-source-context-v0/` | Synthetic source files (`sources/`), their expected results (`expected/`), a `manifest.json`, and `check.py`, which recomputes the expected results as a second implementation of the contract |
 | `cases/`, `cases-v1/` | Test bundles and a `manifest.json` per version, which states every case's expected result |
 | `cases-success-v0/` | Synthetic success artifacts and a `manifest.json` in the same form, with `derive.py`, which derives the case files' digests independently of the Go validator |
 | `go/` | Go module `aftergreen/contracts`: package `bundle` (`Validate`, `ValidateV1`, `DigestV1`, `ValidateSuccessV0`, `DigestSuccessV0`) and the `aftergreen-validate` command. Standard library only |
@@ -87,6 +90,20 @@ node contracts/ts/validate.ts -schema v1 contracts/cases-v1/valid-producer-fixtu
   (cd collector && GOTOOLCHAIN=local go test ./pair -run 'TestCase' -update-cases)
   ```
 
+## Source context cases
+
+- **Sources** in `cases-source-context-v0/sources/` are synthetic workflow files, manifests and lockfiles, one directory per case and side. They were written for these tests and are not from any repository. A role whose file is absent on both sides was not requested. `manifest.json` names a file that is missing on one side, and the lines whose kept text must be redacted or withheld.
+- **Expected results** in `expected/` hold each case's file entries and its workflow, manifest and lockfile comparisons. They are the Go implementation's output, recorded once the hand-written tests in `collector/source/source_test.go` passed. The cases bind to the synthetic pair `npm-failure` of `cases-pair-comparison-v0/`.
+- **`check.py`** recomputes every expected file from the sources, with the Python standard library only. It was written from the contract by the author of the Go code, from the same reading of it. Agreement shows that two implementations agree, not that either matches the contract where both read it the same way. Redaction is not reimplemented: a kept string must equal its cleaned source text, except on the declared lines, which must be redacted or withheld, with no digest, and no declared secret may appear.
+- **Tests:**
+
+  ```sh
+  python3 -I contracts/cases-source-context-v0/check.py
+  (cd collector && GOTOOLCHAIN=local go test ./source -run TestSourceCases)
+  ```
+
+  After a deliberate change, first make the hand-written tests pass. Then regenerate with `-update-cases`, run `check.py`, and review the difference.
+
 ## Case manifest
 
 This section describes the bundle and success artifact manifests; the pair comparison manifest is described [above](#pair-comparison-cases). Each case has an `id`, an optional `note`, an `input` and an `expect`.
@@ -125,4 +142,5 @@ None of the case bundles was collected from GitHub.
 - **Success artifacts:** the cases in `cases-success-v0/` are written for these tests. `example-org/example-repo` and every ID, time, hash and line in them are synthetic. The job log's `received_sha256` is not the hash of a log, since no log exists for these lines. It is the SHA-256 of the phrase `synthetic baseline log, not received from anywhere`, with no newline.
 - **Inspection cases:** the input bundles in `cases-inspection-v0/bundles/` are the Go producer's output for synthetic logs written for these tests, and are labelled `simulated` ([Inspection cases](#inspection-cases)). Their expected files are derived from them by the oracle.
 - **Pair comparison cases:** the inputs in `cases-pair-comparison-v0/inputs/` are the Go producers' output for synthetic logs written for these tests, and are labelled `simulated`. `example-org/example-repo`, `example-org/example-renamed`, every workflow path and runner label, and every ID, commit SHA and time in them are invented ([Pair comparison cases](#pair-comparison-cases)).
+- **Source context cases:** every file in `cases-source-context-v0/sources/` was written for these tests. The package names, versions and registry URLs follow npm's public registry layout, but the `sha512-EXAMPLE-…` integrity values are invented, so no entry describes a real package file. The values that redaction must remove, such as `hunter2-example` and `abc123`, are short invented strings, not credentials.
 - **Identifiers** such as `case_id`, the repository name and the package name are neutral on purpose: an identifier must not give away the diagnosis.

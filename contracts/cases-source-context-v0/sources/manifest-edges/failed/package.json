@@ -1,0 +1,16 @@
+{
+  "name": "edges",
+  "dependencies": {
+    "@types/node": "^22.0.0",
+    "Zlib": "1.0.0",
+    "a-lib": "1.0.0",
+    "a-lib": "1.1.0",
+    "b-lib": "2.0.0"
+  },
+  "devDependencies": {
+    "x": "1.0.0"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  }
+}

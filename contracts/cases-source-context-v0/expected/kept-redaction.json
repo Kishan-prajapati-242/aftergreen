@@ -1,0 +1,195 @@
+{
+  "files": [
+    {
+      "role": "workflow",
+      "side": "failed",
+      "path": ".github/workflows/ci.yml",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "ca57a4a2dc4ee5aafdf273b7edc532a842d80b54",
+      "bytes": 434,
+      "sha256": "db130ed9029693da6b39f387582b1df6f68257f2248ebff4cb7f45fc2a0a091f",
+      "text": "utf8",
+      "line_count": 14
+    },
+    {
+      "role": "workflow",
+      "side": "baseline",
+      "path": ".github/workflows/ci.yml",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "3a309a6f420b62d7fb4fe57c8074425abe0deac9",
+      "bytes": 78,
+      "sha256": "2a85840ebc03cab7a86b976cffff4a9c3a210238374869f32e9291deaacb99b9",
+      "text": "utf8",
+      "line_count": 5
+    },
+    {
+      "role": "manifest",
+      "side": "failed",
+      "status": "not_requested"
+    },
+    {
+      "role": "manifest",
+      "side": "baseline",
+      "status": "not_requested"
+    },
+    {
+      "role": "lockfile",
+      "side": "failed",
+      "status": "not_requested"
+    },
+    {
+      "role": "lockfile",
+      "side": "baseline",
+      "status": "not_requested"
+    }
+  ],
+  "workflow": {
+    "status": "compared",
+    "same_bytes": false,
+    "structure": {
+      "failed": "recognized",
+      "baseline": "recognized"
+    },
+    "changed_lines": {
+      "failed": 9,
+      "baseline": 0
+    },
+    "hunks_total": 1,
+    "hunks": [
+      {
+        "baseline": {
+          "start": 6,
+          "count": 0
+        },
+        "failed": {
+          "start": 6,
+          "count": 9
+        }
+      }
+    ],
+    "lines": [
+      {
+        "side": "failed",
+        "line": 6,
+        "line_sha256": "d811303f095e6dab07aa16974ee523354863ab6754b5323e754f8f723ee9f817",
+        "text": "      - name: Notify",
+        "job": "deploy",
+        "step": 2,
+        "key": "name"
+      },
+      {
+        "side": "failed",
+        "line": 7,
+        "line_sha256": "8aa7752e4827b4b806cbbd47f04d4530b7ac1e9795ce6a774304219756e36739",
+        "text": "        env:",
+        "job": "deploy",
+        "step": 2,
+        "key": "env"
+      },
+      {
+        "side": "failed",
+        "line": 8,
+        "text": "          DB_PASSWORD: [REDACTED:assignment]",
+        "job": "deploy",
+        "step": 2,
+        "key": "env"
+      },
+      {
+        "side": "failed",
+        "line": 9,
+        "text": "        run: curl -H \"Authorization: Bearer [REDACTED:authorization]\" https://[REDACTED:url-userinfo]@example.com/hook?[REDACTED:url-query]",
+        "job": "deploy",
+        "step": 2,
+        "key": "run"
+      },
+      {
+        "side": "failed",
+        "line": 10,
+        "line_sha256": "8e1e5898345ec7c411f8d349839343894c92d503d927e5dce9822a4071035d03",
+        "text": "      - name: Key",
+        "job": "deploy",
+        "step": 3,
+        "key": "name"
+      },
+      {
+        "side": "failed",
+        "line": 11,
+        "line_sha256": "0ce4374895a16baf0990aa74eb6475ef6a3e6ef1066f623e760dd527a7b46503",
+        "text": "        run: |",
+        "job": "deploy",
+        "step": 3,
+        "key": "run"
+      },
+      {
+        "side": "failed",
+        "line": 12,
+        "text": {
+          "withheld": "redacted"
+        },
+        "job": "deploy",
+        "step": 3,
+        "key": "run"
+      },
+      {
+        "side": "failed",
+        "line": 13,
+        "text": {
+          "withheld": "redacted"
+        },
+        "job": "deploy",
+        "step": 3,
+        "key": "run"
+      },
+      {
+        "side": "failed",
+        "line": 14,
+        "text": {
+          "withheld": "redacted"
+        },
+        "job": "deploy",
+        "step": 3,
+        "key": "run"
+      }
+    ],
+    "steps_touched": 2,
+    "steps": [
+      {
+        "side": "failed",
+        "job": "deploy",
+        "step": 2,
+        "start": 6,
+        "end": 9,
+        "change": "added",
+        "keys": [
+          "env",
+          "name",
+          "run"
+        ],
+        "name": "Notify"
+      },
+      {
+        "side": "failed",
+        "job": "deploy",
+        "step": 3,
+        "start": 10,
+        "end": 14,
+        "change": "added",
+        "keys": [
+          "name",
+          "run"
+        ],
+        "name": "Key"
+      }
+    ]
+  },
+  "manifest": {
+    "status": "not_compared",
+    "reason": "not_requested"
+  },
+  "lockfile": {
+    "status": "not_compared",
+    "reason": "not_requested"
+  }
+}
