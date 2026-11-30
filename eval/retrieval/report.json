@@ -1,0 +1,1176 @@
+{
+  "schema": "aftergreen.retrieval-eval-report.v0",
+  "about": [
+    "Synthetic and evaluator-only: three invented failure scenarios and twelve questions, whose relevant spans were labeled by the coding agent that also wrote the ranker, not by a person. It measures whether labeled evidence spans are ranked high, not whether anything was diagnosed.",
+    "A card hits a relevant span when its input, side and source agree and its span overlaps the span. Recall@k is the share of a question's relevant spans hit within the first k cards, averaged over questions. MRR@10 averages the reciprocal rank of a question's first hit, or 0 when none is within 10.",
+    "Ranks come from views built with k = 50; the default view lists the first 10 cards, which the evaluation checks are the same."
+  ],
+  "queries_sha256": "c69a023517b83a5c2b75ca7ade0908db7bdafa0993af06eafe3b6817b9bcc8ac",
+  "inputs": [
+    {
+      "name": "inputs/case-a-baseline.json",
+      "sha256": "3ba30944cf11dc46868c724ec5fa15d5ca9a522693a9646fee951b12564dad1e"
+    },
+    {
+      "name": "inputs/case-a-failed.json",
+      "sha256": "eb3e75c2e9f4cd67aa725fb1904c38ed8145018846e39360724d3519e56b86bb"
+    },
+    {
+      "name": "inputs/case-a-supplement.json",
+      "sha256": "cb7c0efebe58df8e0bc827ea110e3948f4ed5ea33c21d6ca484b8c0247b0dbf6"
+    },
+    {
+      "name": "inputs/case-b-baseline.json",
+      "sha256": "8da6e98e96dc572b23f014dceedc91a447cf033ff6c5b209b05c515a9c897c50"
+    },
+    {
+      "name": "inputs/case-b-failed.json",
+      "sha256": "79cf76cebf6fdeb80c313c3d4ce9fa272a5140c1710576ec854db195edccbe55"
+    },
+    {
+      "name": "inputs/case-b-supplement.json",
+      "sha256": "d62a50b945a1bbc49ef676bf3f8d0462d55fc64be9481c32df48a23befa4285f"
+    },
+    {
+      "name": "inputs/case-c-baseline.json",
+      "sha256": "2cf83d3a6f991d4a40f06fa29145be364a7a0b48091a884983f3a238e181df77"
+    },
+    {
+      "name": "inputs/case-c-failed.json",
+      "sha256": "02a31c73651ce75e6805f0c280013b45535f414a312a794351eb9fca25e3e93d"
+    },
+    {
+      "name": "inputs/case-c-supplement.json",
+      "sha256": "45435da4f015307c94a808dd23342b6b6f54bbe3253fe216b152f047c30f0a87"
+    }
+  ],
+  "ranker": {
+    "tokenizer": "aftergreen.tokens.1",
+    "passage_lines": 8,
+    "k1": 1.2,
+    "b": 0.75,
+    "ranked_k": 50,
+    "default_k": 10
+  },
+  "overall": {
+    "queries": 12,
+    "recall_at": {
+      "at_1": 0.4653,
+      "at_3": 0.7292,
+      "at_5": 0.8333,
+      "at_10": 0.9583
+    },
+    "mrr_at_10": 0.6903
+  },
+  "cases": [
+    {
+      "id": "case-a",
+      "metrics": {
+        "queries": 4,
+        "recall_at": {
+          "at_1": 0.25,
+          "at_3": 0.5,
+          "at_5": 0.625,
+          "at_10": 1
+        },
+        "mrr_at_10": 0.425
+      },
+      "queries": [
+        {
+          "id": "a1",
+          "passages": 13,
+          "matched": 10,
+          "relevant": 1,
+          "hits": {
+            "at_1": 0,
+            "at_3": 1,
+            "at_5": 1,
+            "at_10": 1
+          },
+          "first_hit_rank": 3,
+          "spans": [
+            {
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 41,
+              "end": 48,
+              "first_rank": 3
+            }
+          ],
+          "top": [
+            {
+              "rank": 1,
+              "score": 6.921578,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 17,
+              "end": 24,
+              "hit": false
+            },
+            {
+              "rank": 2,
+              "score": 4.240187,
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 17,
+              "end": 24,
+              "hit": false
+            },
+            {
+              "rank": 3,
+              "score": 3.622672,
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 41,
+              "end": 48,
+              "hit": true
+            },
+            {
+              "rank": 4,
+              "score": 2.289088,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 9,
+              "end": 16,
+              "hit": false
+            },
+            {
+              "rank": 5,
+              "score": 1.468028,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 1,
+              "end": 8,
+              "hit": false
+            }
+          ]
+        },
+        {
+          "id": "a2",
+          "passages": 13,
+          "matched": 9,
+          "relevant": 2,
+          "hits": {
+            "at_1": 0,
+            "at_3": 0,
+            "at_5": 0,
+            "at_10": 2
+          },
+          "first_hit_rank": 6,
+          "spans": [
+            {
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 46,
+              "end": 46,
+              "first_rank": 6
+            },
+            {
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 10,
+              "end": 16,
+              "first_rank": 7
+            }
+          ],
+          "top": [
+            {
+              "rank": 1,
+              "score": 2.603665,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 17,
+              "end": 24,
+              "hit": false
+            },
+            {
+              "rank": 2,
+              "score": 2.32245,
+              "input": "source_context",
+              "side": "failed",
+              "source": "workflow",
+              "start": 10,
+              "end": 10,
+              "hit": false
+            },
+            {
+              "rank": 3,
+              "score": 2.32245,
+              "input": "source_context",
+              "side": "baseline",
+              "source": "workflow",
+              "start": 10,
+              "end": 10,
+              "hit": false
+            },
+            {
+              "rank": 4,
+              "score": 2.252065,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 1,
+              "end": 8,
+              "hit": false
+            },
+            {
+              "rank": 5,
+              "score": 2.164086,
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 49,
+              "end": 56,
+              "hit": false
+            }
+          ]
+        },
+        {
+          "id": "a3",
+          "passages": 13,
+          "matched": 10,
+          "relevant": 2,
+          "hits": {
+            "at_1": 0,
+            "at_3": 0,
+            "at_5": 1,
+            "at_10": 2
+          },
+          "first_hit_rank": 5,
+          "spans": [
+            {
+              "input": "source_context",
+              "side": "failed",
+              "source": "workflow",
+              "start": 10,
+              "end": 10,
+              "first_rank": 5
+            },
+            {
+              "input": "source_context",
+              "side": "baseline",
+              "source": "workflow",
+              "start": 10,
+              "end": 10,
+              "first_rank": 6
+            }
+          ],
+          "top": [
+            {
+              "rank": 1,
+              "score": 4.195074,
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 41,
+              "end": 48,
+              "hit": false
+            },
+            {
+              "rank": 2,
+              "score": 3.720092,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 1,
+              "end": 8,
+              "hit": false
+            },
+            {
+              "rank": 3,
+              "score": 3.698577,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 17,
+              "end": 24,
+              "hit": false
+            },
+            {
+              "rank": 4,
+              "score": 2.988738,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 9,
+              "end": 16,
+              "hit": false
+            },
+            {
+              "rank": 5,
+              "score": 2.32245,
+              "input": "source_context",
+              "side": "failed",
+              "source": "workflow",
+              "start": 10,
+              "end": 10,
+              "hit": true
+            }
+          ]
+        },
+        {
+          "id": "a4",
+          "passages": 13,
+          "matched": 5,
+          "relevant": 1,
+          "hits": {
+            "at_1": 1,
+            "at_3": 1,
+            "at_5": 1,
+            "at_10": 1
+          },
+          "first_hit_rank": 1,
+          "spans": [
+            {
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 43,
+              "end": 45,
+              "first_rank": 1
+            }
+          ],
+          "top": [
+            {
+              "rank": 1,
+              "score": 6.895738,
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 41,
+              "end": 48,
+              "hit": true
+            },
+            {
+              "rank": 2,
+              "score": 1.576352,
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 1,
+              "end": 5,
+              "hit": false
+            },
+            {
+              "rank": 3,
+              "score": 1.468028,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 1,
+              "end": 8,
+              "hit": false
+            },
+            {
+              "rank": 4,
+              "score": 1.26767,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 25,
+              "end": 29,
+              "hit": false
+            },
+            {
+              "rank": 5,
+              "score": 1.183402,
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 49,
+              "end": 56,
+              "hit": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "case-b",
+      "metrics": {
+        "queries": 4,
+        "recall_at": {
+          "at_1": 0.5625,
+          "at_3": 0.9375,
+          "at_5": 1,
+          "at_10": 1
+        },
+        "mrr_at_10": 0.8333
+      },
+      "queries": [
+        {
+          "id": "b1",
+          "passages": 12,
+          "matched": 9,
+          "relevant": 1,
+          "hits": {
+            "at_1": 0,
+            "at_3": 1,
+            "at_5": 1,
+            "at_10": 1
+          },
+          "first_hit_rank": 3,
+          "spans": [
+            {
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 18,
+              "end": 20,
+              "first_rank": 3
+            }
+          ],
+          "top": [
+            {
+              "rank": 1,
+              "score": 2.556083,
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 9,
+              "end": 16,
+              "hit": false
+            },
+            {
+              "rank": 2,
+              "score": 2.556083,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 9,
+              "end": 16,
+              "hit": false
+            },
+            {
+              "rank": 3,
+              "score": 2.087807,
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 17,
+              "end": 24,
+              "hit": true
+            },
+            {
+              "rank": 4,
+              "score": 1.953691,
+              "input": "source_context",
+              "side": "failed",
+              "source": "lockfile",
+              "start": 11,
+              "end": 11,
+              "hit": false
+            },
+            {
+              "rank": 5,
+              "score": 1.953691,
+              "input": "source_context",
+              "side": "baseline",
+              "source": "lockfile",
+              "start": 11,
+              "end": 11,
+              "hit": false
+            }
+          ]
+        },
+        {
+          "id": "b2",
+          "passages": 12,
+          "matched": 10,
+          "relevant": 4,
+          "hits": {
+            "at_1": 1,
+            "at_3": 3,
+            "at_5": 4,
+            "at_10": 4
+          },
+          "first_hit_rank": 1,
+          "spans": [
+            {
+              "input": "source_context",
+              "side": "failed",
+              "source": "manifest",
+              "start": 9,
+              "end": 9,
+              "first_rank": 3
+            },
+            {
+              "input": "source_context",
+              "side": "baseline",
+              "source": "manifest",
+              "start": 9,
+              "end": 9,
+              "first_rank": 4
+            },
+            {
+              "input": "source_context",
+              "side": "failed",
+              "source": "lockfile",
+              "start": 11,
+              "end": 11,
+              "first_rank": 1
+            },
+            {
+              "input": "source_context",
+              "side": "baseline",
+              "source": "lockfile",
+              "start": 11,
+              "end": 11,
+              "first_rank": 2
+            }
+          ],
+          "top": [
+            {
+              "rank": 1,
+              "score": 1.953691,
+              "input": "source_context",
+              "side": "failed",
+              "source": "lockfile",
+              "start": 11,
+              "end": 11,
+              "hit": true
+            },
+            {
+              "rank": 2,
+              "score": 1.953691,
+              "input": "source_context",
+              "side": "baseline",
+              "source": "lockfile",
+              "start": 11,
+              "end": 11,
+              "hit": true
+            },
+            {
+              "rank": 3,
+              "score": 1.705639,
+              "input": "source_context",
+              "side": "failed",
+              "source": "manifest",
+              "start": 9,
+              "end": 9,
+              "hit": true
+            },
+            {
+              "rank": 4,
+              "score": 1.705639,
+              "input": "source_context",
+              "side": "baseline",
+              "source": "manifest",
+              "start": 9,
+              "end": 9,
+              "hit": true
+            },
+            {
+              "rank": 5,
+              "score": 1.606642,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 25,
+              "end": 29,
+              "hit": false
+            }
+          ]
+        },
+        {
+          "id": "b3",
+          "passages": 12,
+          "matched": 3,
+          "relevant": 1,
+          "hits": {
+            "at_1": 1,
+            "at_3": 1,
+            "at_5": 1,
+            "at_10": 1
+          },
+          "first_hit_rank": 1,
+          "spans": [
+            {
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 21,
+              "end": 21,
+              "first_rank": 1
+            }
+          ],
+          "top": [
+            {
+              "rank": 1,
+              "score": 3.386487,
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 17,
+              "end": 24,
+              "hit": true
+            },
+            {
+              "rank": 2,
+              "score": 1.005104,
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 25,
+              "end": 28,
+              "hit": false
+            },
+            {
+              "rank": 3,
+              "score": 0.97046,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 25,
+              "end": 29,
+              "hit": false
+            }
+          ]
+        },
+        {
+          "id": "b4",
+          "passages": 12,
+          "matched": 8,
+          "relevant": 1,
+          "hits": {
+            "at_1": 1,
+            "at_3": 1,
+            "at_5": 1,
+            "at_10": 1
+          },
+          "first_hit_rank": 1,
+          "spans": [
+            {
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 18,
+              "end": 22,
+              "first_rank": 1
+            }
+          ],
+          "top": [
+            {
+              "rank": 1,
+              "score": 5.55299,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 17,
+              "end": 24,
+              "hit": true
+            },
+            {
+              "rank": 2,
+              "score": 1.333657,
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 9,
+              "end": 16,
+              "hit": false
+            },
+            {
+              "rank": 3,
+              "score": 1.333657,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 9,
+              "end": 16,
+              "hit": false
+            },
+            {
+              "rank": 4,
+              "score": 1.187003,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 1,
+              "end": 8,
+              "hit": false
+            },
+            {
+              "rank": 5,
+              "score": 1.024695,
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 1,
+              "end": 5,
+              "hit": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "case-c",
+      "metrics": {
+        "queries": 4,
+        "recall_at": {
+          "at_1": 0.5833,
+          "at_3": 0.75,
+          "at_5": 0.875,
+          "at_10": 0.875
+        },
+        "mrr_at_10": 0.8125
+      },
+      "queries": [
+        {
+          "id": "c1",
+          "passages": 10,
+          "matched": 4,
+          "relevant": 2,
+          "hits": {
+            "at_1": 0,
+            "at_3": 0,
+            "at_5": 1,
+            "at_10": 1
+          },
+          "first_hit_rank": 4,
+          "spans": [
+            {
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 70,
+              "end": 74,
+              "first_rank": null
+            },
+            {
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 119,
+              "end": 120,
+              "first_rank": 4
+            }
+          ],
+          "top": [
+            {
+              "rank": 1,
+              "score": 2.252807,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 9,
+              "end": 16,
+              "hit": false
+            },
+            {
+              "rank": 2,
+              "score": 2.115719,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 20,
+              "end": 26,
+              "hit": false
+            },
+            {
+              "rank": 3,
+              "score": 2.094477,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 1,
+              "end": 8,
+              "hit": false
+            },
+            {
+              "rank": 4,
+              "score": 1.994359,
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 119,
+              "end": 126,
+              "hit": true
+            }
+          ]
+        },
+        {
+          "id": "c2",
+          "passages": 10,
+          "matched": 5,
+          "relevant": 1,
+          "hits": {
+            "at_1": 1,
+            "at_3": 1,
+            "at_5": 1,
+            "at_10": 1
+          },
+          "first_hit_rank": 1,
+          "spans": [
+            {
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 70,
+              "end": 74,
+              "first_rank": 1
+            }
+          ],
+          "top": [
+            {
+              "rank": 1,
+              "score": 4.859137,
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 69,
+              "end": 75,
+              "hit": true
+            },
+            {
+              "rank": 2,
+              "score": 2.338165,
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 119,
+              "end": 126,
+              "hit": false
+            },
+            {
+              "rank": 3,
+              "score": 2.094477,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 1,
+              "end": 8,
+              "hit": false
+            },
+            {
+              "rank": 4,
+              "score": 1.81085,
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 1,
+              "end": 5,
+              "hit": false
+            },
+            {
+              "rank": 5,
+              "score": 1.05786,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 20,
+              "end": 26,
+              "hit": false
+            }
+          ]
+        },
+        {
+          "id": "c3",
+          "passages": 10,
+          "matched": 6,
+          "relevant": 3,
+          "hits": {
+            "at_1": 1,
+            "at_3": 3,
+            "at_5": 3,
+            "at_10": 3
+          },
+          "first_hit_rank": 1,
+          "spans": [
+            {
+              "input": "source_context",
+              "side": "failed",
+              "source": "workflow",
+              "start": 10,
+              "end": 10,
+              "first_rank": 1
+            },
+            {
+              "input": "source_context",
+              "side": "baseline",
+              "source": "workflow",
+              "start": 10,
+              "end": 10,
+              "first_rank": 2
+            },
+            {
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 10,
+              "end": 10,
+              "first_rank": 3
+            }
+          ],
+          "top": [
+            {
+              "rank": 1,
+              "score": 9.588711,
+              "input": "source_context",
+              "side": "failed",
+              "source": "workflow",
+              "start": 10,
+              "end": 10,
+              "hit": true
+            },
+            {
+              "rank": 2,
+              "score": 9.588711,
+              "input": "source_context",
+              "side": "baseline",
+              "source": "workflow",
+              "start": 10,
+              "end": 10,
+              "hit": true
+            },
+            {
+              "rank": 3,
+              "score": 8.01066,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 9,
+              "end": 16,
+              "hit": true
+            },
+            {
+              "rank": 4,
+              "score": 2.094477,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 1,
+              "end": 8,
+              "hit": false
+            },
+            {
+              "rank": 5,
+              "score": 1.81085,
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 1,
+              "end": 5,
+              "hit": false
+            }
+          ]
+        },
+        {
+          "id": "c4",
+          "passages": 10,
+          "matched": 5,
+          "relevant": 1,
+          "hits": {
+            "at_1": 1,
+            "at_3": 1,
+            "at_5": 1,
+            "at_10": 1
+          },
+          "first_hit_rank": 1,
+          "spans": [
+            {
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 120,
+              "end": 120,
+              "first_rank": 1
+            }
+          ],
+          "top": [
+            {
+              "rank": 1,
+              "score": 5.44705,
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 119,
+              "end": 126,
+              "hit": true
+            },
+            {
+              "rank": 2,
+              "score": 2.115719,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 20,
+              "end": 26,
+              "hit": false
+            },
+            {
+              "rank": 3,
+              "score": 1.619712,
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 69,
+              "end": 75,
+              "hit": false
+            },
+            {
+              "rank": 4,
+              "score": 1.399606,
+              "input": "failed_bundle",
+              "side": "failed",
+              "source": "failed.job_log",
+              "start": 1,
+              "end": 5,
+              "hit": false
+            },
+            {
+              "rank": 5,
+              "score": 1.192564,
+              "input": "success_artifact",
+              "side": "baseline",
+              "source": "baseline.job_log",
+              "start": 1,
+              "end": 8,
+              "hit": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "failures_at_default_k": [
+    {
+      "case": "case-c",
+      "query": "c1",
+      "span": {
+        "input": "failed_bundle",
+        "side": "failed",
+        "source": "failed.job_log",
+        "start": 70,
+        "end": 74
+      },
+      "first_rank": null
+    }
+  ],
+  "negatives": [
+    {
+      "id": "n1",
+      "kind": "withheld_lines",
+      "passed": true,
+      "matched": 4,
+      "listed": 4,
+      "neighbour_listed": true
+    },
+    {
+      "id": "n2",
+      "kind": "redaction_marker",
+      "passed": true,
+      "matched": 0,
+      "listed": 0
+    },
+    {
+      "id": "n3",
+      "kind": "omitted_lines",
+      "passed": true,
+      "matched": 12,
+      "listed": 12,
+      "neighbour_listed": true
+    },
+    {
+      "id": "n4",
+      "kind": "across_gap",
+      "passed": true,
+      "matched": 2,
+      "listed": 2,
+      "neighbour_listed": true
+    },
+    {
+      "id": "n5",
+      "kind": "mismatched_inputs",
+      "passed": true,
+      "refusal": "reference_mismatch"
+    },
+    {
+      "id": "n6",
+      "kind": "mismatched_inputs",
+      "passed": true,
+      "refusal": "supplement_rejected"
+    },
+    {
+      "id": "n7",
+      "kind": "mismatched_inputs",
+      "passed": true,
+      "refusal": "inputs_swapped"
+    }
+  ],
+  "forgeries": [
+    {
+      "kind": "line_text",
+      "attempted": 12,
+      "detected": 12
+    },
+    {
+      "kind": "span",
+      "attempted": 12,
+      "detected": 12
+    },
+    {
+      "kind": "side",
+      "attempted": 12,
+      "detected": 12
+    },
+    {
+      "kind": "score",
+      "attempted": 12,
+      "detected": 12
+    },
+    {
+      "kind": "invented_line",
+      "attempted": 12,
+      "detected": 12
+    },
+    {
+      "kind": "coverage",
+      "attempted": 12,
+      "detected": 12
+    },
+    {
+      "kind": "dropped_card",
+      "attempted": 12,
+      "detected": 12
+    },
+    {
+      "kind": "order",
+      "attempted": 12,
+      "detected": 12
+    },
+    {
+      "kind": "statement",
+      "attempted": 12,
+      "detected": 12
+    }
+  ],
+  "checks": {
+    "views": 32,
+    "deterministic": true,
+    "checks_passed": true,
+    "default_view_prefix": true,
+    "cards_cited": 102,
+    "citations_invalid": 0
+  },
+  "limits": [
+    "Real-world retrieval or diagnosis accuracy: the logs, sources and questions are invented, short and clean, and twelve questions move an average by a twelfth each.",
+    "Label independence: the labels were written by the coding agent that wrote the ranker, from the included lines, and no person reviewed them. That they were written before the ranker first ran on these questions is the agent's own record, which this repository cannot show.",
+    "Neutral wording: several questions reuse exact identifiers from the evidence, such as a package name or an environment variable, which favours word matching, so the numbers are likely optimistic.",
+    "Evidence the producers did not include: lines omitted by selection or withheld are never indexed, so they are not labeled; what selection lost is not measured.",
+    "Whether a person or a model, given the cards, would reach a right answer, or how long it would take.",
+    "Questions phrased in words the evidence does not use are only sampled; BM25 matches words, not meaning.",
+    "Recall@1 cannot reach 1 for a question with several relevant spans unless one card overlaps them all.",
+    "Ranking on long, noisy real logs, whose term statistics differ from these cases."
+  ]
+}

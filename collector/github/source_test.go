@@ -477,3 +477,55 @@ func TestSourcesStops(t *testing.T) {
 		}
 	})
 }
+
+// A plan made by a caller other than package source is checked before any
+// request: each of these is refused, and nothing is requested.
+func TestSourcesRefuseInvalidSpecs(t *testing.T) {
+	for name, mod := range map[string]func(*SourceSpec){
+		"no owner":              func(s *SourceSpec) { s.Owner = "" },
+		"an owner with a slash": func(s *SourceSpec) { s.Owner = "a/b" },
+		"a repository named ..": func(s *SourceSpec) { s.Repo = ".." },
+		"a repository named .":  func(s *SourceSpec) { s.Repo = "." },
+		"a query in the name":   func(s *SourceSpec) { s.Repo = "x?y" },
+		"no repository ID":      func(s *SourceSpec) { s.RepoID = 0 },
+		"one side":              func(s *SourceSpec) { s.Sides = s.Sides[:1] },
+		"sides swapped":         func(s *SourceSpec) { s.Sides[0], s.Sides[1] = s.Sides[1], s.Sides[0] },
+		"a short commit":        func(s *SourceSpec) { s.Sides[0].Commit = "abc123" },
+		"an upper-case commit":  func(s *SourceSpec) { s.Sides[1].Commit = strings.Repeat("B", 40) },
+		"roles out of order": func(s *SourceSpec) {
+			s.Sides[0].Files[1], s.Sides[0].Files[2] = s.Sides[0].Files[2], s.Sides[0].Files[1]
+		},
+		"no workflow path":     func(s *SourceSpec) { s.Sides[1].Files[0].Path = "" },
+		"a workflow elsewhere": func(s *SourceSpec) { s.Sides[0].Files[0].Path = "ci.yml" },
+		"a manifest outside": func(s *SourceSpec) {
+			s.Sides[0].Files[1].Path, s.Sides[1].Files[1].Path = "../package.json", "../package.json"
+		},
+		"a .git segment": func(s *SourceSpec) {
+			s.Sides[0].Files[1].Path, s.Sides[1].Files[1].Path = ".git/package.json", ".git/package.json"
+		},
+		"a . segment": func(s *SourceSpec) {
+			s.Sides[0].Files[2].Path, s.Sides[1].Files[2].Path = "./package-lock.json", "./package-lock.json"
+		},
+		"another file":      func(s *SourceSpec) { s.Sides[0].Files[2].Path, s.Sides[1].Files[2].Path = ".env", ".env" },
+		"paths that differ": func(s *SourceSpec) { s.Sides[1].Files[1].Path = "web/package.json" },
+		"a fourth file": func(s *SourceSpec) {
+			s.Sides[0].Files = append(s.Sides[0].Files, SourceFileSpec{"lockfile", "package-lock.json"})
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			m := newMock(t)
+			spec := sourceSpec(sFailedCommit, sBaseCommit, "package.json", "package-lock.json")
+			for i := range spec.Sides {
+				spec.Sides[i].Files = append([]SourceFileSpec(nil), spec.Sides[i].Files...)
+			}
+			mod(&spec)
+			f := m.sources(spec, DefaultLimits())
+			if f.Stop == nil || f.Stop.Code != "invalid_spec" || f.Stop.Stage != "input" || f.RepositoryChecked || len(m.hits) != 0 {
+				t.Errorf("stop %+v, %d requests", f.Stop, len(m.hits))
+			}
+		})
+	}
+	if !ValidSourceSpec(sourceSpec(sFailedCommit, sBaseCommit, "package.json", "package-lock.json")) || !ValidSourceSpec(sourceSpec(sFailedCommit, sBaseCommit, "", "")) {
+		t.Error("a valid plan was refused")
+	}
+}

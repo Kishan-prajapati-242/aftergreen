@@ -1,6 +1,6 @@
 # Collector
 
-`collector/` is a Go module, standard library only. It reads one failed job of one public GitHub Actions push run. Then it reports what it found (`aftergreen-probe`), writes an evidence bundle v1 ([contract](../contracts/bundle-v1.md)) of that job (`aftergreen-collect`), audits that bundle's line selection without writing anything (`aftergreen-audit`), previews earlier successful runs that could serve as its baseline (`aftergreen-candidates`), or captures one pinned successful job as a provisional baseline, written as a success artifact ([contract](../contracts/success-v0.md)) (`aftergreen-baseline`). For a failed bundle and its baseline, it can also read the workflow file and named npm files at each run's head commit, as a source context supplement ([contract](../contracts/source-context-v0.md)) (`aftergreen-source`). Requests are read-only `GET`s.
+`collector/` is a Go module, standard library only. It reads one failed job of one public GitHub Actions push run. Then it reports what it found (`aftergreen-probe`), writes an evidence bundle v1 ([contract](../contracts/bundle-v1.md)) of that job (`aftergreen-collect`), audits that bundle's line selection without writing anything (`aftergreen-audit`), previews earlier successful runs that could serve as its baseline (`aftergreen-candidates`), or captures one pinned successful job as a provisional baseline, written as a success artifact ([contract](../contracts/success-v0.md)) (`aftergreen-baseline`). For a failed bundle and its baseline, it can also read the workflow file and named npm files at each run's head commit, as a source context supplement ([contract](../contracts/source-context-v0.md)) (`aftergreen-source`). Offline, it can rank the evidence of a failed bundle, its baseline and a supplement for one question (`aftergreen-retrieve`, [contract](../contracts/retrieval-v0.md)). Requests are read-only `GET`s.
 
 ## Commands
 
@@ -14,6 +14,8 @@ go run ./cmd/aftergreen-candidates [-job JOB_ID] https://github.com/OWNER/REPO/a
 go run ./cmd/aftergreen-baseline [-auth none|gh] -failed-job JOB_ID -job JOB_ID -out FILE https://github.com/OWNER/REPO/actions/runs/FAILED_RUN_ID/attempts/N https://github.com/OWNER/REPO/actions/runs/BASELINE_RUN_ID/attempts/N
 go run ./cmd/aftergreen-source [-manifest PATH] [-lockfile PATH] -out FILE FAILED_BUNDLE BASELINE
 go run ./cmd/aftergreen-source -check FILE FAILED_BUNDLE BASELINE
+go run ./cmd/aftergreen-retrieve -q QUESTION [-k N] -out FILE FAILED_BUNDLE BASELINE SUPPLEMENT
+go run ./cmd/aftergreen-retrieve -check VIEW FAILED_BUNDLE BASELINE SUPPLEMENT
 ```
 
 - **`aftergreen-probe`** prints a JSON report of run, attempt, job and log metadata. It downloads the log, counts and hashes it, and discards it.
@@ -26,6 +28,7 @@ go run ./cmd/aftergreen-source -check FILE FAILED_BUNDLE BASELINE
 - **`aftergreen-candidates`** reads the failed run, attempt and jobs as a collection does, then searches for earlier successful runs and prints a [preview of baseline candidates](#baseline-candidates). It downloads no log, sends no credential and writes nothing.
 - **`aftergreen-baseline`** re-reads a pinned failed job and a pinned successful job and checks the pair. Only if every check passes, and the artifact's metadata is valid, does it download the successful job's log. It writes a [success artifact](#baseline-capture) to `FILE`, which must not exist. Exit status: 0 when the artifact was written; 1 when nothing was written; 2 for invalid arguments or an unusable `FILE`, before any request; 3 when the artifact was written but the report could not be printed.
 - **`aftergreen-source`** reads files for a failed bundle and its baseline at each run's head commit and writes a [source context supplement](#source-context) to `FILE`, which must not exist and must lie under a directory named `imports`. `-check` checks a saved supplement against its two inputs, offline. Exit status: 0 when the supplement was written or checks; 1 when the inputs are refused, nothing was written, or the check finds a problem; 2 for invalid arguments or an unusable `FILE`, before any request; 3 when the supplement was written but the summary could not be printed.
+- **`aftergreen-retrieve`** ranks [evidence for a question](#retrieval), offline, and writes the view to `FILE`, which must not exist and must lie under a directory named `imports`. `-check` rebuilds a saved view from its inputs. Exit status: 0 when the view was written, or checks and the check result is printed; 1 when the inputs give no view, an interrupt came after the inputs were read and before the write, the check finds a problem, or the check result cannot be printed; 2 for invalid arguments, an unreadable input or an unusable `FILE`; 3 when the view was written but the summary could not be printed.
 
 Check a bundle with either validator. Both print the same single JSON line. These examples run from the repository root and check the producer fixture stored there. For your own bundle, give its absolute path instead:
 
@@ -266,7 +269,7 @@ What `candidate` means: every check above passed, and nothing more. It is not a 
 
 `aftergreen-baseline` captures one successful job, which a person pinned, as a provisional baseline for one failed job, which they also pinned. Both run URLs must name their attempt, and both jobs must be given. Nothing is chosen, searched or ranked. A successful job is never written as bundle v1, which holds failed jobs only; it is written as a [success artifact v0](../contracts/success-v0.md).
 
-Before any request, `FILE` must not exist, and its directory must exist and allow a file to be created and hard-linked there: a probe file and a link to it are created and removed. If either cannot be removed, the command stops and gives their name prefix, `.FILE.probe-`, on stderr.
+Before any request, `FILE` must not exist, and its directory must exist and allow a file to be created and hard-linked there: a probe file and a link to it are created and removed. If either cannot be removed, the command stops. Its message on stderr is fixed text: it says that their names start with a dot and the name of `FILE`, followed by `.probe-`, and does not print them.
 
 1. **Read both pins again**, without a credential: `GET /rate_limit`, then for each run the run, the pinned attempt and its attempt-specific job list.
    - Both responses for each run must state `"private": false`, and the identities must be the pinned ones.
@@ -299,7 +302,7 @@ Before any request, `FILE` must not exist, and its directory must exist and allo
 7. **Check, then write.** The artifact is checked with the success validator and for any 12-character piece of the credential. It is written to a temporary file in `FILE`'s directory with mode 0600, synced, and linked to `FILE`, which fails rather than overwrite an existing file. The directory is then synced, as a best effort.
    - A failed check stops the capture at stage `artifact`, before any file is written.
    - A failed write removes the temporary file and leaves no artifact. The report's outcome is then `stopped`, at stage `write`.
-   - A temporary file that cannot be removed is named on stderr and noted in the report. It holds some or all of the redacted artifact. A process killed during the write can leave one too, and a process killed during the probe can leave the empty probe files.
+   - A temporary file that cannot be removed is reported on stderr and noted in the report, in fixed text that does not print its name. Its name starts with a dot and the name of `-out`, followed by `.tmp-`; a probe file's, by `.probe-`. It holds some or all of the redacted artifact. A process killed during the write can leave one too, and a process killed during the probe can leave the empty probe files.
 
 **What it prints.** The capture report, which holds:
 - the IDs, and the owner and repository name as given in the URLs: they appear in `failed`, `baseline` and each request's route;
@@ -335,6 +338,7 @@ A matching job name does not establish the same job, and the artifact is not a c
 - `GODEBUG` must not turn on Go's HTTP/2 debug logging, which could print response bytes to stderr;
 - the two inputs are validated and paired exactly as `aftergreen-pair` does, with the same refusals, and a repository named `.` or `..` is refused;
 - the manifest and lockfile paths must be relative, with 1 to 8 segments of letters, digits and `._@+-`, ending in `package.json` and `package-lock.json`;
+- the request plan itself is checked again inside the exported `github.FetchSources`, so a caller other than the command gets the same check: one repository by a valid owner and name, the failed then the baseline side with 40-hex commits, a workflow path under `.github/workflows/`, and the same valid manifest and lockfile paths on both sides. Otherwise it stops at stage `input` with `invalid_spec`, and nothing is requested;
 - `FILE` must lie under a directory named `imports` after symbolic links are resolved, must not exist, and its directory must allow a file of that name to be created and hard-linked there. The command does not consult git; this repository ignores `imports/`.
 
 **The requests,** unauthenticated `GET`s to `https://api.github.com` only, with no redirect followed:
@@ -370,7 +374,7 @@ Each comparison counts everything, and lists up to a fixed number of entries. It
 - A dependency name or value, or a step's name, `id` or `uses`, on a line that redaction changed is withheld whole. A rule can catch a secret by the name it is assigned to, as in `"api_token": "…"`, which the value alone does not show. Harmless names can trigger it too: an entry named `js-tokens` or `jsonwebtoken` is withheld.
 - A cited line's SHA-256 is given only when the line is kept whole and unchanged, so a line digest cannot confirm a guessed secret. Each file's own SHA-256 and Git ID still describe the whole file, which anyone can read while the commit is public.
 
-Redaction cannot guarantee that the text is free of secrets, so the file is written with mode 0600, to a temporary file first and then linked to `FILE`. A temporary or probe file that cannot be removed is named on stderr. Stdout gets a summary with statuses, counts, digests and commit SHAs. It holds no path, name, job, step, key or value.
+Redaction cannot guarantee that the text is free of secrets, so the file is written with mode 0600, to a temporary file first and then linked to `FILE`. A temporary or probe file that cannot be removed is reported on stderr in fixed text, without its name, which starts with a dot and the name of `FILE`. Stdout gets a summary with statuses, counts, digests and commit SHAs. It holds no path, name, job, step, key or value.
 
 **The check.** `-check` reads a supplement and the two inputs, without a network. It reports the first problem among:
 
@@ -382,6 +386,57 @@ Redaction cannot guarantee that the text is free of secrets, so the file is writ
 - bytes that are not the canonical encoding.
 
 The cited text itself can be checked only against the files, for example with `git show HEAD_SHA:PATH` in a clone.
+
+## Retrieval
+
+`aftergreen-retrieve` ranks evidence for one investigation question ([contract](../contracts/retrieval-v0.md)). It reads three files and makes no request: a failed bundle v1, the success artifact captured for it, and a source context supplement. No model is called.
+
+**Inputs.** The bundle and the artifact are validated and paired as `aftergreen-pair` does, with the same refusals. The supplement must pass the `aftergreen-source -check` check against both; otherwise the view is refused as `supplement_rejected`, with the check's code. The question must be at most 512 bytes of UTF-8 with no control character, giving 1 to 64 distinct words. `-k` is 1 to 50, and 10 by default.
+
+**What is indexed.** Only the included log lines of the bundle and the artifact, and the supplement's kept, changed workflow lines and changed manifest and lockfile entries:
+
+- A passage holds at most 8 adjacent original lines of one source, or one changed entry of one side.
+- An omitted, withheld, unlisted or missing line ends a passage, so no passage crosses one and no line is filled in.
+- An entry's indexed text is its kept strings: the section, name and value of a manifest entry, or the path, version, resolved URL and integrity of a lockfile entry. A withheld string is shown as withheld and is not indexed.
+
+**Ranking.** A word is a lower-case run of 2 to 64 letters or digits. A log line's leading timestamp and every redaction marker are dropped first. A marker has the form the redaction rules write, `[REDACTED:` and a rule name such as `url-query`, then `]`. A job can print that form itself, and it is treated the same way. Passages are ranked by BM25 with k1 = 1.2 and b = 0.75. Scores are rounded to 6 decimal places, and ties are broken by input, side, source kind, first line and passage order. Only passages with a score above 0, which needs a word in common with the question, are listed. A score measures shared words, weighted by how rare they are. It is not a probability, a diagnosis or a cause.
+
+Scores are computed in double precision in a fixed order, and the ranker's own products are kept from being fused. Go's logarithm can still differ in its last bit between processor architectures. So, rarely, a score at a rounding boundary differs by 0.000001, and a view built on one architecture can fail `-check` on another.
+
+**Cards.** Each card names its input, side and source, the file path for a source passage, and the original line span. It copies its lines or its entry. Its coverage states what it cannot show:
+
+- **log card:**
+  - the log's extent;
+  - what lies before and after it: the start or end of the log, more included lines, lines not received, or an omission with its reason and size;
+  - whether a line holds a redaction marker;
+  - whether its last line may be cut.
+- **source card:**
+  - that it is run-head source context;
+  - for workflow lines: what lies next to them (the start or end of the file, a withheld line, more changed lines, or lines not listed), whether a line holds a redaction marker, and whether the supplement lists every changed line;
+  - for an entry, that only the entry's fields are shown.
+
+The view also names its inputs' evidence class (`simulated` or `collected_public`) and the number of requests the supplement records. It gives each source's state: a log's status and extent, or a source file's comparison status and reason and that side's file status. A row with no passages therefore shows when its log is missing or its file was not compared. A compared file can still give none: when it has no changed line on that side, as when the two files are the same, or when its changed lines are all withheld or give no word.
+
+Every view holds four fixed statements:
+
+- scores are retrieval relevance, not probabilities, diagnoses or causes;
+- omitted and withheld lines are never shown or crossed;
+- source passages are the supplement's record of files at each run's head commit, not checkout evidence;
+- the baseline is provisional, and the runs are not shown to be comparable.
+
+**Output.** The view holds copied log and source text, and the question:
+
+- `FILE` must lie under a directory named `imports` after symbolic links are resolved, and must not exist.
+- It is written with mode 0600 through a temporary file linked into place, as `aftergreen-source` writes, and a view over 4 MiB is refused (`view_too_large`).
+- Once the inputs are read, an interrupt (SIGINT or SIGTERM) is caught. Before the write it writes nothing. During the write it lets the write finish and remove its temporary file.
+- While the output directory is checked and the inputs are read, an interrupt ends the command at once, by the signal, so a read that blocks can still be stopped. Nothing has been written, but an interrupt during the check of the directory can leave its two empty probe files, whose names start with a dot and the name of `FILE`, followed by `.probe-`.
+- A killed process, or another signal, can still leave the temporary file, whose name starts with a dot and the name of `FILE`.
+- Stdout gets a summary: the statements, the view's SHA-256 and size, each source's state and counts, and each card's rank, score, input, side, source and line span. It holds no question text, word, path, line text or entry field.
+- Error messages are fixed text. The question is a command-line argument, so it can appear in shell history and the process list.
+
+**The check.** `-check VIEW` rebuilds the view from the three inputs and the view's own question and `k`, and compares the bytes. A difference is reported as `view_mismatch`, with a pointer to the first member that differs, such as `/cards/0/lines`. The pointer names only members that the contract defines. An edited line, a moved span, a changed score or coverage, an added or dropped card, and a rewritten statement are all reported this way. A view whose own question or `k` is not valid is reported as `view_invalid`. The check shows only that a view follows from the inputs it is given, not that those inputs are genuine.
+
+**Evaluation.** [eval/retrieval](../eval/retrieval/README.md) measures the ranking on three synthetic cases. Their spans were labeled by the coding agent that wrote the ranker, not by a person. It is small and synthetic, and does not measure diagnosis or real-world accuracy.
 
 ## Limitations
 
@@ -397,6 +452,7 @@ The cited text itself can be checked only against the files, for example with `g
 - **Visibility is read once.** The repository is shown public by the unauthenticated run and attempt responses. The job-log request comes seconds later, and a change of visibility in between would not be noticed.
 - **Narrow scope.** One failed job of one public push run. `aftergreen-candidates` lists earlier runs, and `aftergreen-baseline` captures one successful job that a person pinned; nothing chooses a baseline. `aftergreen-pair` compares a success artifact with its failed bundle, offline; its result is always indeterminate. Only `aftergreen-source` reads source files: each run's workflow file and one named manifest and lockfile, at each run's head commit, never into a bundle.
 - **Source context is not checkout evidence.** A run's head commit is run metadata. The workflow reading is by indentation, without a YAML parser, so a workflow in another layout gets line differences without job and step names.
+- **Retrieval matches words.** BM25 finds only passages that share the question's words, so evidence worded differently can rank low or not be listed. A view shows only what its inputs include, and never what selection omitted or redaction withheld.
 - **Producer claims.** A bundle states what the producer says it collected. Nothing in it proves that it came from GitHub.
 - **Tested mostly offline.** Except as recorded in the [README](../README.md), the collector has been exercised only against local mock servers and synthetic fixtures.
 
@@ -510,5 +566,24 @@ All tests are offline. They use local TLS mock servers, a refusing test transpor
   - a written supplement: mode 0600, nothing else left in the directory, and no source text or path on stdout;
   - a symbolic link out of `imports`, refused before any request; an incomplete fetch, which is written; an interrupt and a supplement over 2 MiB, which write nothing; and a summary that cannot be printed (exit status 3);
   - `-check` on the written file and against another baseline.
+- `github`, the request plan: 19 plans that `FetchSources` must refuse before any request, with stop `invalid_spec` at stage `input` and no request to the mock server. They are: no owner, or one with a slash; a repository named `.` or `..`, or with a query; no repository ID; one side, or the sides swapped; a short or upper-case commit; the roles out of order; a missing or misplaced workflow path; a manifest outside the repository or under `.git`, and a lockfile under `.`; another file such as `.env`; paths that differ between the sides; and a fourth file.
+- `privatefile`: a write under `imports` (mode 0600, nothing else left), refusals outside `imports`, for a missing directory and for a symbolic link out of `imports`, and a cleanup failure whose message names neither the file nor its directory. Removal failures are injected into `Write` and `Target`: the output is still written whole, and each leftover is reported once, in fixed text.
+- `cmd/aftergreen-baseline`: the probe and temporary-file leftovers are reported without printing the file name or `-out`.
+- `source`: every plan that `Spec` makes for a stored pair that binds passes `github.ValidSourceSpec`, without npm paths, with root paths and with nested ones.
+- `retrieve`: expectations worked out from the contract, not taken from the code's output:
+  - words, question checks, timestamps, and which bracketed text is a redaction marker;
+  - passages and their edges in a log with omissions, and a log card between two omitted ranges with an inline redaction;
+  - workflow cards next to a withheld block, at a file's first and last lines, continuing one another, and from a listing over its limit; and entry cards with their fields and coverage;
+  - BM25 scores checked against values computed separately by a script, and every tie-break, including passage order for two entries on one line;
+  - a view of a synthetic pair whose first card is the failed log's error passage, with its inputs' evidence class and every source's state;
+  - no passage that crosses a gap, and no withheld or redacted text in the index;
+  - refusals for swapped inputs, another baseline, a supplement for other inputs, a question with a control character and an invalid `k`;
+  - forged views, each reported by `Check` with its pointer: edited lines, spans, scores, coverage, rank, a dropped card, ranking and input bindings, the evidence class, a source's state and a statement; and views without `k`, with `k` over the limit or with an invalid question, reported as `view_invalid`;
+  - a view with a missing failed log, whose row says so; a supplement's request count, 0 and 2; and that every redaction rule's marker fits the form the tokenizer drops;
+  - a summary that holds no question text, word, path or line text.
+
+  It also builds the inputs of `eval/retrieval/` with the producers, and fails if a stored input differs.
+- `cmd/aftergreen-retrieve`: invalid arguments that print only the usage line; a written view (mode 0600, nothing else left, no evidence text on stdout) that `-check` accepts, and a forged one it reports; a second run that will not overwrite; refusals that write nothing; an output outside `imports`; unreadable files, whose names are not printed; a real SIGINT before the write, which writes nothing; and a summary that cannot be printed, through a failing writer and a closed pipe in a child process (exit status 3, with the view written). A `-check` result that cannot be printed, for a view that checks and for one with a forged card line, gives exit status 1 and a fixed message.
+- `cmd/aftergreen-retrieval-eval`: the stored report is current, and every forgery kind was tried and detected; the rankings agree with the report; the measures on a view built in the test code; label sets that must be refused (a relevant span over omitted lines, a forbidden span over included lines, a source the input lacks, a diagnosis name in a question or an input, and others); negative cases that fail and are reported with exit status 1, including one whose question lists no card next to its forbidden span, and one with a second span that has no listed neighbour; a gap without included lines on both sides, which is refused; the citation check, which refuses edited lines and entries; and that the product's code never names the label file.
 
 The contracts module checks the success artifact's conformance cases (`contracts/cases-success-v0/`) and that bundles and success artifacts reject each other. The accepted cases' digests were derived by an independent script, which `go test` does not run; run it by hand to check them ([contracts/README.md](../contracts/README.md#success-artifact-cases)).

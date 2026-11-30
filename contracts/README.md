@@ -1,6 +1,6 @@
 # contracts
 
-Offline contracts for evidence bundles, success artifacts, comparison results, inspection results, pair comparison results and source context supplements, with their test cases:
+Offline contracts for evidence bundles, success artifacts, comparison results, inspection results, pair comparison results, source context supplements and retrieval views, with their test cases:
 
 - shared bundle cases for the Go and TypeScript validators;
 - success artifact cases for the Go validator;
@@ -22,6 +22,7 @@ Nothing here touches the network, GitHub, a model or a hosted service. The sourc
 | `cases-pair-comparison-v0/` | Synthetic input pairs (`inputs/`), their expected results (`expected/`), and a `manifest.json` that gives each case's expected result or refusal |
 | `source-context-v0.md` | Source context supplement contract v0: the workflow file and named npm files read at each run's head commit, with line-cited differences. Run-head source context, not checkout evidence; no cause. Keeps selected, redacted text |
 | `cases-source-context-v0/` | Synthetic source files (`sources/`), their expected results (`expected/`), a `manifest.json`, and `check.py`, which recomputes the expected results as a second implementation of the contract |
+| `retrieval-v0.md` | Retrieval view contract v0: passages of included log lines and kept source, ranked for one question by a deterministic BM25 baseline, with cited line spans and coverage. Scores are retrieval relevance, not cause; the view keeps copied text. Its synthetic evaluation is in [eval/retrieval](../eval/retrieval/README.md) |
 | `cases/`, `cases-v1/` | Test bundles and a `manifest.json` per version, which states every case's expected result |
 | `cases-success-v0/` | Synthetic success artifacts and a `manifest.json` in the same form, with `derive.py`, which derives the case files' digests independently of the Go validator |
 | `go/` | Go module `aftergreen/contracts`: package `bundle` (`Validate`, `ValidateV1`, `DigestV1`, `ValidateSuccessV0`, `DigestSuccessV0`) and the `aftergreen-validate` command. Standard library only |

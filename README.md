@@ -34,9 +34,15 @@ Early. What exists today:
     - changed npm dependencies and lockfile packages.
   - These files are **run-head source context, not checkout evidence**: a run's head SHA does not prove what its job checked out. The supplement never calls a difference the cause of the failure.
   - It keeps the changed lines and values as text, cleaned and redacted, so the command writes it with mode 0600 and only under a directory named `imports`. This repository ignores `imports/`, but the command does not consult git. Redaction cannot guarantee that the text is free of secrets.
+- **An offline investigation retrieval** (`aftergreen-retrieve`, [contract](contracts/retrieval-v0.md), [details](docs/collector.md#retrieval)). It takes one failed v1 bundle, the success artifact captured for it, a source context supplement that checks against both, and a question.
+  - It indexes only the included log lines of both sides and the supplement's kept, changed lines and entries. A passage holds at most 8 adjacent original lines, or one entry, and never crosses an omitted or withheld line.
+  - It ranks passages with a deterministic BM25 baseline, with fixed rules for words, passages, ties and the number of cards. A score measures how well a passage's words match the question's. It is not a probability, a diagnosis or a cause.
+  - Each card names its input, side, source and original line span. It also states what the card cannot show: omitted, withheld or unreceived lines next to it, lines that hold a redaction marker, and, for source files, that they are run-head context. The view also gives each source's state, such as a missing log or a file that was not compared, the inputs' evidence class, and the number of requests the supplement records.
+  - The view copies log and source text, so it is written with mode 0600 and only under a directory named `imports`. Stdout gets counts, digests, sources and line spans, with no text. `-check` rebuilds a view from its inputs and reports the first difference. Nothing is requested and no model is called.
+- **A synthetic retrieval evaluation** ([eval/retrieval](eval/retrieval/README.md)): three invented cases, twelve questions and seven negative cases. The relevant spans were labeled by the coding agent that wrote the ranker, not by a person. It reports Recall@k and MRR@10, checks forged views, and has a second implementation of the ranking. It measures how labeled spans rank in invented logs, not diagnosis.
 - **Twelve simulated development cases** ([eval/dev](eval/dev/README.md)) with expected comparison results.
 
-Not built yet: choosing a baseline run, a two-run bundle, workflow and dependency files inside a bundle, establishing what a job checked out, retrieval, model analysis, the web application and any hosted service.
+Not built yet: choosing a baseline run, a two-run bundle, workflow and dependency files inside a bundle, establishing what a job checked out, retrieval beyond word matching (embeddings or vectors), model analysis, the web application and any hosted service.
 
 ## Requirements
 
@@ -109,6 +115,21 @@ Compare a failed v1 bundle with a success artifact captured for it. This example
 
 For your own files, give absolute paths. The result holds no log text. From either input it holds only source IDs and values restricted to fixed forms: IDs, commit SHAs, digests, timestamps, enumerated values, and integers such as line numbers, counts and exit codes. It still describes the inputs, so keep it with them, outside version control. Exit status: 0 for a result, or a result that verifies; 1 when the inputs are not compared or the result does not verify; 2 for invalid arguments or an unreadable file. Under `go run`, 2 is reported as 1.
 
+Rank evidence for a question, offline. This example uses a synthetic case of the retrieval evaluation, writes the view under the git-ignored `imports/`, and then checks the view:
+
+```sh
+mkdir -p imports/retrieval
+(cd collector && GOTOOLCHAIN=local go run ./cmd/aftergreen-retrieve -q "Why did npm ci fail?" -out ../imports/retrieval/case-a.json ../eval/retrieval/inputs/case-a-failed.json ../eval/retrieval/inputs/case-a-baseline.json ../eval/retrieval/inputs/case-a-supplement.json)
+(cd collector && GOTOOLCHAIN=local go run ./cmd/aftergreen-retrieve -check ../imports/retrieval/case-a.json ../eval/retrieval/inputs/case-a-failed.json ../eval/retrieval/inputs/case-a-baseline.json ../eval/retrieval/inputs/case-a-supplement.json)
+```
+
+- `-q` is the question: at most 512 bytes of UTF-8 with no control character, giving 1 to 64 distinct words. `-k` sets the number of cards, from 1 to 50; the default is 10. The question is a command-line argument, so it can appear in shell history and the process list; do not put a secret in it.
+- `-out` must lie under a directory named `imports` once symbolic links are resolved, and must not exist. Delete the view before running the example again. The view is written with mode 0600. It holds copied log and source text, so keep it there.
+- Stdout is a summary: the outcome, the statements, the view's SHA-256 and size, counts, and each card's rank, score, input, side, source and line span. It holds no question text, word, path or line text.
+- `-check` rebuilds the view from the same inputs, question and `k`. It prints the first difference as a pointer such as `/cards/0/lines`.
+- Once the inputs are read, an interrupt (SIGINT or SIGTERM) before the write writes nothing, and one during the write lets the write finish and remove its temporary file. A killed process can still leave that file, whose name starts with a dot and the name of `-out`. An earlier interrupt ends the command by the signal; one while the output directory is checked can leave two empty probe files with names of the same kind.
+- Exit status: 0 when the view was written, or checks and the check result is printed; 1 when the inputs give no view, the command was interrupted after the inputs were read and before the write, the check finds a problem, or the check result cannot be printed; 2 for invalid arguments, an unreadable input or an unusable `-out`; 3 when the view was written but the summary could not be printed. Under `go run`, any status other than 0 is reported as 1.
+
 ## Tests
 
 ```sh
@@ -116,9 +137,12 @@ For your own files, give absolute paths. The result holds no log text. From eith
 (cd contracts/go && GOTOOLCHAIN=local go test ./...)
 node --test contracts/ts/bundle.test.ts contracts/ts/bundle-v1.test.ts contracts/ts/validate.test.ts
 python3 -I contracts/cases-source-context-v0/check.py
+(cd collector && GOTOOLCHAIN=local go run ./cmd/aftergreen-retrieval-eval ../eval/retrieval)
+(cd collector && GOTOOLCHAIN=local go run ./cmd/aftergreen-retrieval-eval -rankings ../eval/retrieval) > "${TMPDIR:-/tmp}/aftergreen-rankings.json"
+python3 -I eval/retrieval/check_ranking.py eval/retrieval "${TMPDIR:-/tmp}/aftergreen-rankings.json"
 ```
 
-The tests are offline. Collector tests use local mock servers and synthetic fixtures. `check.py` recomputes the source context cases from their synthetic files: a second implementation of that contract, by the same author. It does not reimplement redaction, and the stored expected files are the Go code's output.
+The tests are offline. Collector tests use local mock servers and synthetic fixtures. `check.py` recomputes the source context cases from their synthetic files: a second implementation of that contract, by the same author. It does not reimplement redaction, and the stored expected files are the Go code's output. `aftergreen-retrieval-eval` prints the [retrieval evaluation](eval/retrieval/README.md)'s report, which `go test` also checks against the stored `report.json`. `check_ranking.py` recomputes every ranking of that evaluation from the retrieval contract's text. It is a second implementation by the same author.
 
 ## Limitations
 
@@ -148,8 +172,14 @@ The tests are offline. Collector tests use local mock servers and synthetic fixt
   - Workflows are read by indentation, not by a YAML parser. A workflow in another layout is still compared line by line, but without job and step names.
   - Files over 512 KiB are not read, and only `package-lock.json` versions 2 and 3 are compared.
 - **A supplement keeps source text:** changed lines, dependency names and versions, and job, step and key names, after the bundle's rule-based redaction. A dependency name or value on a line that redaction changed is withheld whole, and such a line gets no digest; harmless names such as `js-tokens` trigger this too. Keep the supplement in `imports/`.
-- **Producer claims.** A bundle's statements are the producer's claims. Nothing in a bundle proves that it came from GitHub.
-- **Live use so far:** one failed job in one public repository, seven times. The sixth also read one successful job of an earlier run in that repository, and the seventh read source files at both runs' head commits. Other repositories have not been tried.
+- **Retrieval matches words.**
+  - BM25 ranks passages by the question's words, so evidence worded differently from the question ranks low or is not listed at all. In the synthetic evaluation, "Why did the test job crash?" did not list the heap error line at all.
+  - A high score means shared, rare words, not that a passage explains the failure.
+  - A view shows only what its inputs include. Lines omitted by selection or withheld are never retrieved, and a source passage is run-head context.
+  - The evaluation is synthetic and small. Its labels were written by the coding agent that wrote the ranker, and several questions reuse exact identifiers from the evidence, which favours word matching. It is not evidence of real-world accuracy.
+- **A view keeps copied text:** log lines and source text after the inputs' rule-based redaction, and the question. Keep it in `imports/`.
+- **Producer claims.** A bundle's statements are the producer's claims. Nothing in a bundle proves that it came from GitHub. A supplement's and a view's statements are claims too: `-check` shows only that a document follows from the inputs it is given. A supplement made without any request, as the synthetic ones are, checks just as well. A view gives its inputs' evidence class and the number of requests the supplement records.
+- **Live use so far:** one failed job in one public repository, seven times. The sixth also read one successful job of an earlier run in that repository, and the seventh read source files at both runs' head commits. One offline retrieval then ran, twice, on what they saved. Other repositories have not been tried.
   - 2026-11-08: `aftergreen-probe` without a credential. The job-log endpoint answered 403.
   - 2026-11-10: `aftergreen-probe -auth gh`, with an earlier version that sent the login on every API request, not only the job-log request. The log was downloaded, counted and discarded.
   - 2026-11-11 UTC: `aftergreen-collect -auth gh`. It wrote a bundle that both validators accept. Whether the selected lines show why the job failed was not checked.
@@ -178,6 +208,13 @@ The tests are offline. Collector tests use local mock servers and synthetic fixt
     - All six files were read and checked against their Git IDs: the workflow file (1,553 bytes, 55 lines), `package.json` (7,455 bytes, 169 lines) and `package-lock.json` (346,896 bytes, 9,896 lines, lockfile version 3).
     - Each is byte for byte the same at the two head commits, so the supplement lists no difference. Both workflow files were read with their jobs and steps recognized. The supplement checks offline against its two inputs.
     - This shows only that these three files are the same at the two runs' head commits. It does not show what either job checked out, installed or ran, and it says nothing about the cause of the failure.
+  - 2026-11-30 UTC: `aftergreen-retrieve`, offline, on the saved bundle, the baseline captured on 2026-11-16 and the supplement of 2026-11-28. The question was a generic one, written without reading the logs. No request was made.
+    - It indexed 26 passages: 7 from the failed log (43 lines) and 19 from the baseline (104 lines). There were none from source files: each file was compared, but they are the same on both sides.
+    - 11 passages matched the question and 10 were listed: 3 from the failed log and 7 from the baseline.
+    - The view names both inputs as `collected_public`, and the supplement's 11 requests.
+    - `-check` accepted the second view. A one-off script, not kept in the repository, found every card's lines in both views equal to the inputs' included lines.
+    - It ran twice that day. The first view came from an earlier version, with three statements and no evidence class or source states, and the current `-check` reports it as `view_mismatch` at `/statements`. The figures above are from the second run, by the current version; the counts were the same.
+    - The cards' text was not read, so whether any card is useful was not judged.
 
 See [docs/collector.md](docs/collector.md) for the network policy, the credential boundary and the redaction rules.
 
@@ -185,7 +222,7 @@ See [docs/collector.md](docs/collector.md) for the network policy, the credentia
 
 | Path | Contents |
 | --- | --- |
-| `contracts/` | Bundle contracts v0 and v1, success artifact contract v0, comparison contract v0, pair comparison contract v0, source context contract v0, test cases, Go and TypeScript validators ([README](contracts/README.md)) |
+| `contracts/` | Bundle contracts v0 and v1, success artifact contract v0, comparison contract v0, pair comparison contract v0, source context contract v0, retrieval contract v0, test cases, Go and TypeScript validators ([README](contracts/README.md)) |
 | `collector/github` | GitHub client: probe, collection into a bundle, the collection behind the selection audit, the baseline candidate preview, the pinned baseline capture, and the source file requests |
 | `collector/logbundle` | Log numbering, cleaning, redaction and selection into bundle v1 and the success artifact, and the selection audit |
 | `collector/inspect` | Inspection of a v1 bundle, and its independent verification |
@@ -193,5 +230,8 @@ See [docs/collector.md](docs/collector.md) for the network policy, the credentia
 | `collector/compare` | Comparison of v0 bundles |
 | `collector/pair` | Comparison of a failed v1 bundle with a success artifact captured for it, and its verification |
 | `collector/source` | The source context supplement: line differences, the workflow's structure, npm dependency changes, kept text, the summary and the offline check |
-| `collector/cmd/` | `aftergreen-probe`, `aftergreen-collect`, `aftergreen-audit`, `aftergreen-candidates`, `aftergreen-baseline`, `aftergreen-inspect`, `aftergreen-compare`, `aftergreen-pair`, `aftergreen-source` |
+| `collector/retrieve` | The retrieval view: passages, words, the BM25 ranking, cards, the summary and the offline check |
+| `collector/privatefile` | Writing a private output file under a directory named `imports`, with mode 0600, for `aftergreen-source` and `aftergreen-retrieve` |
+| `collector/cmd/` | `aftergreen-probe`, `aftergreen-collect`, `aftergreen-audit`, `aftergreen-candidates`, `aftergreen-baseline`, `aftergreen-inspect`, `aftergreen-compare`, `aftergreen-pair`, `aftergreen-source`, `aftergreen-retrieve`, and the evaluator `aftergreen-retrieval-eval` |
 | `eval/dev/` | Simulated development cases and their expected results |
+| `eval/retrieval/` | The synthetic retrieval evaluation: inputs, evaluator-only labels, the report and a second implementation of the ranking |

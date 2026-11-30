@@ -27,8 +27,7 @@
 // when -check finds no problem; 1 when the inputs are refused, nothing was
 // written, or -check finds a problem; 2 for invalid arguments or an unusable
 // FILE, when nothing is requested; 3 when the supplement was written but the
-// summary could not be printed. Errors print fixed text, and at most the
-// name, without its directory, of a temporary file this command created.
+// summary could not be printed. Errors print fixed text only.
 package main
 
 import (
@@ -41,12 +40,12 @@ import (
 	"log"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"syscall"
 	"time"
 
 	"aftergreen/collector/github"
 	"aftergreen/collector/pair"
+	"aftergreen/collector/privatefile"
 	"aftergreen/collector/source"
 	"aftergreen/contracts/bundle"
 )
@@ -92,7 +91,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if *out == "" || (set["manifest"] && !source.ValidPath("manifest", *manifest)) || (set["lockfile"] && !source.ValidPath("lockfile", *lockfile)) {
 		return usage()
 	}
-	target, err := usableTarget(*out, stderr)
+	pw := privatefile.Writer{Command: "aftergreen-source", Stderr: stderr}
+	target, err := pw.Target(*out)
 	if err != nil {
 		fmt.Fprintln(stderr, "aftergreen-source: "+err.Error())
 		return 2
@@ -137,7 +137,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "aftergreen-source: the supplement could not be built")
 		return 1
 	}
-	if err := writeArtifact(target, raw, stderr); err != nil {
+	if err := pw.Write(target, raw); err != nil {
 		fmt.Fprintln(stderr, "aftergreen-source: "+err.Error())
 		return 1
 	}
@@ -174,94 +174,6 @@ func runCheck(path, failedPath, baselinePath string, stdout, stderr io.Writer) i
 		return 1
 	}
 	return 0
-}
-
-// usableTarget checks FILE before anything is requested: absent, in an
-// existing directory under a directory named imports after symbolic links are
-// resolved, where a file can be created and hard-linked. It returns FILE in
-// the resolved directory, which is where the supplement is written. It does
-// not consult git.
-func usableTarget(out string, stderr io.Writer) (string, error) {
-	abs, err := filepath.Abs(out)
-	if err != nil {
-		return "", errors.New("the output path cannot be resolved")
-	}
-	dir, err := filepath.EvalSymlinks(filepath.Dir(abs))
-	if err != nil {
-		return "", errors.New("the output directory does not exist")
-	}
-	abs = filepath.Join(dir, filepath.Base(abs))
-	under := false
-	for d := dir; ; d = filepath.Dir(d) {
-		if filepath.Base(d) == "imports" {
-			under = true
-			break
-		}
-		if filepath.Dir(d) == d {
-			break
-		}
-	}
-	if !under {
-		return "", errors.New("the output file must lie under a directory named imports")
-	}
-	if _, err := os.Lstat(abs); !errors.Is(err, os.ErrNotExist) {
-		return "", errors.New("the output file already exists or cannot be checked")
-	}
-	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
-		return "", errors.New("the output directory does not exist")
-	}
-	// The probe's name is longer than the temporary file's, so a name that
-	// fits here fits when the supplement is written.
-	probe, err := os.CreateTemp(dir, "."+filepath.Base(abs)+".probe-*")
-	if err != nil {
-		return "", errors.New("the output directory does not allow a file to be created there with this name")
-	}
-	name := probe.Name()
-	probe.Close()
-	defer removeOrReport(name, stderr)
-	if err := os.Link(name, name+"-link"); err != nil {
-		return "", errors.New("the output directory does not allow a hard link")
-	}
-	removeOrReport(name+"-link", stderr)
-	return abs, nil
-}
-
-// removeOrReport removes a file this command created, and gives its name,
-// without its directory, on stderr when that fails.
-func removeOrReport(name string, stderr io.Writer) {
-	if err := os.Remove(name); err != nil && !errors.Is(err, os.ErrNotExist) {
-		fmt.Fprintln(stderr, "aftergreen-source: a file this command created could not be removed from FILE's directory: "+filepath.Base(name))
-	}
-}
-
-// writeArtifact writes raw to a temporary file with mode 0600, syncs it, and
-// links it to target, which must not exist.
-func writeArtifact(target string, raw []byte, stderr io.Writer) error {
-	tmp, err := os.CreateTemp(filepath.Dir(target), "."+filepath.Base(target)+".tmp-*")
-	if err != nil {
-		return errors.New("the temporary file could not be created; nothing was written")
-	}
-	name := tmp.Name()
-	defer removeOrReport(name, stderr) // it holds the redacted supplement
-	if err := tmp.Chmod(0o600); err != nil {
-		tmp.Close()
-		return errors.New("the temporary file's mode could not be set; nothing was written")
-	}
-	if _, err := tmp.Write(raw); err != nil {
-		tmp.Close()
-		return errors.New("the supplement could not be written; nothing was written")
-	}
-	if err := tmp.Sync(); err != nil {
-		tmp.Close()
-		return errors.New("the supplement could not be synced; nothing was written")
-	}
-	if err := tmp.Close(); err != nil {
-		return errors.New("the supplement could not be closed; nothing was written")
-	}
-	if err := os.Link(name, target); err != nil {
-		return errors.New("the output file appeared or could not be linked; nothing was written")
-	}
-	return nil
 }
 
 func readBounded(path string, limit int64) ([]byte, error) {

@@ -18,9 +18,10 @@
 // redacted, selected, validated and checked for the credential, then written
 // to FILE with mode 0600: to a temporary file in FILE's directory first,
 // synced, and then linked to FILE, which must not exist. A failure at any step
-// leaves no artifact at FILE. A temporary file that cannot be removed is named
-// on stderr and noted in the report; for probe files that cannot be removed,
-// stderr gives their name prefix. A process killed during the probe or the
+// leaves no artifact at FILE. A temporary or probe file that cannot be removed
+// is reported on stderr, and a temporary file is also noted in the report, in
+// fixed text that says how its name starts but does not print it, because it
+// holds the name the user chose for FILE. A process killed during the probe or the
 // write can also leave them. The probe files are empty; the temporary file,
 // .FILE.tmp-*, holds some or all of the redacted artifact. The artifact is
 // provisional: whether the whole baseline run finished before the failed run
@@ -149,8 +150,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, capture c
 			code = 0
 		}
 		if leftover != "" {
-			rep.Notes = append(rep.Notes, "A temporary file in the directory of -out could not be removed. It holds some or all of the artifact; stderr names it.")
-			fmt.Fprintf(stderr, "aftergreen-baseline: the temporary file %s in the directory of -out could not be removed; remove it by hand\n", leftover)
+			rep.Notes = append(rep.Notes, "A temporary file in the directory of -out could not be removed. It holds some or all of the artifact. Its name starts with a dot and the name of -out, followed by .tmp-.")
+			fmt.Fprintln(stderr, "aftergreen-baseline: a temporary file in the directory of -out could not be removed; remove by hand the file whose name starts with a dot and the name of -out, followed by .tmp-")
 		}
 	}
 	enc := json.NewEncoder(stdout)
@@ -197,7 +198,7 @@ func checkTarget(path string) error {
 	}
 	switch {
 	case left:
-		return fmt.Errorf("a probe file in the directory of -out could not be removed; remove the files whose names start with .%s.probe- by hand", filepath.Base(path))
+		return errors.New("a probe file in the directory of -out could not be removed; remove by hand the files whose names start with a dot and the name of -out, followed by .probe-")
 	case linkErr != nil:
 		return errors.New("a hard link could not be made in the directory of -out; the write needs one so that it never overwrites a file")
 	}
@@ -208,7 +209,8 @@ func checkTarget(path string) error {
 // never over an existing file: a temporary file in path's directory is
 // written, synced and closed, then linked to path, which fails if path
 // exists, and removed. On any error path is not created. It returns the base
-// name of the temporary file when that file could not be removed. A process
+// name of the temporary file when that file could not be removed; the
+// command never prints it, because it holds the name the user chose. A process
 // killed between the creation and the removal of the temporary file also
 // leaves it behind.
 func writeAtomic(path string, b []byte) (leftover string, err error) {

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"regexp"
-	"strings"
 
 	"aftergreen/collector/github"
 	"aftergreen/collector/pair"
@@ -84,25 +83,11 @@ func splitFullName(full string) (string, string, bool) {
 	return m[1], m[2], true
 }
 
-var segmentRE = regexp.MustCompile(`^[A-Za-z0-9._@+-]{1,100}$`)
-
 // ValidPath reports whether p may be requested as the manifest or lockfile
-// (section 1).
+// (section 1). The rule lives in package github, which also checks every
+// plan it is given.
 func ValidPath(role, p string) bool {
-	last := map[string]string{"manifest": "package.json", "lockfile": "package-lock.json"}[role]
-	if last == "" || len(p) > 256 {
-		return false
-	}
-	segs := strings.Split(p, "/")
-	if len(segs) > 8 || segs[len(segs)-1] != last {
-		return false
-	}
-	for _, s := range segs {
-		if !segmentRE.MatchString(s) || s == "." || s == ".." || s == ".git" {
-			return false
-		}
-	}
-	return true
+	return (role == "manifest" || role == "lockfile") && github.ValidSourcePath(role, p)
 }
 
 // Spec is the request plan for the inputs: each run's workflow, and the

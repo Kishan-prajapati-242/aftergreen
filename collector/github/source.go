@@ -88,6 +88,65 @@ func FetchSources(ctx context.Context, spec SourceSpec, lim Limits) *SourceFetch
 
 var hexSHARE = regexp.MustCompile(`^[0-9a-f]{40}$`)
 
+// The owner and repository patterns are runref.go's ownerRE and repoRE.
+var (
+	workflowPathRE = regexp.MustCompile(`^\.github/workflows/[A-Za-z0-9._-]{1,100}\.ya?ml$`)
+	pathSegmentRE  = regexp.MustCompile(`^[A-Za-z0-9._@+-]{1,100}$`)
+)
+
+// ValidSourcePath reports whether p may be requested for role
+// (contracts/source-context-v0.md section 1): a workflow path in the input
+// contracts' pattern, or a manifest or lockfile path of 1 to 8 segments, at
+// most 256 bytes, ending in package.json or package-lock.json.
+func ValidSourcePath(role, p string) bool {
+	if role == "workflow" {
+		return workflowPathRE.MatchString(p)
+	}
+	last := map[string]string{"manifest": "package.json", "lockfile": "package-lock.json"}[role]
+	if last == "" || len(p) > 256 {
+		return false
+	}
+	segs := strings.Split(p, "/")
+	if len(segs) > 8 || segs[len(segs)-1] != last {
+		return false
+	}
+	for _, s := range segs {
+		if !pathSegmentRE.MatchString(s) || s == "." || s == ".." || s == ".git" {
+			return false
+		}
+	}
+	return true
+}
+
+// ValidSourceSpec reports whether spec is a plan section 2 allows: an owner
+// and repository name that keep the route fixed, a repository ID, the failed
+// side then the baseline, each a commit SHA with the workflow, manifest and
+// lockfile in that order, the workflow path given, and the manifest and
+// lockfile paths each either absent on both sides or the same allowed path.
+func ValidSourceSpec(spec SourceSpec) bool {
+	if !ownerRE.MatchString(spec.Owner) || !repoRE.MatchString(spec.Repo) || spec.Repo == "." || spec.Repo == ".." ||
+		spec.RepoID < 1 || len(spec.Sides) != 2 || spec.Sides[0].Name != "failed" || spec.Sides[1].Name != "baseline" {
+		return false
+	}
+	for _, s := range spec.Sides {
+		if !hexSHARE.MatchString(s.Commit) || len(s.Files) != 3 {
+			return false
+		}
+		for i, role := range []string{"workflow", "manifest", "lockfile"} {
+			f := s.Files[i]
+			if f.Role != role || (f.Path == "" && role == "workflow") || (f.Path != "" && !ValidSourcePath(role, f.Path)) {
+				return false
+			}
+		}
+	}
+	for i := 1; i < 3; i++ {
+		if spec.Sides[0].Files[i].Path != spec.Sides[1].Files[i].Path {
+			return false
+		}
+	}
+	return true
+}
+
 type sourceFetcher struct {
 	c     *collector
 	spec  SourceSpec
@@ -143,6 +202,12 @@ func fetchSources(ctx context.Context, spec SourceSpec, lim Limits, rt http.Roun
 	}
 	if err := lim.check(); err != nil {
 		out.Stop = &Stop{Stage: "limits", Code: "internal_error", Detail: "every limit must be positive"}
+		return out
+	}
+	// A caller-made plan is checked here, before any request, whoever made it.
+	if !ValidSourceSpec(spec) {
+		out.Stop = &Stop{Stage: "input", Code: "invalid_spec",
+			Detail: "the request plan is not one repository, a failed and a baseline commit, and the allowed paths; nothing was requested"}
 		return out
 	}
 	// Go's HTTP/2 debug logging would print response bytes, and so pieces of

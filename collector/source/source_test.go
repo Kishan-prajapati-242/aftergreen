@@ -897,3 +897,34 @@ func TestSplitFullName(t *testing.T) {
 		t.Errorf("%q %q", o, r)
 	}
 }
+
+// Every plan Spec makes for a bound pair passes the fetch package's own plan
+// check, with no npm paths, with root paths and with nested ones, so that
+// FetchSources never refuses a plan the command built.
+func TestSpecsPassThePlanCheck(t *testing.T) {
+	names, _ := filepath.Glob(filepath.Join(pairCases, "*-failed.json"))
+	bound := 0
+	for _, f := range names {
+		fb, err1 := os.ReadFile(f)
+		bb, err2 := os.ReadFile(strings.TrimSuffix(f, "-failed.json") + "-baseline.json")
+		if err1 != nil || err2 != nil {
+			continue // not a stored pair
+		}
+		in, err := Bind(fb, bb)
+		if err != nil {
+			continue // a refused pair gets no plan
+		}
+		bound++
+		for _, p := range [][2]string{{"", ""}, {"package.json", "package-lock.json"}, {"web/app/package.json", "web/app/package-lock.json"}} {
+			if !ValidPath("manifest", p[0]) && p[0] != "" {
+				t.Fatalf("%s is not a valid path", p[0])
+			}
+			if !github.ValidSourceSpec(Spec(in, p[0], p[1])) {
+				t.Errorf("%s with %q and %q: the plan is refused", filepath.Base(f), p[0], p[1])
+			}
+		}
+	}
+	if bound < 5 {
+		t.Errorf("only %d pairs bound", bound)
+	}
+}

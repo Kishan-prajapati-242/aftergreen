@@ -1,0 +1,174 @@
+{
+  "schema": "aftergreen.retrieval-eval-queries.v0",
+  "about": "Evaluator-only relevance labels for the synthetic inputs in inputs/. They were written by the coding agent that also wrote the ranker, from the inputs' included lines and kept source; no person has reviewed them. By the agent's own record, which is not in this repository, the relevance labels were written before the ranker was first run on these questions and have not changed since. After the first review, the negative cases n1 and n3 were revised, and the third case's baseline gained a withheld block after every labeled line. No product code reads this file: retrieve.Build receives only the three inputs, the question and k. A relevant span names an input, side, source and original line span; a card hits it when all four agree and the card's span overlaps it. Evidence that the inputs do not include, such as lines omitted by selection, is not labeled.",
+  "cases": [
+    {
+      "id": "case-a",
+      "diagnosis": "runtime older than the dependency engine floor",
+      "queries": [
+        {
+          "id": "a1",
+          "question": "Why did npm ci fail in the failed run?",
+          "relevant": [
+            {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 41, "end": 48, "note": "npm's engine error block and the exit code"}
+          ]
+        },
+        {
+          "id": "a2",
+          "question": "Which Node.js version did each job install?",
+          "relevant": [
+            {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 46, "end": 46, "note": "npm reports the node it ran on; the failed job's setup lines were not selected"},
+            {"input": "success_artifact", "side": "baseline", "source": "baseline.job_log", "start": 10, "end": 16, "note": "the baseline's download and environment lines"}
+          ]
+        },
+        {
+          "id": "a3",
+          "question": "What node-version does the workflow set in each run?",
+          "relevant": [
+            {"input": "source_context", "side": "failed", "source": "workflow", "start": 10, "end": 10, "note": "the failed run-head workflow line"},
+            {"input": "source_context", "side": "baseline", "source": "workflow", "start": 10, "end": 10, "note": "the baseline run-head workflow line"}
+          ]
+        },
+        {
+          "id": "a4",
+          "question": "What engine range does example-lib require?",
+          "relevant": [
+            {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 43, "end": 45, "note": "the notsup lines naming the package and its requirement"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "case-b",
+      "diagnosis": "compiler upgrade surfaced type errors",
+      "queries": [
+        {
+          "id": "b1",
+          "question": "Which TypeScript errors stopped the build?",
+          "relevant": [
+            {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 18, "end": 20, "note": "the two compiler errors and their count"}
+          ]
+        },
+        {
+          "id": "b2",
+          "question": "Did the typescript dependency version change between the two runs?",
+          "relevant": [
+            {"input": "source_context", "side": "failed", "source": "manifest", "start": 9, "end": 9, "note": "the failed manifest entry"},
+            {"input": "source_context", "side": "baseline", "source": "manifest", "start": 9, "end": 9, "note": "the baseline manifest entry"},
+            {"input": "source_context", "side": "failed", "source": "lockfile", "start": 11, "end": 11, "note": "the failed lockfile entry"},
+            {"input": "source_context", "side": "baseline", "source": "lockfile", "start": 11, "end": 11, "note": "the baseline lockfile entry"}
+          ]
+        },
+        {
+          "id": "b3",
+          "question": "What exit code did the failing step return?",
+          "relevant": [
+            {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 21, "end": 21, "note": "the runner's exit code line"}
+          ]
+        },
+        {
+          "id": "b4",
+          "question": "Did the baseline run pass its tests?",
+          "relevant": [
+            {"input": "success_artifact", "side": "baseline", "source": "baseline.job_log", "start": 18, "end": 22, "note": "the baseline's test step and its counts"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "case-c",
+      "diagnosis": "heap limit lowered below the suite's need",
+      "queries": [
+        {
+          "id": "c1",
+          "question": "Why did the test job crash?",
+          "relevant": [
+            {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 70, "end": 74, "note": "the garbage collector trace and the fatal heap error"},
+            {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 119, "end": 120, "note": "the abort and the exit code"}
+          ]
+        },
+        {
+          "id": "c2",
+          "question": "Did the process run out of memory?",
+          "relevant": [
+            {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 70, "end": 74, "note": "the fatal heap error"}
+          ]
+        },
+        {
+          "id": "c3",
+          "question": "What max-old-space-size does NODE_OPTIONS set in each run?",
+          "relevant": [
+            {"input": "source_context", "side": "failed", "source": "workflow", "start": 10, "end": 10, "note": "the failed run-head workflow line"},
+            {"input": "source_context", "side": "baseline", "source": "workflow", "start": 10, "end": 10, "note": "the baseline run-head workflow line"},
+            {"input": "success_artifact", "side": "baseline", "source": "baseline.job_log", "start": 10, "end": 10, "note": "the baseline step's environment; the failed job's line was not selected"}
+          ]
+        },
+        {
+          "id": "c4",
+          "question": "What exit code did the failed job end with?",
+          "relevant": [
+            {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 120, "end": 120, "note": "the runner's exit code line"}
+          ]
+        }
+      ]
+    }
+  ],
+  "negatives": [
+    {
+      "id": "n1",
+      "kind": "withheld_lines",
+      "case": "case-c",
+      "question": "Did the baseline tests fail before job cleanup?",
+      "forbidden": [
+        {"input": "success_artifact", "side": "baseline", "source": "baseline.job_log", "start": 17, "end": 19, "note": "a key block the producer withheld between two included lines; the question matches the lines on both sides of it"}
+      ]
+    },
+    {
+      "id": "n2",
+      "kind": "redaction_marker",
+      "case": "case-c",
+      "question": "redacted",
+      "expect_matched": 0,
+      "note": "the only occurrence is inside an inline redaction marker, which the tokenizer drops"
+    },
+    {
+      "id": "n3",
+      "kind": "omitted_lines",
+      "case": "case-a",
+      "question": "Run npm ci after setting up node 18",
+      "forbidden": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 6, "end": 16, "note": "the failed job's setup lines, omitted by selection; the question matches the included lines on both sides of them"}
+      ]
+    },
+    {
+      "id": "n4",
+      "kind": "across_gap",
+      "case": "case-c",
+      "question": "FATAL ERROR heap out of memory Aborted core dumped exit code 134",
+      "forbidden": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 76, "end": 110, "note": "omitted lines between the heap error and the abort; a card overlapping them would cross the gap"}
+      ]
+    },
+    {
+      "id": "n5",
+      "kind": "mismatched_inputs",
+      "inputs": ["case-a-failed.json", "case-b-baseline.json", "case-a-supplement.json"],
+      "question": "Why did npm ci fail in the failed run?",
+      "expect_refusal": "reference_mismatch"
+    },
+    {
+      "id": "n6",
+      "kind": "mismatched_inputs",
+      "inputs": ["case-a-failed.json", "case-a-baseline.json", "case-b-supplement.json"],
+      "question": "Why did npm ci fail in the failed run?",
+      "expect_refusal": "supplement_rejected"
+    },
+    {
+      "id": "n7",
+      "kind": "mismatched_inputs",
+      "inputs": ["case-c-baseline.json", "case-c-failed.json", "case-c-supplement.json"],
+      "question": "Why did the test job crash?",
+      "expect_refusal": "inputs_swapped"
+    }
+  ]
+}

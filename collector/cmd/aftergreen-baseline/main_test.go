@@ -352,8 +352,16 @@ func TestClosedStdoutPipe(t *testing.T) {
 }
 
 // A probe or temporary file that cannot be removed is reported, never left
-// silently.
+// silently, in fixed text that names neither it nor -out, whose name the user
+// chose.
 func TestUnremovableFilesAreReported(t *testing.T) {
+	const name = "a-SENTINEL.json"
+	unnamed := func(t *testing.T, stdout, stderr string) {
+		t.Helper()
+		if strings.Contains(stdout, "SENTINEL") || strings.Contains(stderr, "SENTINEL") {
+			t.Errorf("the file name was printed: stdout %q, stderr %q", stdout, stderr)
+		}
+	}
 	failRemove := func(t *testing.T, part string) {
 		old := removeFile
 		removeFile = func(name string) error {
@@ -378,26 +386,28 @@ func TestUnremovableFilesAreReported(t *testing.T) {
 		failRemove(t, ".probe-")
 		var c call
 		var stdout, stderr bytes.Buffer
-		code := run(context.Background(), args(filepath.Join(dir, "a.json")), &stdout, &stderr, standIn(&c, captured(), []byte("{}\n")))
+		code := run(context.Background(), args(filepath.Join(dir, name)), &stdout, &stderr, standIn(&c, captured(), []byte("{}\n")))
 		if code != 2 || c.n != 0 || !strings.Contains(stderr.String(), "could not be removed") {
 			t.Errorf("exit %d, %d captures, stderr %q; want 2, none, and the leftover reported", code, c.n, stderr.String())
 		}
+		unnamed(t, stdout.String(), stderr.String())
 		if l := leftovers(t, dir, ""); len(l) != 2 {
 			t.Errorf("files left: %v; want the probe file and its link", l)
 		}
 	})
 	t.Run("temporary file after a write", func(t *testing.T) {
 		dir := t.TempDir()
-		out := filepath.Join(dir, "artifact.json")
+		out := filepath.Join(dir, name)
 		failRemove(t, ".tmp-")
 		var c call
 		var stdout, stderr bytes.Buffer
 		code := run(context.Background(), args(out), &stdout, &stderr, standIn(&c, captured(), []byte("{}\n")))
+		unnamed(t, stdout.String(), stderr.String())
 		rep := printed(t, &stdout)
 		if code != 0 || rep["outcome"] != "captured" || !noted(rep) || !strings.Contains(stderr.String(), "could not be removed") {
 			t.Errorf("exit %d, outcome %v, stderr %q; want 0, captured, and the leftover noted and reported", code, rep["outcome"], stderr.String())
 		}
-		if l := leftovers(t, dir, "artifact.json"); len(l) != 1 {
+		if l := leftovers(t, dir, name); len(l) != 1 {
 			t.Errorf("files left: %v; want the temporary file", l)
 		}
 	})
@@ -409,7 +419,8 @@ func TestUnremovableFilesAreReported(t *testing.T) {
 		t.Cleanup(func() { syncFile = old })
 		var c call
 		var stdout, stderr bytes.Buffer
-		code := run(context.Background(), args(filepath.Join(dir, "artifact.json")), &stdout, &stderr, standIn(&c, captured(), []byte("{}\n")))
+		code := run(context.Background(), args(filepath.Join(dir, name)), &stdout, &stderr, standIn(&c, captured(), []byte("{}\n")))
+		unnamed(t, stdout.String(), stderr.String())
 		rep := printed(t, &stdout)
 		wantNotWritten(t, rep)
 		if code != 1 || !noted(rep) || !strings.Contains(stderr.String(), "could not be removed") {
