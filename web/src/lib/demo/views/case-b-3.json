@@ -1,0 +1,459 @@
+{
+  "schema": "aftergreen.retrieval.v0",
+  "statements": [
+    "Scores rank passages by BM25 retrieval relevance to the question's words. They are not probabilities, diagnoses or causes.",
+    "Log passages hold only included lines. Omitted and withheld lines are never shown or filled in, and no passage crosses one.",
+    "Source passages are the supplement's text of files it records as read at each run's head commit. A run's head SHA does not prove what its job checked out.",
+    "The baseline is a provisional success artifact. Nothing here shows that the two runs are comparable."
+  ],
+  "question": {
+    "text": "What did the test step print in the baseline?",
+    "tokens": [
+      "baseline",
+      "did",
+      "in",
+      "print",
+      "step",
+      "test",
+      "the",
+      "what"
+    ]
+  },
+  "k": 10,
+  "inputs": {
+    "failed": {
+      "schema": "aftergreen.bundle.v1",
+      "evidence_class": "simulated",
+      "evidence_sha256": "8ec934b08200ad12134f84f4df0441c9998f6100a63e5df103117a5dadee973d",
+      "head_sha": "3333333333333333333333333333333333333333"
+    },
+    "baseline": {
+      "schema": "aftergreen.success.v0",
+      "evidence_class": "simulated",
+      "evidence_sha256": "cf6cd3cb04f54f0441a9cf9c78772a70ce36c4d0cddd2b267d2bc195a1f9b7e4",
+      "head_sha": "4444444444444444444444444444444444444444"
+    },
+    "supplement": {
+      "schema": "aftergreen.source-context.v0",
+      "sha256": "d62a50b945a1bbc49ef676bf3f8d0462d55fc64be9481c32df48a23befa4285f",
+      "outcome": "complete",
+      "requests": 0
+    }
+  },
+  "index": {
+    "tokenizer": "aftergreen.tokens.1",
+    "passage_lines": 8,
+    "k1": 1.2,
+    "b": 0.75,
+    "passages": 12,
+    "sources": [
+      {
+        "input": "failed_bundle",
+        "side": "failed",
+        "source": "failed.job_log",
+        "status": "present",
+        "extent": "complete",
+        "passages": 4,
+        "lines": 25
+      },
+      {
+        "input": "success_artifact",
+        "side": "baseline",
+        "source": "baseline.job_log",
+        "status": "present",
+        "extent": "complete",
+        "passages": 4,
+        "lines": 29
+      },
+      {
+        "input": "source_context",
+        "side": "failed",
+        "source": "workflow",
+        "status": "compared",
+        "file_status": "fetched",
+        "passages": 0,
+        "lines": 0
+      },
+      {
+        "input": "source_context",
+        "side": "baseline",
+        "source": "workflow",
+        "status": "compared",
+        "file_status": "fetched",
+        "passages": 0,
+        "lines": 0
+      },
+      {
+        "input": "source_context",
+        "side": "failed",
+        "source": "manifest",
+        "status": "compared",
+        "file_status": "fetched",
+        "passages": 1,
+        "lines": 1
+      },
+      {
+        "input": "source_context",
+        "side": "baseline",
+        "source": "manifest",
+        "status": "compared",
+        "file_status": "fetched",
+        "passages": 1,
+        "lines": 1
+      },
+      {
+        "input": "source_context",
+        "side": "failed",
+        "source": "lockfile",
+        "status": "compared",
+        "file_status": "fetched",
+        "passages": 1,
+        "lines": 1
+      },
+      {
+        "input": "source_context",
+        "side": "baseline",
+        "source": "lockfile",
+        "status": "compared",
+        "file_status": "fetched",
+        "passages": 1,
+        "lines": 1
+      }
+    ]
+  },
+  "ranking": {
+    "matched": 6,
+    "listed": 6
+  },
+  "cards": [
+    {
+      "rank": 1,
+      "score": 3.113383,
+      "input": "success_artifact",
+      "side": "baseline",
+      "source": "baseline.job_log",
+      "span": {
+        "start": 17,
+        "end": 24
+      },
+      "lines": [
+        {
+          "n": 17,
+          "text": "2026-11-01T10:00:16.0000000Z \u003e tsc -p tsconfig.json"
+        },
+        {
+          "n": 18,
+          "text": "2026-11-01T10:00:17.0000000Z ##[group]Run npm test"
+        },
+        {
+          "n": 19,
+          "text": "2026-11-01T10:00:18.0000000Z npm test"
+        },
+        {
+          "n": 20,
+          "text": "2026-11-01T10:00:19.0000000Z # tests 120"
+        },
+        {
+          "n": 21,
+          "text": "2026-11-01T10:00:20.0000000Z # pass 120"
+        },
+        {
+          "n": 22,
+          "text": "2026-11-01T10:00:21.0000000Z # fail 0"
+        },
+        {
+          "n": 23,
+          "text": "2026-11-01T10:00:22.0000000Z Post job cleanup."
+        },
+        {
+          "n": 24,
+          "text": "2026-11-01T10:00:23.0000000Z [command]/usr/bin/git version"
+        }
+      ],
+      "matched_terms": [
+        "test"
+      ],
+      "coverage": {
+        "extent": "complete",
+        "before": {
+          "state": "continues"
+        },
+        "after": {
+          "state": "continues"
+        },
+        "redacted_inline": false,
+        "last_line_may_be_cut": false
+      }
+    },
+    {
+      "rank": 2,
+      "score": 1.578256,
+      "input": "failed_bundle",
+      "side": "failed",
+      "source": "failed.job_log",
+      "span": {
+        "start": 17,
+        "end": 24
+      },
+      "lines": [
+        {
+          "n": 17,
+          "text": "2026-11-02T10:00:16.0000000Z \u003e tsc -p tsconfig.json"
+        },
+        {
+          "n": 18,
+          "text": "2026-11-02T10:00:17.0000000Z src/routes/users.ts(42,17): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'string'."
+        },
+        {
+          "n": 19,
+          "text": "2026-11-02T10:00:18.0000000Z src/routes/users.ts(57,9): error TS2322: Type 'number' is not assignable to type 'string'."
+        },
+        {
+          "n": 20,
+          "text": "2026-11-02T10:00:19.0000000Z Found 2 errors in the same file, starting at: src/routes/users.ts:42"
+        },
+        {
+          "n": 21,
+          "text": "2026-11-02T10:00:20.0000000Z ##[error]Process completed with exit code 2."
+        },
+        {
+          "n": 22,
+          "text": "2026-11-02T10:00:21.0000000Z Post job cleanup."
+        },
+        {
+          "n": 23,
+          "text": "2026-11-02T10:00:22.0000000Z [command]/usr/bin/git version"
+        },
+        {
+          "n": 24,
+          "text": "2026-11-02T10:00:23.0000000Z git version 2.47.1"
+        }
+      ],
+      "matched_terms": [
+        "in",
+        "the"
+      ],
+      "coverage": {
+        "extent": "complete",
+        "before": {
+          "state": "continues"
+        },
+        "after": {
+          "state": "continues"
+        },
+        "redacted_inline": false,
+        "last_line_may_be_cut": false
+      }
+    },
+    {
+      "rank": 3,
+      "score": 1.279069,
+      "input": "failed_bundle",
+      "side": "failed",
+      "source": "failed.job_log",
+      "span": {
+        "start": 9,
+        "end": 16
+      },
+      "lines": [
+        {
+          "n": 9,
+          "text": "2026-11-02T10:00:08.0000000Z ##[endgroup]"
+        },
+        {
+          "n": 10,
+          "text": "2026-11-02T10:00:09.0000000Z added 905 packages, and audited 906 packages in 11s"
+        },
+        {
+          "n": 11,
+          "text": "2026-11-02T10:00:10.0000000Z found 0 vulnerabilities"
+        },
+        {
+          "n": 12,
+          "text": "2026-11-02T10:00:11.0000000Z ##[group]Run npm run build"
+        },
+        {
+          "n": 13,
+          "text": "2026-11-02T10:00:12.0000000Z npm run build"
+        },
+        {
+          "n": 14,
+          "text": "2026-11-02T10:00:13.0000000Z shell: /usr/bin/bash -e {0}"
+        },
+        {
+          "n": 15,
+          "text": "2026-11-02T10:00:14.0000000Z ##[endgroup]"
+        },
+        {
+          "n": 16,
+          "text": "2026-11-02T10:00:15.0000000Z \u003e example-app@1.0.0 build"
+        }
+      ],
+      "matched_terms": [
+        "in"
+      ],
+      "coverage": {
+        "extent": "complete",
+        "before": {
+          "state": "omitted",
+          "reason": "outside_selected_span",
+          "lines": 3
+        },
+        "after": {
+          "state": "continues"
+        },
+        "redacted_inline": false,
+        "last_line_may_be_cut": false
+      }
+    },
+    {
+      "rank": 4,
+      "score": 1.279069,
+      "input": "success_artifact",
+      "side": "baseline",
+      "source": "baseline.job_log",
+      "span": {
+        "start": 9,
+        "end": 16
+      },
+      "lines": [
+        {
+          "n": 9,
+          "text": "2026-11-01T10:00:08.0000000Z ##[endgroup]"
+        },
+        {
+          "n": 10,
+          "text": "2026-11-01T10:00:09.0000000Z added 905 packages, and audited 906 packages in 11s"
+        },
+        {
+          "n": 11,
+          "text": "2026-11-01T10:00:10.0000000Z found 0 vulnerabilities"
+        },
+        {
+          "n": 12,
+          "text": "2026-11-01T10:00:11.0000000Z ##[group]Run npm run build"
+        },
+        {
+          "n": 13,
+          "text": "2026-11-01T10:00:12.0000000Z npm run build"
+        },
+        {
+          "n": 14,
+          "text": "2026-11-01T10:00:13.0000000Z shell: /usr/bin/bash -e {0}"
+        },
+        {
+          "n": 15,
+          "text": "2026-11-01T10:00:14.0000000Z ##[endgroup]"
+        },
+        {
+          "n": 16,
+          "text": "2026-11-01T10:00:15.0000000Z \u003e example-app@1.0.0 build"
+        }
+      ],
+      "matched_terms": [
+        "in"
+      ],
+      "coverage": {
+        "extent": "complete",
+        "before": {
+          "state": "continues"
+        },
+        "after": {
+          "state": "continues"
+        },
+        "redacted_inline": false,
+        "last_line_may_be_cut": false
+      }
+    },
+    {
+      "rank": 5,
+      "score": 1.005104,
+      "input": "failed_bundle",
+      "side": "failed",
+      "source": "failed.job_log",
+      "span": {
+        "start": 25,
+        "end": 28
+      },
+      "lines": [
+        {
+          "n": 25,
+          "text": "2026-11-02T10:00:24.0000000Z Temporarily overriding HOME='/home/runner/work/_temp/9c1f' before making global git config changes"
+        },
+        {
+          "n": 26,
+          "text": "2026-11-02T10:00:25.0000000Z Adding repository directory to the temporary git global config as a safe directory"
+        },
+        {
+          "n": 27,
+          "text": "2026-11-02T10:00:26.0000000Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/example-repo/example-repo"
+        },
+        {
+          "n": 28,
+          "text": "2026-11-02T10:00:27.0000000Z Cleaning up orphan processes"
+        }
+      ],
+      "matched_terms": [
+        "the"
+      ],
+      "coverage": {
+        "extent": "complete",
+        "before": {
+          "state": "continues"
+        },
+        "after": {
+          "state": "end_of_log"
+        },
+        "redacted_inline": false,
+        "last_line_may_be_cut": false
+      }
+    },
+    {
+      "rank": 6,
+      "score": 0.97046,
+      "input": "success_artifact",
+      "side": "baseline",
+      "source": "baseline.job_log",
+      "span": {
+        "start": 25,
+        "end": 29
+      },
+      "lines": [
+        {
+          "n": 25,
+          "text": "2026-11-01T10:00:24.0000000Z git version 2.47.1"
+        },
+        {
+          "n": 26,
+          "text": "2026-11-01T10:00:25.0000000Z Temporarily overriding HOME='/home/runner/work/_temp/9c1f' before making global git config changes"
+        },
+        {
+          "n": 27,
+          "text": "2026-11-01T10:00:26.0000000Z Adding repository directory to the temporary git global config as a safe directory"
+        },
+        {
+          "n": 28,
+          "text": "2026-11-01T10:00:27.0000000Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/example-repo/example-repo"
+        },
+        {
+          "n": 29,
+          "text": "2026-11-01T10:00:28.0000000Z Cleaning up orphan processes"
+        }
+      ],
+      "matched_terms": [
+        "the"
+      ],
+      "coverage": {
+        "extent": "complete",
+        "before": {
+          "state": "continues"
+        },
+        "after": {
+          "state": "end_of_log"
+        },
+        "redacted_inline": false,
+        "last_line_may_be_cut": false
+      }
+    }
+  ]
+}

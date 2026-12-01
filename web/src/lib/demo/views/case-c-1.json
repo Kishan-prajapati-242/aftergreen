@@ -1,0 +1,428 @@
+{
+  "schema": "aftergreen.retrieval.v0",
+  "statements": [
+    "Scores rank passages by BM25 retrieval relevance to the question's words. They are not probabilities, diagnoses or causes.",
+    "Log passages hold only included lines. Omitted and withheld lines are never shown or filled in, and no passage crosses one.",
+    "Source passages are the supplement's text of files it records as read at each run's head commit. A run's head SHA does not prove what its job checked out.",
+    "The baseline is a provisional success artifact. Nothing here shows that the two runs are comparable."
+  ],
+  "question": {
+    "text": "Why did the test process abort?",
+    "tokens": [
+      "abort",
+      "did",
+      "process",
+      "test",
+      "the",
+      "why"
+    ]
+  },
+  "k": 10,
+  "inputs": {
+    "failed": {
+      "schema": "aftergreen.bundle.v1",
+      "evidence_class": "simulated",
+      "evidence_sha256": "9bc48cf9aef7b6155693ef47c486e79637021841306a0dc001a09be9cc2b28ea",
+      "head_sha": "3333333333333333333333333333333333333333"
+    },
+    "baseline": {
+      "schema": "aftergreen.success.v0",
+      "evidence_class": "simulated",
+      "evidence_sha256": "bb6e258e004aa0fce5846a271f10440027ad2e514d2ff5f7ecbf0710343e00e4",
+      "head_sha": "4444444444444444444444444444444444444444"
+    },
+    "supplement": {
+      "schema": "aftergreen.source-context.v0",
+      "sha256": "45435da4f015307c94a808dd23342b6b6f54bbe3253fe216b152f047c30f0a87",
+      "outcome": "complete",
+      "requests": 0
+    }
+  },
+  "index": {
+    "tokenizer": "aftergreen.tokens.1",
+    "passage_lines": 8,
+    "k1": 1.2,
+    "b": 0.75,
+    "passages": 10,
+    "sources": [
+      {
+        "input": "failed_bundle",
+        "side": "failed",
+        "source": "failed.job_log",
+        "status": "present",
+        "extent": "complete",
+        "passages": 5,
+        "lines": 32
+      },
+      {
+        "input": "success_artifact",
+        "side": "baseline",
+        "source": "baseline.job_log",
+        "status": "present",
+        "extent": "complete",
+        "passages": 3,
+        "lines": 23
+      },
+      {
+        "input": "source_context",
+        "side": "failed",
+        "source": "workflow",
+        "status": "compared",
+        "file_status": "fetched",
+        "passages": 1,
+        "lines": 1
+      },
+      {
+        "input": "source_context",
+        "side": "baseline",
+        "source": "workflow",
+        "status": "compared",
+        "file_status": "fetched",
+        "passages": 1,
+        "lines": 1
+      },
+      {
+        "input": "source_context",
+        "side": "failed",
+        "source": "manifest",
+        "status": "not_compared",
+        "reason": "not_requested",
+        "file_status": "not_requested",
+        "passages": 0,
+        "lines": 0
+      },
+      {
+        "input": "source_context",
+        "side": "baseline",
+        "source": "manifest",
+        "status": "not_compared",
+        "reason": "not_requested",
+        "file_status": "not_requested",
+        "passages": 0,
+        "lines": 0
+      },
+      {
+        "input": "source_context",
+        "side": "failed",
+        "source": "lockfile",
+        "status": "not_compared",
+        "reason": "not_requested",
+        "file_status": "not_requested",
+        "passages": 0,
+        "lines": 0
+      },
+      {
+        "input": "source_context",
+        "side": "baseline",
+        "source": "lockfile",
+        "status": "not_compared",
+        "reason": "not_requested",
+        "file_status": "not_requested",
+        "passages": 0,
+        "lines": 0
+      }
+    ]
+  },
+  "ranking": {
+    "matched": 5,
+    "listed": 5
+  },
+  "cards": [
+    {
+      "rank": 1,
+      "score": 2.338165,
+      "input": "failed_bundle",
+      "side": "failed",
+      "source": "failed.job_log",
+      "span": {
+        "start": 119,
+        "end": 126
+      },
+      "lines": [
+        {
+          "n": 119,
+          "text": "2026-11-02T10:01:58.0000000Z Aborted (core dumped)"
+        },
+        {
+          "n": 120,
+          "text": "2026-11-02T10:01:59.0000000Z ##[error]Process completed with exit code 134."
+        },
+        {
+          "n": 121,
+          "text": "2026-11-02T10:02:00.0000000Z Post job cleanup."
+        },
+        {
+          "n": 122,
+          "text": "2026-11-02T10:02:01.0000000Z [command]/usr/bin/git version"
+        },
+        {
+          "n": 123,
+          "text": "2026-11-02T10:02:02.0000000Z git version 2.47.1"
+        },
+        {
+          "n": 124,
+          "text": "2026-11-02T10:02:03.0000000Z Temporarily overriding HOME='/home/runner/work/_temp/9c1f' before making global git config changes"
+        },
+        {
+          "n": 125,
+          "text": "2026-11-02T10:02:04.0000000Z Adding repository directory to the temporary git global config as a safe directory"
+        },
+        {
+          "n": 126,
+          "text": "2026-11-02T10:02:05.0000000Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/example-repo/example-repo"
+        }
+      ],
+      "matched_terms": [
+        "process",
+        "the"
+      ],
+      "coverage": {
+        "extent": "complete",
+        "before": {
+          "state": "continues"
+        },
+        "after": {
+          "state": "continues"
+        },
+        "redacted_inline": false,
+        "last_line_may_be_cut": false
+      }
+    },
+    {
+      "rank": 2,
+      "score": 2.252807,
+      "input": "success_artifact",
+      "side": "baseline",
+      "source": "baseline.job_log",
+      "span": {
+        "start": 9,
+        "end": 16
+      },
+      "lines": [
+        {
+          "n": 9,
+          "text": "2026-11-01T10:00:08.0000000Z env:"
+        },
+        {
+          "n": 10,
+          "text": "2026-11-01T10:00:09.0000000Z   NODE_OPTIONS: --max-old-space-size=4096"
+        },
+        {
+          "n": 11,
+          "text": "2026-11-01T10:00:10.0000000Z ##[endgroup]"
+        },
+        {
+          "n": 12,
+          "text": "2026-11-01T10:00:11.0000000Z \u003e example-app@1.0.0 test"
+        },
+        {
+          "n": 13,
+          "text": "2026-11-01T10:00:12.0000000Z \u003e node --test"
+        },
+        {
+          "n": 14,
+          "text": "2026-11-01T10:00:13.0000000Z # tests 120"
+        },
+        {
+          "n": 15,
+          "text": "2026-11-01T10:00:14.0000000Z # pass 120"
+        },
+        {
+          "n": 16,
+          "text": "2026-11-01T10:00:15.0000000Z # fail 0"
+        }
+      ],
+      "matched_terms": [
+        "test"
+      ],
+      "coverage": {
+        "extent": "complete",
+        "before": {
+          "state": "continues"
+        },
+        "after": {
+          "state": "omitted",
+          "reason": "redacted",
+          "lines": 3
+        },
+        "redacted_inline": false,
+        "last_line_may_be_cut": false
+      }
+    },
+    {
+      "rank": 3,
+      "score": 2.094477,
+      "input": "success_artifact",
+      "side": "baseline",
+      "source": "baseline.job_log",
+      "span": {
+        "start": 1,
+        "end": 8
+      },
+      "lines": [
+        {
+          "n": 1,
+          "text": "2026-11-01T10:00:00.0000000Z Current runner version: '2.329.0'"
+        },
+        {
+          "n": 2,
+          "text": "2026-11-01T10:00:01.0000000Z ##[group]Run actions/checkout@v4"
+        },
+        {
+          "n": 3,
+          "text": "2026-11-01T10:00:02.0000000Z with:"
+        },
+        {
+          "n": 4,
+          "text": "2026-11-01T10:00:03.0000000Z   repository: example-org/example-repo"
+        },
+        {
+          "n": 5,
+          "text": "2026-11-01T10:00:04.0000000Z ##[endgroup]"
+        },
+        {
+          "n": 6,
+          "text": "2026-11-01T10:00:05.0000000Z ##[group]Run npm test"
+        },
+        {
+          "n": 7,
+          "text": "2026-11-01T10:00:06.0000000Z npm test"
+        },
+        {
+          "n": 8,
+          "text": "2026-11-01T10:00:07.0000000Z shell: /usr/bin/bash -e {0}"
+        }
+      ],
+      "matched_terms": [
+        "test"
+      ],
+      "coverage": {
+        "extent": "complete",
+        "before": {
+          "state": "start_of_log"
+        },
+        "after": {
+          "state": "continues"
+        },
+        "redacted_inline": false,
+        "last_line_may_be_cut": false
+      }
+    },
+    {
+      "rank": 4,
+      "score": 1.619712,
+      "input": "failed_bundle",
+      "side": "failed",
+      "source": "failed.job_log",
+      "span": {
+        "start": 69,
+        "end": 75
+      },
+      "lines": [
+        {
+          "n": 69,
+          "text": "2026-11-02T10:01:08.0000000Z ok 69 - suite case passed"
+        },
+        {
+          "n": 70,
+          "text": "2026-11-02T10:01:09.0000000Z \u003c--- Last few GCs ---\u003e"
+        },
+        {
+          "n": 71,
+          "text": "2026-11-02T10:01:10.0000000Z [2121:0x7f] 52000 ms: Mark-Compact 2040.1 (2083.4) -\u003e 2039.8 (2083.6) MB, 1530.2 / 0.0 ms allocation failure"
+        },
+        {
+          "n": 72,
+          "text": "2026-11-02T10:01:11.0000000Z FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory"
+        },
+        {
+          "n": 73,
+          "text": "2026-11-02T10:01:12.0000000Z  1: 0xb8a2e0 node::Abort() [node]"
+        },
+        {
+          "n": 74,
+          "text": "2026-11-02T10:01:13.0000000Z  2: 0xa96834  [node]"
+        },
+        {
+          "n": 75,
+          "text": "2026-11-02T10:01:14.0000000Z debug hook: Authorization: Bearer [REDACTED:authorization]"
+        }
+      ],
+      "matched_terms": [
+        "abort"
+      ],
+      "coverage": {
+        "extent": "complete",
+        "before": {
+          "state": "omitted",
+          "reason": "outside_selected_span",
+          "lines": 36
+        },
+        "after": {
+          "state": "omitted",
+          "reason": "outside_selected_span",
+          "lines": 35
+        },
+        "redacted_inline": true,
+        "last_line_may_be_cut": false
+      }
+    },
+    {
+      "rank": 5,
+      "score": 1.05786,
+      "input": "success_artifact",
+      "side": "baseline",
+      "source": "baseline.job_log",
+      "span": {
+        "start": 20,
+        "end": 26
+      },
+      "lines": [
+        {
+          "n": 20,
+          "text": "2026-11-01T10:00:19.0000000Z Post job cleanup."
+        },
+        {
+          "n": 21,
+          "text": "2026-11-01T10:00:20.0000000Z [command]/usr/bin/git version"
+        },
+        {
+          "n": 22,
+          "text": "2026-11-01T10:00:21.0000000Z git version 2.47.1"
+        },
+        {
+          "n": 23,
+          "text": "2026-11-01T10:00:22.0000000Z Temporarily overriding HOME='/home/runner/work/_temp/9c1f' before making global git config changes"
+        },
+        {
+          "n": 24,
+          "text": "2026-11-01T10:00:23.0000000Z Adding repository directory to the temporary git global config as a safe directory"
+        },
+        {
+          "n": 25,
+          "text": "2026-11-01T10:00:24.0000000Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/example-repo/example-repo"
+        },
+        {
+          "n": 26,
+          "text": "2026-11-01T10:00:25.0000000Z Cleaning up orphan processes"
+        }
+      ],
+      "matched_terms": [
+        "the"
+      ],
+      "coverage": {
+        "extent": "complete",
+        "before": {
+          "state": "omitted",
+          "reason": "redacted",
+          "lines": 3
+        },
+        "after": {
+          "state": "end_of_log"
+        },
+        "redacted_inline": false,
+        "last_line_may_be_cut": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,605 @@
+{
+  "schema": "aftergreen.retrieval.v0",
+  "statements": [
+    "Scores rank passages by BM25 retrieval relevance to the question's words. They are not probabilities, diagnoses or causes.",
+    "Log passages hold only included lines. Omitted and withheld lines are never shown or filled in, and no passage crosses one.",
+    "Source passages are the supplement's text of files it records as read at each run's head commit. A run's head SHA does not prove what its job checked out.",
+    "The baseline is a provisional success artifact. Nothing here shows that the two runs are comparable."
+  ],
+  "question": {
+    "text": "Which packages did npm fetch from the registry?",
+    "tokens": [
+      "did",
+      "fetch",
+      "from",
+      "npm",
+      "packages",
+      "registry",
+      "the",
+      "which"
+    ]
+  },
+  "k": 10,
+  "inputs": {
+    "failed": {
+      "schema": "aftergreen.bundle.v1",
+      "evidence_class": "simulated",
+      "evidence_sha256": "e3d5b103f96d9040087cfb62a191a46dfcbc1b27987ed42f69ed23a040a37194",
+      "head_sha": "3333333333333333333333333333333333333333"
+    },
+    "baseline": {
+      "schema": "aftergreen.success.v0",
+      "evidence_class": "simulated",
+      "evidence_sha256": "d205acd858fa37ef6529db756761e23f5362b76b9f51c4459fcbc9ccd2bbdeba",
+      "head_sha": "4444444444444444444444444444444444444444"
+    },
+    "supplement": {
+      "schema": "aftergreen.source-context.v0",
+      "sha256": "cb7c0efebe58df8e0bc827ea110e3948f4ed5ea33c21d6ca484b8c0247b0dbf6",
+      "outcome": "complete",
+      "requests": 0
+    }
+  },
+  "index": {
+    "tokenizer": "aftergreen.tokens.1",
+    "passage_lines": 8,
+    "k1": 1.2,
+    "b": 0.75,
+    "passages": 13,
+    "sources": [
+      {
+        "input": "failed_bundle",
+        "side": "failed",
+        "source": "failed.job_log",
+        "status": "present",
+        "extent": "complete",
+        "passages": 7,
+        "lines": 49
+      },
+      {
+        "input": "success_artifact",
+        "side": "baseline",
+        "source": "baseline.job_log",
+        "status": "present",
+        "extent": "complete",
+        "passages": 4,
+        "lines": 29
+      },
+      {
+        "input": "source_context",
+        "side": "failed",
+        "source": "workflow",
+        "status": "compared",
+        "file_status": "fetched",
+        "passages": 1,
+        "lines": 1
+      },
+      {
+        "input": "source_context",
+        "side": "baseline",
+        "source": "workflow",
+        "status": "compared",
+        "file_status": "fetched",
+        "passages": 1,
+        "lines": 1
+      },
+      {
+        "input": "source_context",
+        "side": "failed",
+        "source": "manifest",
+        "status": "not_compared",
+        "reason": "not_requested",
+        "file_status": "not_requested",
+        "passages": 0,
+        "lines": 0
+      },
+      {
+        "input": "source_context",
+        "side": "baseline",
+        "source": "manifest",
+        "status": "not_compared",
+        "reason": "not_requested",
+        "file_status": "not_requested",
+        "passages": 0,
+        "lines": 0
+      },
+      {
+        "input": "source_context",
+        "side": "failed",
+        "source": "lockfile",
+        "status": "not_compared",
+        "reason": "not_requested",
+        "file_status": "not_requested",
+        "passages": 0,
+        "lines": 0
+      },
+      {
+        "input": "source_context",
+        "side": "baseline",
+        "source": "lockfile",
+        "status": "not_compared",
+        "reason": "not_requested",
+        "file_status": "not_requested",
+        "passages": 0,
+        "lines": 0
+      }
+    ]
+  },
+  "ranking": {
+    "matched": 8,
+    "listed": 8
+  },
+  "cards": [
+    {
+      "rank": 1,
+      "score": 5.958841,
+      "input": "failed_bundle",
+      "side": "failed",
+      "source": "failed.job_log",
+      "span": {
+        "start": 25,
+        "end": 32
+      },
+      "lines": [
+        {
+          "n": 25,
+          "text": "2026-11-02T10:00:24.0000000Z npm http fetch GET 200 https://registry.npmjs.org/package-25 15ms (cache hit)"
+        },
+        {
+          "n": 26,
+          "text": "2026-11-02T10:00:25.0000000Z npm http fetch GET 200 https://registry.npmjs.org/package-26 15ms (cache hit)"
+        },
+        {
+          "n": 27,
+          "text": "2026-11-02T10:00:26.0000000Z npm http fetch GET 200 https://registry.npmjs.org/package-27 15ms (cache hit)"
+        },
+        {
+          "n": 28,
+          "text": "2026-11-02T10:00:27.0000000Z npm http fetch GET 200 https://registry.npmjs.org/package-28 15ms (cache hit)"
+        },
+        {
+          "n": 29,
+          "text": "2026-11-02T10:00:28.0000000Z npm http fetch GET 200 https://registry.npmjs.org/package-29 15ms (cache hit)"
+        },
+        {
+          "n": 30,
+          "text": "2026-11-02T10:00:29.0000000Z npm http fetch GET 200 https://registry.npmjs.org/package-30 15ms (cache hit)"
+        },
+        {
+          "n": 31,
+          "text": "2026-11-02T10:00:30.0000000Z npm http fetch GET 200 https://registry.npmjs.org/package-31 15ms (cache hit)"
+        },
+        {
+          "n": 32,
+          "text": "2026-11-02T10:00:31.0000000Z npm http fetch GET 200 https://registry.npmjs.org/package-32 15ms (cache hit)"
+        }
+      ],
+      "matched_terms": [
+        "fetch",
+        "npm",
+        "registry"
+      ],
+      "coverage": {
+        "extent": "complete",
+        "before": {
+          "state": "continues"
+        },
+        "after": {
+          "state": "continues"
+        },
+        "redacted_inline": false,
+        "last_line_may_be_cut": false
+      }
+    },
+    {
+      "rank": 2,
+      "score": 5.958841,
+      "input": "failed_bundle",
+      "side": "failed",
+      "source": "failed.job_log",
+      "span": {
+        "start": 33,
+        "end": 40
+      },
+      "lines": [
+        {
+          "n": 33,
+          "text": "2026-11-02T10:00:32.0000000Z npm http fetch GET 200 https://registry.npmjs.org/package-33 15ms (cache hit)"
+        },
+        {
+          "n": 34,
+          "text": "2026-11-02T10:00:33.0000000Z npm http fetch GET 200 https://registry.npmjs.org/package-34 15ms (cache hit)"
+        },
+        {
+          "n": 35,
+          "text": "2026-11-02T10:00:34.0000000Z npm http fetch GET 200 https://registry.npmjs.org/package-35 15ms (cache hit)"
+        },
+        {
+          "n": 36,
+          "text": "2026-11-02T10:00:35.0000000Z npm http fetch GET 200 https://registry.npmjs.org/package-36 15ms (cache hit)"
+        },
+        {
+          "n": 37,
+          "text": "2026-11-02T10:00:36.0000000Z npm http fetch GET 200 https://registry.npmjs.org/package-37 15ms (cache hit)"
+        },
+        {
+          "n": 38,
+          "text": "2026-11-02T10:00:37.0000000Z npm http fetch GET 200 https://registry.npmjs.org/package-38 15ms (cache hit)"
+        },
+        {
+          "n": 39,
+          "text": "2026-11-02T10:00:38.0000000Z npm http fetch GET 200 https://registry.npmjs.org/package-39 15ms (cache hit)"
+        },
+        {
+          "n": 40,
+          "text": "2026-11-02T10:00:39.0000000Z npm http fetch GET 200 https://registry.npmjs.org/package-40 15ms (cache hit)"
+        }
+      ],
+      "matched_terms": [
+        "fetch",
+        "npm",
+        "registry"
+      ],
+      "coverage": {
+        "extent": "complete",
+        "before": {
+          "state": "continues"
+        },
+        "after": {
+          "state": "continues"
+        },
+        "redacted_inline": false,
+        "last_line_may_be_cut": false
+      }
+    },
+    {
+      "rank": 3,
+      "score": 5.699737,
+      "input": "failed_bundle",
+      "side": "failed",
+      "source": "failed.job_log",
+      "span": {
+        "start": 17,
+        "end": 24
+      },
+      "lines": [
+        {
+          "n": 17,
+          "text": "2026-11-02T10:00:16.0000000Z ##[group]Run npm ci"
+        },
+        {
+          "n": 18,
+          "text": "2026-11-02T10:00:17.0000000Z npm ci"
+        },
+        {
+          "n": 19,
+          "text": "2026-11-02T10:00:18.0000000Z shell: /usr/bin/bash -e {0}"
+        },
+        {
+          "n": 20,
+          "text": "2026-11-02T10:00:19.0000000Z ##[endgroup]"
+        },
+        {
+          "n": 21,
+          "text": "2026-11-02T10:00:20.0000000Z npm http fetch GET 200 https://registry.npmjs.org/package-21 15ms (cache hit)"
+        },
+        {
+          "n": 22,
+          "text": "2026-11-02T10:00:21.0000000Z npm http fetch GET 200 https://registry.npmjs.org/package-22 15ms (cache hit)"
+        },
+        {
+          "n": 23,
+          "text": "2026-11-02T10:00:22.0000000Z npm http fetch GET 200 https://registry.npmjs.org/package-23 15ms (cache hit)"
+        },
+        {
+          "n": 24,
+          "text": "2026-11-02T10:00:23.0000000Z npm http fetch GET 200 https://registry.npmjs.org/package-24 15ms (cache hit)"
+        }
+      ],
+      "matched_terms": [
+        "fetch",
+        "npm",
+        "registry"
+      ],
+      "coverage": {
+        "extent": "complete",
+        "before": {
+          "state": "omitted",
+          "reason": "outside_selected_span",
+          "lines": 11
+        },
+        "after": {
+          "state": "continues"
+        },
+        "redacted_inline": false,
+        "last_line_may_be_cut": false
+      }
+    },
+    {
+      "rank": 4,
+      "score": 4.663256,
+      "input": "success_artifact",
+      "side": "baseline",
+      "source": "baseline.job_log",
+      "span": {
+        "start": 9,
+        "end": 16
+      },
+      "lines": [
+        {
+          "n": 9,
+          "text": "2026-11-01T10:00:08.0000000Z ##[endgroup]"
+        },
+        {
+          "n": 10,
+          "text": "2026-11-01T10:00:09.0000000Z Attempting to download 20.x..."
+        },
+        {
+          "n": 11,
+          "text": "2026-11-01T10:00:10.0000000Z Acquiring 20.11.0 - x64 from https://github.com/actions/node-versions/releases/download/20.11.0-22222/node-20.11.0-linux-x64.tar.gz"
+        },
+        {
+          "n": 12,
+          "text": "2026-11-01T10:00:11.0000000Z Extracting ..."
+        },
+        {
+          "n": 13,
+          "text": "2026-11-01T10:00:12.0000000Z Adding to the cache ..."
+        },
+        {
+          "n": 14,
+          "text": "2026-11-01T10:00:13.0000000Z Environment details"
+        },
+        {
+          "n": 15,
+          "text": "2026-11-01T10:00:14.0000000Z   node: v20.11.0"
+        },
+        {
+          "n": 16,
+          "text": "2026-11-01T10:00:15.0000000Z   npm: 10.2.4"
+        }
+      ],
+      "matched_terms": [
+        "from",
+        "npm",
+        "the"
+      ],
+      "coverage": {
+        "extent": "complete",
+        "before": {
+          "state": "continues"
+        },
+        "after": {
+          "state": "continues"
+        },
+        "redacted_inline": false,
+        "last_line_may_be_cut": false
+      }
+    },
+    {
+      "rank": 5,
+      "score": 4.588926,
+      "input": "success_artifact",
+      "side": "baseline",
+      "source": "baseline.job_log",
+      "span": {
+        "start": 17,
+        "end": 24
+      },
+      "lines": [
+        {
+          "n": 17,
+          "text": "2026-11-01T10:00:16.0000000Z ##[group]Run npm ci"
+        },
+        {
+          "n": 18,
+          "text": "2026-11-01T10:00:17.0000000Z npm ci"
+        },
+        {
+          "n": 19,
+          "text": "2026-11-01T10:00:18.0000000Z shell: /usr/bin/bash -e {0}"
+        },
+        {
+          "n": 20,
+          "text": "2026-11-01T10:00:19.0000000Z ##[endgroup]"
+        },
+        {
+          "n": 21,
+          "text": "2026-11-01T10:00:20.0000000Z added 812 packages, and audited 813 packages in 12s"
+        },
+        {
+          "n": 22,
+          "text": "2026-11-01T10:00:21.0000000Z found 0 vulnerabilities"
+        },
+        {
+          "n": 23,
+          "text": "2026-11-01T10:00:22.0000000Z Post job cleanup."
+        },
+        {
+          "n": 24,
+          "text": "2026-11-01T10:00:23.0000000Z [command]/usr/bin/git version"
+        }
+      ],
+      "matched_terms": [
+        "npm",
+        "packages"
+      ],
+      "coverage": {
+        "extent": "complete",
+        "before": {
+          "state": "continues"
+        },
+        "after": {
+          "state": "continues"
+        },
+        "redacted_inline": false,
+        "last_line_may_be_cut": false
+      }
+    },
+    {
+      "rank": 6,
+      "score": 1.461465,
+      "input": "failed_bundle",
+      "side": "failed",
+      "source": "failed.job_log",
+      "span": {
+        "start": 41,
+        "end": 48
+      },
+      "lines": [
+        {
+          "n": 41,
+          "text": "2026-11-02T10:00:40.0000000Z npm error code EBADENGINE"
+        },
+        {
+          "n": 42,
+          "text": "2026-11-02T10:00:41.0000000Z npm error engine Unsupported engine"
+        },
+        {
+          "n": 43,
+          "text": "2026-11-02T10:00:42.0000000Z npm error engine Not compatible with your version of node/npm: example-lib@3.0.0"
+        },
+        {
+          "n": 44,
+          "text": "2026-11-02T10:00:43.0000000Z npm error notsup Not compatible with your version of node/npm: example-lib@3.0.0"
+        },
+        {
+          "n": 45,
+          "text": "2026-11-02T10:00:44.0000000Z npm error notsup Required: {\"node\":\"\u003e=20\"}"
+        },
+        {
+          "n": 46,
+          "text": "2026-11-02T10:00:45.0000000Z npm error notsup Actual:   {\"npm\":\"10.7.0\",\"node\":\"v18.20.4\"}"
+        },
+        {
+          "n": 47,
+          "text": "2026-11-02T10:00:46.0000000Z npm error A complete log of this run can be found in: /home/runner/.npm/_logs/debug-0.log"
+        },
+        {
+          "n": 48,
+          "text": "2026-11-02T10:00:47.0000000Z ##[error]Process completed with exit code 1."
+        }
+      ],
+      "matched_terms": [
+        "npm"
+      ],
+      "coverage": {
+        "extent": "complete",
+        "before": {
+          "state": "continues"
+        },
+        "after": {
+          "state": "continues"
+        },
+        "redacted_inline": false,
+        "last_line_may_be_cut": false
+      }
+    },
+    {
+      "rank": 7,
+      "score": 1.359762,
+      "input": "success_artifact",
+      "side": "baseline",
+      "source": "baseline.job_log",
+      "span": {
+        "start": 25,
+        "end": 29
+      },
+      "lines": [
+        {
+          "n": 25,
+          "text": "2026-11-01T10:00:24.0000000Z git version 2.47.1"
+        },
+        {
+          "n": 26,
+          "text": "2026-11-01T10:00:25.0000000Z Temporarily overriding HOME='/home/runner/work/_temp/9c1f' before making global git config changes"
+        },
+        {
+          "n": 27,
+          "text": "2026-11-01T10:00:26.0000000Z Adding repository directory to the temporary git global config as a safe directory"
+        },
+        {
+          "n": 28,
+          "text": "2026-11-01T10:00:27.0000000Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/example-repo/example-repo"
+        },
+        {
+          "n": 29,
+          "text": "2026-11-01T10:00:28.0000000Z Cleaning up orphan processes"
+        }
+      ],
+      "matched_terms": [
+        "the"
+      ],
+      "coverage": {
+        "extent": "complete",
+        "before": {
+          "state": "continues"
+        },
+        "after": {
+          "state": "end_of_log"
+        },
+        "redacted_inline": false,
+        "last_line_may_be_cut": false
+      }
+    },
+    {
+      "rank": 8,
+      "score": 1.232835,
+      "input": "failed_bundle",
+      "side": "failed",
+      "source": "failed.job_log",
+      "span": {
+        "start": 49,
+        "end": 56
+      },
+      "lines": [
+        {
+          "n": 49,
+          "text": "2026-11-02T10:00:48.0000000Z Post job cleanup."
+        },
+        {
+          "n": 50,
+          "text": "2026-11-02T10:00:49.0000000Z [command]/usr/bin/git version"
+        },
+        {
+          "n": 51,
+          "text": "2026-11-02T10:00:50.0000000Z git version 2.47.1"
+        },
+        {
+          "n": 52,
+          "text": "2026-11-02T10:00:51.0000000Z Temporarily overriding HOME='/home/runner/work/_temp/9c1f' before making global git config changes"
+        },
+        {
+          "n": 53,
+          "text": "2026-11-02T10:00:52.0000000Z Adding repository directory to the temporary git global config as a safe directory"
+        },
+        {
+          "n": 54,
+          "text": "2026-11-02T10:00:53.0000000Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/example-repo/example-repo"
+        },
+        {
+          "n": 55,
+          "text": "2026-11-02T10:00:54.0000000Z Cleaning up orphan processes"
+        },
+        {
+          "n": 56,
+          "text": "2026-11-02T10:00:55.0000000Z cleanup step 56 done"
+        }
+      ],
+      "matched_terms": [
+        "the"
+      ],
+      "coverage": {
+        "extent": "complete",
+        "before": {
+          "state": "continues"
+        },
+        "after": {
+          "state": "continues"
+        },
+        "redacted_inline": false,
+        "last_line_may_be_cut": false
+      }
+    }
+  ]
+}

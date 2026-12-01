@@ -40,9 +40,14 @@ Early. What exists today:
   - Each card names its input, side, source and original line span. It also states what the card cannot show: omitted, withheld or unreceived lines next to it, lines that hold a redaction marker, and, for source files, that they are run-head context. The view also gives each source's state, such as a missing log or a file that was not compared, the inputs' evidence class, and the number of requests the supplement records.
   - The view copies log and source text, so it is written with mode 0600 and only under a directory named `imports`. Stdout gets counts, digests, sources and line spans, with no text. `-check` rebuilds a view from its inputs and reports the first difference. Nothing is requested and no model is called.
 - **A synthetic retrieval evaluation** ([eval/retrieval](eval/retrieval/README.md)): three invented cases, twelve questions and seven negative cases. The relevant spans were labeled by the coding agent that wrote the ranker, not by a person. It reports Recall@k and MRR@10, checks forged views, and has a second implementation of the ranking. It measures how labeled spans rank in invented logs, not diagnosis.
+- **A local web prototype** ([web](web/README.md)), unpublished and for review. It is a Svelte 5 and Vite workspace that opens with a synthetic demo and can open a retrieval view you saved.
+  - It shows the ranked cards with their original line numbers, the gaps next to them, a coverage map, filters by source and side, and each source's state.
+  - The demo views are the Go retriever's output for synthetic inputs, checked by `go test`.
+  - A view you open is marked unverified: the browser checks its shape, not that it follows from its inputs. It is read in the tab only: it is never uploaded, stored or put in the address, and its text is rendered only as text.
+  - It does not rank, answer new questions or diagnose.
 - **Twelve simulated development cases** ([eval/dev](eval/dev/README.md)) with expected comparison results.
 
-Not built yet: choosing a baseline run, a two-run bundle, workflow and dependency files inside a bundle, establishing what a job checked out, retrieval beyond word matching (embeddings or vectors), model analysis, the web application and any hosted service.
+Not built yet: choosing a baseline run, a two-run bundle, workflow and dependency files inside a bundle, establishing what a job checked out, retrieval beyond word matching (embeddings or vectors), model analysis, a web application beyond the local prototype, and any hosted service.
 
 ## Requirements
 
@@ -130,6 +135,16 @@ mkdir -p imports/retrieval
 - Once the inputs are read, an interrupt (SIGINT or SIGTERM) before the write writes nothing, and one during the write lets the write finish and remove its temporary file. A killed process can still leave that file, whose name starts with a dot and the name of `-out`. An earlier interrupt ends the command by the signal; one while the output directory is checked can leave two empty probe files with names of the same kind.
 - Exit status: 0 when the view was written, or checks and the check result is printed; 1 when the inputs give no view, the command was interrupted after the inputs were read and before the write, the check finds a problem, or the check result cannot be printed; 2 for invalid arguments, an unreadable input or an unusable `-out`; 3 when the view was written but the summary could not be printed. Under `go run`, any status other than 0 is reported as 1.
 
+Run the web prototype locally, from the repository root. `npm ci` downloads the pinned packages once:
+
+```sh
+cd web
+npm ci --ignore-scripts
+npm run dev
+```
+
+Then open <http://127.0.0.1:5173/>. See [web/README.md](web/README.md) for the production build and its checks.
+
 ## Tests
 
 ```sh
@@ -140,6 +155,7 @@ python3 -I contracts/cases-source-context-v0/check.py
 (cd collector && GOTOOLCHAIN=local go run ./cmd/aftergreen-retrieval-eval ../eval/retrieval)
 (cd collector && GOTOOLCHAIN=local go run ./cmd/aftergreen-retrieval-eval -rankings ../eval/retrieval) > "${TMPDIR:-/tmp}/aftergreen-rankings.json"
 python3 -I eval/retrieval/check_ranking.py eval/retrieval "${TMPDIR:-/tmp}/aftergreen-rankings.json"
+(cd web && npm test && npm run check)
 ```
 
 The tests are offline. Collector tests use local mock servers and synthetic fixtures. `check.py` recomputes the source context cases from their synthetic files: a second implementation of that contract, by the same author. It does not reimplement redaction, and the stored expected files are the Go code's output. `aftergreen-retrieval-eval` prints the [retrieval evaluation](eval/retrieval/README.md)'s report, which `go test` also checks against the stored `report.json`. `check_ranking.py` recomputes every ranking of that evaluation from the retrieval contract's text. It is a second implementation by the same author.
@@ -235,3 +251,4 @@ See [docs/collector.md](docs/collector.md) for the network policy, the credentia
 | `collector/cmd/` | `aftergreen-probe`, `aftergreen-collect`, `aftergreen-audit`, `aftergreen-candidates`, `aftergreen-baseline`, `aftergreen-inspect`, `aftergreen-compare`, `aftergreen-pair`, `aftergreen-source`, `aftergreen-retrieve`, and the evaluator `aftergreen-retrieval-eval` |
 | `eval/dev/` | Simulated development cases and their expected results |
 | `eval/retrieval/` | The synthetic retrieval evaluation: inputs, evaluator-only labels, the report and a second implementation of the ranking |
+| `web/` | The local web prototype (Svelte 5, Vite, TypeScript): the synthetic demo views, the view reader and its tests ([README](web/README.md)) |

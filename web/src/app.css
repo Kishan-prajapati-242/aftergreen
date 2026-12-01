@@ -1,0 +1,348 @@
+/* Aftergreen prototype: tokens, themes and base styles.
+   Paper and ink. Coral is the failed run, green the passing baseline, amber
+   what a view cannot show. The dark theme is the same two materials
+   reversed: green-black ink is the page and warm paper the text, with the
+   same accent hues, lighter. Body and secondary text have about the same
+   perceived (APCA) contrast in both themes. Quiet text is lower in dark,
+   about 4 Lc on the page and 10 on cards, so that it stays a step below
+   secondary text. Motion is
+   tied to scroll position, so it plays
+   backwards on the way up; with reduced motion everything is shown settled. */
+
+:root {
+  --font-display: "Fraunces Variable", ui-serif, Georgia, serif;
+  --font-ui: "IBM Plex Sans Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius: 14px;
+  --radius-s: 9px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --wrap: min(1240px, 100% - 2 * var(--gutter));
+  --gutter: clamp(16px, 4vw, 40px);
+  color-scheme: light;
+
+  --bg: #f2eee5;
+  --surface: #fbf8f2;
+  --surface-2: #f3eee4;
+  --raise: #ffffff;
+  --ink: #17201b;
+  --ink-2: #404d45;
+  --ink-3: #5a655d;
+  --rule: #d6ccba;
+  --rule-2: #e3dbcc;
+  --green: #2a7a4e;
+  --green-ink: #1d5c39;
+  --green-wash: #dbeadb;
+  --coral: #c2452a;
+  --coral-ink: #922f1a;
+  --coral-wash: #f5ddd3;
+  --amber: #855a09;
+  --amber-wash: #f1e4c4;
+  --focus: #1c6a86;
+  /* The mark's glyph on its ink tile: the dark theme's accents. */
+  --mark-green: #7fc893;
+  --mark-coral: #ea8a6d;
+  --field-line: 23, 32, 27;
+  --field-alpha: 0.075;
+  --shadow: 0 1px 0 rgb(23 32 27 / 0.04), 0 18px 40px -22px rgb(23 32 27 / 0.35);
+  --shadow-lift: 0 1px 0 rgb(23 32 27 / 0.05), 0 28px 60px -26px rgb(23 32 27 / 0.45);
+}
+
+/* The system's dark scheme, until the reader chooses. The same values follow
+   for a chosen dark theme. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111613;
+    --surface: #181e1a;
+    --surface-2: #1e2621;
+    --raise: #242c28;
+    --ink: #ede9e0;
+    --ink-2: #d6d2ca;
+    --ink-3: #c2bdb5;
+    --rule: #323a35;
+    --rule-2: #252c28;
+    --green: #7fc893;
+    --green-ink: #a7e2b6;
+    --green-wash: #1b3422;
+    --coral: #ea8a6d;
+    --coral-ink: #fcb8a1;
+    --coral-wash: #43241b;
+    --amber: #e1b66c;
+    --amber-wash: #3a2b11;
+    --focus: #7ec6e6;
+    --mark-green: #2a7a4e;
+    --mark-coral: #c2452a;
+    --field-line: 237, 233, 224;
+    --field-alpha: 0.07;
+    --shadow: 0 1px 0 rgb(0 0 0 / 0.25), 0 18px 44px -20px rgb(0 0 0 / 0.7);
+    --shadow-lift: 0 1px 0 rgb(0 0 0 / 0.25), 0 30px 70px -24px rgb(0 0 0 / 0.8);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111613;
+  --surface: #181e1a;
+  --surface-2: #1e2621;
+  --raise: #242c28;
+  --ink: #ede9e0;
+  --ink-2: #d6d2ca;
+  --ink-3: #c2bdb5;
+  --rule: #323a35;
+  --rule-2: #252c28;
+  --green: #7fc893;
+  --green-ink: #a7e2b6;
+  --green-wash: #1b3422;
+  --coral: #ea8a6d;
+  --coral-ink: #fcb8a1;
+  --coral-wash: #43241b;
+  --amber: #e1b66c;
+  --amber-wash: #3a2b11;
+  --focus: #7ec6e6;
+  --mark-green: #2a7a4e;
+  --mark-coral: #c2452a;
+  --field-line: 237, 233, 224;
+  --field-alpha: 0.07;
+  --shadow: 0 1px 0 rgb(0 0 0 / 0.25), 0 18px 44px -20px rgb(0 0 0 / 0.7);
+  --shadow-lift: 0 1px 0 rgb(0 0 0 / 0.25), 0 30px 70px -24px rgb(0 0 0 / 0.8);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Clip sideways overflow at the root. That reaches the viewport, so the
+   body is not a scroll container and sticky stages still stick. */
+html {
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: 88px;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 17px/1.6 var(--font-ui);
+  font-feature-settings: "ss02", "tnum" 0;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 560;
+  font-variation-settings: "opsz" 144, "SOFT" 40, "WONK" 0;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+  margin: 0;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+code,
+kbd,
+samp {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+::selection {
+  background: var(--green-wash);
+  color: var(--ink);
+}
+
+.wrap {
+  width: var(--wrap);
+  margin-inline: auto;
+}
+
+/* Text that sits directly on the live background. A halo of the page colour
+   stops the field's lines at the letters, so the text keeps the contrast it
+   has on plain paper, even under the pointer's lens. */
+.on-field {
+  text-shadow:
+    0 0 1px var(--bg),
+    0 0 2px var(--bg),
+    0 0 4px var(--bg),
+    0 0 7px var(--bg);
+}
+/* Buttons reset text-shadow in the browser's own styles. */
+.on-field button {
+  text-shadow: inherit;
+}
+
+/* A small italic serif label above a heading or a panel. */
+.eyebrow {
+  font: italic 500 16px/1.2 var(--font-display);
+  font-variation-settings: "opsz" 24, "SOFT" 60;
+  letter-spacing: 0;
+  color: var(--ink-2);
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Buttons: a primary of ink on paper, a quiet outline, and a link-like
+   ghost. Hover follows the pointer (--mx, --my) through the magnet action. */
+.btn {
+  --mx: 0px;
+  --my: 0px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font: 560 15px/1 var(--font-ui);
+  letter-spacing: 0.005em;
+  text-decoration: none;
+  white-space: nowrap;
+  transform: translate(var(--mx), var(--my));
+  transition:
+    transform 0.35s var(--ease),
+    background-color 0.25s var(--ease),
+    border-color 0.25s var(--ease),
+    box-shadow 0.35s var(--ease),
+    color 0.25s var(--ease);
+}
+
+.btn-primary {
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: var(--shadow);
+}
+
+@media (hover: hover) {
+  .btn-primary:hover {
+    box-shadow: var(--shadow-lift);
+    background: color-mix(in oklab, var(--ink) 88%, var(--green));
+  }
+  .btn-quiet:hover {
+    border-color: var(--ink-3);
+    background: var(--surface);
+  }
+  .btn:hover .arrow {
+    transform: translateX(4px);
+  }
+}
+
+.btn-quiet {
+  background: color-mix(in oklab, var(--surface) 92%, transparent);
+  border-color: var(--rule);
+}
+
+.btn .arrow {
+  display: inline-block;
+  transition: transform 0.35s var(--ease);
+}
+
+.btn:active {
+  transform: translate(var(--mx), var(--my)) scale(0.97);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--rule);
+  font: 500 12px/1.4 var(--font-mono);
+  color: var(--ink-2);
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+
+.side-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--ink-3);
+}
+
+.side-failed .side-dot,
+.side-dot.failed {
+  background: var(--coral);
+}
+
+.side-baseline .side-dot,
+.side-dot.baseline {
+  background: var(--green);
+}
+
+/* A theme change spreads as a circle from the toggle. Other view changes
+   use the browser's cross-fade. */
+:root[data-vt="theme"]::view-transition-old(root),
+:root[data-vt="theme"]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+:root[data-vt="theme"]::view-transition-new(root) {
+  animation: theme-reveal 0.62s var(--ease) both;
+}
+
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0 at var(--vt-x, 90%) var(--vt-y, 5%));
+  }
+  to {
+    clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 90%) var(--vt-y, 5%));
+  }
+}
+
+/* Still: the reader's system asks for reduced motion, or the reader paused
+   motion on the page. Nothing moves with scroll or time. */
+:root[data-motion="still"] *,
+:root[data-motion="still"] *::before,
+:root[data-motion="still"] *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  scroll-behavior: auto !important;
+}
+:root[data-motion="still"] .btn {
+  transform: none !important;
+}
