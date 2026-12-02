@@ -1,0 +1,158 @@
+{
+  "schema": "aftergreen.source-context.v0",
+  "basis": "run_head_sha",
+  "statements": [
+    "These files were read at each run's head commit (head_sha, run metadata). A run's head SHA does not prove what its job checked out; nothing here is job-checkout evidence.",
+    "A difference is a fact to investigate. Nothing here says that a difference caused the failure or that the two runs are comparable.",
+    "Kept text was cleaned and redacted with aftergreen.redaction.1. Redaction is rule-based and cannot guarantee that the text is free of secrets."
+  ],
+  "outcome": "complete",
+  "fetched_at": "2026-11-29T12:00:00Z",
+  "failed": {
+    "schema": "aftergreen.bundle.v1",
+    "evidence_sha256": "9bc48cf9aef7b6155693ef47c486e79637021841306a0dc001a09be9cc2b28ea",
+    "run_id": 9302,
+    "run_attempt": 1,
+    "job_id": 93021,
+    "head_sha": "3333333333333333333333333333333333333333",
+    "tree_sha": "5555555555555555555555555555555555555555"
+  },
+  "baseline": {
+    "schema": "aftergreen.success.v0",
+    "evidence_sha256": "bb6e258e004aa0fce5846a271f10440027ad2e514d2ff5f7ecbf0710343e00e4",
+    "run_id": 9301,
+    "run_attempt": 1,
+    "job_id": 93011,
+    "head_sha": "4444444444444444444444444444444444444444",
+    "tree_sha": "6666666666666666666666666666666666666666"
+  },
+  "repository": {
+    "id": 4242,
+    "full_name": "example-org/example-repo"
+  },
+  "files": [
+    {
+      "role": "workflow",
+      "side": "failed",
+      "path": ".github/workflows/ci.yml",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "f4ad8f35d3fd9a2710bf67c26c21c92f98d7cfd2",
+      "bytes": 188,
+      "sha256": "74a07250ffe02849164ddffaf1d1ce4a9ab71ecfa176400d0e2a30a0a3a62e03",
+      "text": "utf8",
+      "line_count": 10
+    },
+    {
+      "role": "workflow",
+      "side": "baseline",
+      "path": ".github/workflows/ci.yml",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "cd57bc8ac4a7f9c065a581902ea2dd552ecbb25f",
+      "bytes": 188,
+      "sha256": "1a15f74152bfa344cd1f286f3382e7198d530826eef6957a3548617b160ac06c",
+      "text": "utf8",
+      "line_count": 10
+    },
+    {
+      "role": "manifest",
+      "side": "failed",
+      "status": "not_requested"
+    },
+    {
+      "role": "manifest",
+      "side": "baseline",
+      "status": "not_requested"
+    },
+    {
+      "role": "lockfile",
+      "side": "failed",
+      "status": "not_requested"
+    },
+    {
+      "role": "lockfile",
+      "side": "baseline",
+      "status": "not_requested"
+    }
+  ],
+  "workflow": {
+    "status": "compared",
+    "same_bytes": false,
+    "structure": {
+      "failed": "recognized",
+      "baseline": "recognized"
+    },
+    "changed_lines": {
+      "failed": 1,
+      "baseline": 1
+    },
+    "hunks_total": 1,
+    "hunks": [
+      {
+        "baseline": {
+          "start": 10,
+          "count": 1
+        },
+        "failed": {
+          "start": 10,
+          "count": 1
+        }
+      }
+    ],
+    "lines": [
+      {
+        "side": "baseline",
+        "line": 10,
+        "line_sha256": "c5a3659260ea35e9e8ff3ac8cae445ac46ac8de8c43cb7105bf9317f563792e6",
+        "text": "          NODE_OPTIONS: --max-old-space-size=4096",
+        "job": "test",
+        "step": 2,
+        "key": "env"
+      },
+      {
+        "side": "failed",
+        "line": 10,
+        "line_sha256": "2f11e152561f9d063fe598e265949506f4a1dc77ece59999416bfc67d7b0217a",
+        "text": "          NODE_OPTIONS: --max-old-space-size=2048",
+        "job": "test",
+        "step": 2,
+        "key": "env"
+      }
+    ],
+    "steps_touched": 2,
+    "steps": [
+      {
+        "side": "failed",
+        "job": "test",
+        "step": 2,
+        "start": 8,
+        "end": 10,
+        "change": "changed",
+        "keys": [
+          "env"
+        ]
+      },
+      {
+        "side": "baseline",
+        "job": "test",
+        "step": 2,
+        "start": 8,
+        "end": 10,
+        "change": "changed",
+        "keys": [
+          "env"
+        ]
+      }
+    ]
+  },
+  "manifest": {
+    "status": "not_compared",
+    "reason": "not_requested"
+  },
+  "lockfile": {
+    "status": "not_compared",
+    "reason": "not_requested"
+  },
+  "requests": []
+}

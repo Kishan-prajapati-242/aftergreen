@@ -8,6 +8,8 @@
   import Header from "./components/Header.svelte";
   import Landing from "./components/Landing.svelte";
   import Workspace from "./components/Workspace.svelte";
+  import Ask from "./components/Ask.svelte";
+  import { isExample, type ExampleId } from "./lib/examples.ts";
   import { DEMO_CASES } from "./lib/demo.ts";
   import type { View } from "./lib/view.ts";
   import { IMPORT_MESSAGES, createImporter, type ImportRefusal } from "./lib/importer.ts";
@@ -15,10 +17,11 @@
   import { motion } from "./lib/motion.svelte.ts";
   import { announce, status } from "./lib/announce.svelte.ts";
 
-  type Route = { kind: "landing" } | { kind: "demo"; caseIndex: number; viewIndex: number } | { kind: "imported" };
+  type Route = { kind: "landing" } | { kind: "demo"; caseIndex: number; viewIndex: number } | { kind: "imported" } | { kind: "ask"; example: ExampleId | null };
 
-  // The address names only a public demo case, or "view" for whatever is
-  // open in this tab; never anything from a file.
+  // The address names only a public demo case or example, "view" for
+  // whatever is open in this tab, or "ask" for the new-question page; never
+  // anything from a file, and never a question.
   function parse(hash: string): Route {
     const m = /^#demo\/(case-[a-z])\/([1-9])$/.exec(hash);
     if (m) {
@@ -27,6 +30,9 @@
       if (caseIndex >= 0 && DEMO_CASES[caseIndex].views[viewIndex]) return { kind: "demo", caseIndex, viewIndex };
     }
     if (hash === "#view") return { kind: "imported" };
+    if (hash === "#ask") return { kind: "ask", example: null };
+    const a = /^#ask\/(case-[a-z])$/.exec(hash);
+    if (a && isExample(a[1])) return { kind: "ask", example: a[1] };
     return { kind: "landing" };
   }
 
@@ -164,12 +170,15 @@
     document.getElementById(id)?.scrollIntoView({ behavior: motion.still ? "auto" : "smooth", block: "start" });
   }
 
-  // Dropping a file anywhere opens it.
+  // Dropping a file anywhere opens it, except on the new-question page, which
+  // takes each file through its own button: there a dropped file is not read,
+  // and the page and its files stay as they are.
   let depth = 0;
   const hasFiles = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].includes("Files");
   function dragenter(e: DragEvent) {
     if (!hasFiles(e)) return;
     e.preventDefault();
+    if (route.kind === "ask") return;
     depth++;
     dragging = true;
   }
@@ -186,7 +195,19 @@
     e.preventDefault();
     depth = 0;
     dragging = false;
+    if (route.kind === "ask") {
+      notice = { text: "On this page, choose each file with its own button. The dropped file was not read.", pointer: "" };
+      return;
+    }
     open(e.dataTransfer?.files[0]);
+  }
+
+  // The picker forgets the chosen file at once (the File stays readable), so
+  // that the browser has no chosen path to keep in its saved page state.
+  function picked() {
+    const file = picker.files?.[0];
+    picker.value = "";
+    open(file);
   }
 
   const demoView = $derived(route.kind === "demo" ? DEMO_CASES[route.caseIndex].views[route.viewIndex] : null);
@@ -197,7 +218,7 @@
 <Background calm={route.kind !== "landing"} />
 <Header landing={route.kind === "landing"} onhome={() => navigate("")} onopen={choose} onsection={section} />
 
-<input bind:this={picker} class="visually-hidden" type="file" accept=".json,application/json" tabindex="-1" aria-hidden="true" onchange={() => open(picker.files?.[0])} />
+<input bind:this={picker} class="visually-hidden" type="file" accept=".json,application/json" autocomplete="off" tabindex="-1" aria-hidden="true" onchange={picked} />
 
 <main bind:this={main}>
   {#if route.kind === "demo" && demoView}
@@ -216,6 +237,8 @@
         {/snippet}
       </svelte:boundary>
     {/key}
+  {:else if route.kind === "ask"}
+    <Ask example={route.example} onhome={() => navigate("")} />
   {:else}
     <Landing onopendemo={() => navigate("demo/case-a/1")} onopen={choose} />
   {/if}

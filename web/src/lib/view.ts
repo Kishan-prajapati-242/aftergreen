@@ -137,7 +137,12 @@ class Refusal {
 
 const HEX64 = /^[0-9a-f]{64}$/;
 const HEX40 = /^[0-9a-f]{40}$/;
-const SOURCE_ID = /^[a-z][a-z0-9._-]{0,63}$/;
+// A job log's source ID: the bundle contract's id.
+const SOURCE_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+// A token: 2 to 64 letters or digits, counted as characters, not UTF-16
+// units. Go's Unicode tables can be newer than the browser's, so a letter the
+// browser does not know yet (unassigned there) is accepted too.
+const TOKEN = /^[\p{L}\p{Nd}\p{Cn}]{2,64}$/u;
 // The reasons the bundle and supplement contracts define, and no others: a
 // reason is shown as words, so an unknown one is not read.
 const OMITTED_REASONS = ["outside_selected_span", "line_too_long", "line_limit", "redacted"];
@@ -317,7 +322,7 @@ function card(x: unknown, at: string, i: number, tokens: string[]): Card {
       return line;
     });
   }
-  c.matched_terms = arr(o.matched_terms, at + "/matched_terms", 64).map((t, j) => str(t, `${at}/matched_terms/${j}`, 64));
+  c.matched_terms = arr(o.matched_terms, at + "/matched_terms", 64).map((t, j) => str(t, `${at}/matched_terms/${j}`, 128));
   if (c.matched_terms.length === 0 || c.matched_terms.some((t) => !tokens.includes(t))) fail(at + "/matched_terms");
   sorted(c.matched_terms, at + "/matched_terms");
   const cov = obj(o.coverage, at + "/coverage", ["extent", "basis", "before", "after", "redacted_inline", "last_line_may_be_cut", "lines_complete", "entry_fields_only"], []);
@@ -352,7 +357,7 @@ function check(x: unknown): View {
   const q = obj(o.question, "/question", ["text", "tokens"], ["text", "tokens"]);
   const text = str(q.text, "/question/text", 512);
   if (new TextEncoder().encode(text).length > 512 || /\p{Cc}/u.test(text)) fail("/question/text");
-  const tokens = arr(q.tokens, "/question/tokens", 64).map((t, i) => str(t, `/question/tokens/${i}`, 64, /^[\p{L}\p{Nd}]{2,64}$/u));
+  const tokens = arr(q.tokens, "/question/tokens", 64).map((t, i) => str(t, `/question/tokens/${i}`, 128, TOKEN));
   if (tokens.length === 0) fail("/question/tokens");
   sorted(tokens, "/question/tokens");
   const k = int(o.k, "/k", 1, MAX_CARDS);

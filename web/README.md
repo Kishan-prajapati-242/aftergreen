@@ -1,19 +1,21 @@
 # Aftergreen web prototype
 
-A local, interactive prototype of the investigation workspace. It opens with a synthetic demo and can open a retrieval view you saved ([contracts/retrieval-v0.md](../contracts/retrieval-v0.md)). It shows the ranked evidence, original-line citations, coverage gaps, and filters by source and side.
+A local, interactive prototype of the investigation workspace. It opens with a synthetic demo, can open a retrieval view you saved ([contracts/retrieval-v0.md](../contracts/retrieval-v0.md)), and can rank a new question in the tab. It shows the ranked evidence, original-line citations, coverage gaps, and filters by source and side.
 
 What it is not:
 
-- **No retrieval in the browser.** The retriever runs in Go (`aftergreen-retrieve`). This page shows views that the retriever already made. It does not rank, and it cannot answer a new question.
+- **No answers.** A new question is ranked in the tab by the Go retriever itself, compiled to WebAssembly: the code of `aftergreen-retrieve`, with its checks and bounds. It lists cited passages; it does not answer the question.
 - **No diagnosis.** A score is BM25 retrieval relevance, not a probability or a cause.
-- **No verification.** An imported view is marked unverified: this page checks only the file's shape. Only `aftergreen-retrieve -check VIEW FAILED BASELINE SUPPLEMENT` checks a view against its inputs.
-- **No server, storage or network for imported content.** A file you open is read in the tab and kept in memory.
-  - It is never uploaded, stored in the browser, put in the address or logged, and its text is rendered only as text. Reloading forgets it.
-  - The page loads only its own files. The dev server's console forwarding is turned off (`forwardConsole: false`), so it never copies the page's console to its own log.
+- **No verification of saved views.** An imported view is marked unverified: this page checks only the file's shape. Only `aftergreen-retrieve -check VIEW FAILED BASELINE SUPPLEMENT` checks a view against its inputs. A view ranked in the tab follows from the three files by construction, but what the files say, such as their evidence class, is their producers' claim.
+- **No server, storage or network for your files or questions.** A file you open or rank, and a question you type, are kept in the tab's memory.
+  - This page does not upload them, store them in the browser, put them in the address or log them, and it renders their text only as text.
+  - The file pickers forget a chosen file's path as soon as they hand it over, so the browser keeps no path in its saved page state; Chrome otherwise writes it to its session files. The question box has spellcheck and autocomplete off; in one run of the browser test with autocomplete left on, Chrome wrote a typed question to its session files and its autofill database. A view of your own evidence is marked not to be translated, since page translation sends the text to a service.
+  - Reloading forgets them. The new-question page also clears them on Forget, when you leave it, and before the browser keeps the page for Back and Forward. Copies stay in the retriever's memory until it reuses that memory or the tab is closed; they do not leave the tab. Extensions, the browser's own services, crash reports and the operating system are outside the page's control; in the browser test's network log, Chrome itself tried to query Google's autofill service about the page's forms.
+  - The page loads only its own files: its code, fonts, the synthetic example, and the WebAssembly file, on the first question. The dev server's console forwarding is turned off (`forwardConsole: false`), so it never copies the page's console to its own log.
 
 ## Run it
 
-From the repository root, with Node 22.18 or later:
+From the repository root, with Node 22.18 or later and Go 1.27.3 (the version `collector/go.mod` names). `npm run dev`, `build` and `test` first compile the retriever to WebAssembly (`scripts/build-wasm.mjs`), into the ignored `web/wasm/`, with Go's own `wasm_exec.js` beside it:
 
 ```sh
 cd web
@@ -23,7 +25,7 @@ npm run dev
 
 Open <http://127.0.0.1:5173/>. `npm ci` downloads the pinned packages in `package-lock.json` from the npm registry once, and `--ignore-scripts` runs no package install script. Later starts need only `npm run dev`.
 
-To serve the production build instead, with its Content-Security-Policy (`connect-src 'none'`, nothing from another origin):
+To serve the production build instead, with its Content-Security-Policy: nothing from another origin, and two permissions for the retriever, `'wasm-unsafe-eval'` to compile WebAssembly (not to run `eval`) and `connect-src 'self'` (before it, `'none'`) to fetch its own file:
 
 ```sh
 npm run build
@@ -35,22 +37,38 @@ Then open <http://127.0.0.1:4173/>.
 ## Checks
 
 ```sh
-npm test          # the view reader, file opening, the coverage map, line segments, and a source guard (Node's test runner)
+npm test          # the view reader, file opening, the coverage map, line segments, a source guard, and the WebAssembly retriever against Go (Node's test runner)
 npm run check     # svelte-check: types and accessibility warnings
-(cd ../collector && GOTOOLCHAIN=local go test ./retrieve -run 'TestDemo')
+npm run test:browser  # builds, then runs the new-question page in a local headless Chrome
+(cd ../collector && GOTOOLCHAIN=local go test ./retrieve ./cmd/aftergreen-wasm)
 ```
 
+- `scripts/ask-browser.test.mjs` (`npm run test:browser`): the production build in headless Chrome, at desktop and phone widths, with the synthetic example only. It serves `dist` on 127.0.0.1 itself and drives Chrome through its DevTools pipe, with a throwaway profile in which no host name but 127.0.0.1 resolves; nothing is installed. Set `CHROME` if Chrome is not found.
+  - A question edited while its ranking loads the retriever (the WebAssembly file held back, or failing) or waits to start, or after its cards are shown, must leave none of the old ranking's cards, status or refusal. A refusal of an example that could not be loaded stays. The files stay chosen, and the edited question is ranked.
+  - Every request DevTools reports in the run must be a GET of one of the page's own files, with no query or body. After each width's checks there must be no console output, nothing in local or session storage, cookies, caches or IndexedDB, and no question in the address, title or history; the failure checks allow only the network errors of the loads they fail.
+  - Once Chrome has closed itself, no question may be in its profile's files, as typed or percent-encoded, and the search must find the page's address in Chrome's session files. Chrome's encrypted copies of its session cannot be searched.
+  - The question box must keep spellcheck off and autocomplete off (on the box and its form), inside `translate="no"`.
+  - It chooses no file, so it does not cover the files' path through the page; the sentinel runs below do.
+  - One run with Chrome's network log (Chrome 158, through a scratch wrapper that is not in the repository) showed Chrome itself trying to reach Google services: autofill queries about the page's forms, sign-in, network time and updates. None resolved, and every byte in that log went to the test's server. The log does not cover Chrome's other processes or the operating system, and the rule does not stop a connection made to an IP address.
+
 - `src/lib/importer.test.ts`: opening files, with each read and hash settled by hand in a chosen order. An earlier file never replaces a later one or raises a notice after it, closing the view stops a file still being read or hashed, and a file that cannot be read is refused rather than thrown.
+- `src/lib/wasm.test.ts`: the WebAssembly build, run in Node (Chrome's engine), against the Go retriever run natively.
+  - It must reproduce the nine demo views byte for byte, and the view of every question in `src/lib/examples/agreement.json` by SHA-256. The 177 questions include a cut at k, 512 bytes, 64 words, repeated words, capitals, letters outside ASCII and the Basic Multilingual Plane, letters new in Unicode 17, and 9 that share no word.
+  - Mismatched files, swapped files, a file past its limit and bad questions get fixed refusals, and a question with no shared word gets a view with no card.
+  - A 48 MiB input and an 8 MiB question are refused without growing the module's memory, and the module calls no network API while it ranks.
+- `src/lib/ask.test.ts`: refusals keep only code-shaped details, and every refusal code in the Go sources has a fixed message. Missing files, no question, and a question over 512 bytes or with a lone surrogate are refused before the retriever is asked. A file is read only to one byte past its limit.
 - `src/lib/coverage.test.ts`: the coverage map's parts. Every listed card that holds lines is mapped once, in line order, and each gap is described by its lines, size and reason.
 - `src/lib/view.test.ts`:
   - every demo view reads;
   - malformed and forged views are refused with a fixed code and a pointer that repeats no content. These include repeated or unordered words, reasons the contracts do not define, gaps larger than the lines before a card, and control characters in lines;
   - markup in a line stays text.
 - `src/lib/guard.test.ts` fails if the source uses:
-  - browser storage, network APIs (fetch, XMLHttpRequest, WebSocket, beacons, workers, messaging and the like), or HTML rendering. It cannot see a request made by markup, such as an image source; the production build's Content-Security-Policy allows only the page's own files;
-  - `console` or history state;
+  - browser storage, network APIs (XMLHttpRequest, WebSocket, WebRTC, beacons, workers, messaging and the like), a fetch anywhere but `src/lib/retriever.ts` (whose one fetch is the WebAssembly file), or HTML rendering. It cannot see a request made by markup, such as an image source; the production build's Content-Security-Policy allows only the page's own origin;
+  - `console`, history state, the page's title, or an address set anywhere but the router;
   - evaluator files;
   - live evidence, by its shape: a path into `imports/live`, or a long number or hex digest like a run ID, job ID or hash. The guard names no live identifier itself.
+- The guard scans `src/` and `index.html`, not tests, the demo views or the example's input files. It also checks the policy the build writes into the page, the question box and file pickers (no spellcheck, autocomplete or kept path), no translation of private views, and that `web/wasm/wasm_exec.js` is Go's own, with no network API and only known console calls.
+- The guard reads source text only. Browser runs with sentinel file names, file contents and questions (scratch scripts, not in the repository) found every request a GET of the page's own files, and no sentinel in any request, storage, the address or the console.
 - The Go tests build the demo views and check each with `Check`. They fail:
   - if a stored view differs from the retriever's output;
   - if a demo question is an evaluation question;
@@ -63,13 +81,27 @@ npm run check     # svelte-check: types and accessibility warnings
 - No relevance label, label note or diagnosis name is shipped, and each case's description says only what its views show.
 - The demo uses the evaluation's synthetic cases, and several of its questions are close in meaning to evaluation questions. So it says nothing about accuracy.
 
-To rebuild the views after a change to the retriever:
+To rebuild the views, and the agreement set the WebAssembly test replays, after a change to the retriever:
 
 ```sh
-(cd collector && GOTOOLCHAIN=local go test ./retrieve -run TestDemoViews -update-demo)
+(cd collector && GOTOOLCHAIN=local go test ./retrieve -run 'TestDemoViews|TestWasmAgreement' -update-demo)
 ```
 
 The demo shows real lexical behaviour, including misses: for "Which TypeScript errors were reported?", the manifest and lockfile entries that contain "typescript" rank above the compiler errors, whose codes do not share that word.
+
+## Ask a new question
+
+Choose "Ask a new question" (`#ask`). Choose the synthetic example, or your own three files: a failed bundle v1, the baseline success artifact captured for it, and a source context supplement made from both. Type a question and rank it. Change the question and rank again as often as you like.
+
+- **Editing the question** clears the cards and the status, and drops a ranking still loading the retriever or waiting to start, so the page does not show one question's cards under another. It clears a refusal too, except one saying that a file or the example could not be read, which stays until the files change or Rank is pressed. The files stay chosen, and Rank ranks the edited question.
+- **The same retriever:** `collector/cmd/aftergreen-wasm` is `retrieve.Build` compiled to WebAssembly. It validates the three files, checks that the baseline names this failed job (its repository, run, attempt, job and start time) and that the supplement checks against both, then ranks. A file is bound to the others by what it states; that is not proof of where it came from.
+- **Refusals:** files that do not belong together, an invalid file, a file past its limit (128 KiB for the bundle and the baseline, 2 MiB for the supplement), and a question with no word to rank by, a control character, more than 64 words or more than 512 bytes get a fixed message and the retriever's codes, never the files' text or the question. Missing files and a question over the limit are refused before the retriever is fetched.
+- **No match:** when no passage shares a word with the question, the page says so and lists no card.
+- **The file:** the WebAssembly file is 7.4 MiB (2.0 MiB gzipped, 1.5 MiB with brotli) and is fetched on the first question only. Measured in headless Chrome on the Mac it was built on, serving locally: the first question took about 0.1 s, including starting the module; later ones 6 to 18 ms on the synthetic example, and about 0.13 s on a synthetic input set of 2,115 passages (0.4 s with the CPU slowed four times). The ranking holds the page's main thread for that long. Download time depends on the host and was not measured.
+- **Rounding between processors:** Go's `math.Log` can differ in its last bit between native arm64, which fuses multiply-adds, and WebAssembly, which does not. In a check of 8.5 million IDF values, 1.2% differed by one unit in the last place. Scores are rounded to 6 decimals before they are ranked, so a view built in the tab can differ from the command's only where a score lies at a rounding boundary, by 0.000001 ([retrieval contract, section 4](../contracts/retrieval-v0.md#4-ranking-bm25)). None of the views compared differed: the 9 demo views and 177 agreement questions in the tests, and 40 questions on the 2,115-passage set in Chrome.
+- **Your files:** a file dropped on this page is not read; choose each with its own button.
+
+The synthetic example (`src/lib/examples/`) is the evaluation's inputs for its three cases, byte for byte; `collector/retrieve/demo_test.go` checks the copies. No evaluator file is copied.
 
 ## Open a saved view
 
@@ -102,8 +134,8 @@ Make a view with the Go command, then choose "Open a saved view", or drop the fi
   - the background is drawn once and does not move, even when you scroll;
   - the scroll story is not pinned, and every section is shown settled;
   - transitions are cut to a millisecond.
-- **Layouts:** from phone width (390 px) to wide desktop. On a phone, the workspace folds its map and filters and the view's facts, and its questions scroll sideways in one row, so the cards start sooner.
+- **Layouts:** from phone width (390 px) to wide desktop. On a phone, the workspace folds its map and filters and the view's facts, and its questions scroll sideways in one row, so the cards start sooner. The new-question page stacks its three file slots.
 
 ## Stack
 
-Svelte 5 with runes, Vite 8 and TypeScript, without SvelteKit, because nothing here needs a server. Svelte compiles components to direct DOM updates, and its transitions and `animate:flip` drive the motion without an animation library. It keeps the interface apart from a future API behind the shared JSON contract (the retrieval view). Fonts are self-hosted from `@fontsource` packages (Fraunces, IBM Plex Sans, IBM Plex Mono; SIL Open Font License). Every version is pinned, and `package-lock.json` is kept.
+Svelte 5 with runes, Vite 8 and TypeScript, without SvelteKit, because nothing here needs a server; the retriever itself is Go, compiled to WebAssembly. Svelte compiles components to direct DOM updates, and its transitions and `animate:flip` drive the motion without an animation library. It keeps the interface apart from a future API behind the shared JSON contract (the retrieval view). Fonts are self-hosted from `@fontsource` packages (Fraunces, IBM Plex Sans, IBM Plex Mono; SIL Open Font License). Every version is pinned, and `package-lock.json` is kept.

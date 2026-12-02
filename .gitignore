@@ -9,6 +9,8 @@
 .npmrc
 .netrc
 node_modules/
+# The web prototype's WebAssembly retriever and its Go loader, built from source
+web/wasm/
 .svelte-kit/
 .wrangler/
 dist/

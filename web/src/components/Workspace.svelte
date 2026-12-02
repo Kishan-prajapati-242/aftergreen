@@ -1,7 +1,9 @@
 <script lang="ts">
   // The investigation workspace for one view: its question, where it came
   // from and whether it was checked, the ranked cards with their citations
-  // and gaps, filters by source and side, and the view's own statements.
+  // and gaps, filters by source and side, and the view's own statements. A
+  // computed view (ranked in this tab, on the new-question page) is shown
+  // under that page's own heading, note and form.
   import { tick } from "svelte";
   import { flip } from "svelte/animate";
   import { fade, fly } from "svelte/transition";
@@ -17,13 +19,14 @@
 
   type Props = {
     view: View;
-    kind: "demo" | "imported";
+    kind: "demo" | "imported" | "computed";
     demo?: { caseIndex: number; viewIndex: number } | null;
     file?: { sha256: string | null; bytes: number } | null;
+    inputs?: { label: string; bytes: number; sha256: string | null }[] | null;
     onnavigate: (hash: string) => void;
     onclose: () => void;
   };
-  let { view, kind, demo = null, file = null, onnavigate, onclose }: Props = $props();
+  let { view, kind, demo = null, file = null, inputs = null, onnavigate, onclose }: Props = $props();
 
   const key = (c: { input: string; side: string; source: string }) => `${c.input}|${c.side}|${c.source}`;
   let hidden = $state<string[]>([]);
@@ -125,7 +128,8 @@
   // new view is said in the status region instead.
   let said: View | null = null;
   $effect(() => {
-    if (view === said) return;
+    // The new-question page says its own result.
+    if (view === said || kind === "computed") return;
     said = view;
     const n = view.cards.length;
     const cards = `${n} ${n === 1 ? "card" : "cards"} listed.`;
@@ -140,6 +144,7 @@
   const counts = $derived.by(() => {
     const { matched, listed } = view.ranking;
     const of = `${matched} of ${view.index.passages} passages share a word with the question`;
+    if (view.index.passages === 0) return `these inputs hold no passage to rank, so no card is listed`;
     if (matched === 0) return `no passage shares a word with the question, so no card is listed`;
     if (listed === matched) return `${of}, and ${listed === 1 ? "it is" : `all ${listed} are`} listed`;
     return `${of}, and ${listed === 1 ? "the first is" : `the first ${listed} are`} listed`;
@@ -150,7 +155,10 @@
 
 <svelte:window onkeydown={cardKey} />
 
-<div class="workspace">
+<!-- A saved or ranked view holds someone's own evidence: no page translation,
+     which would send its text to a translation service. -->
+<div class="workspace" class:computed={kind === "computed"} translate={kind === "demo" ? undefined : "no"}>
+  {#if kind !== "computed"}
   <div class="wrap top">
     <button class="back" onclick={() => (kind === "imported" ? onclose() : onnavigate(""))}>
       <span aria-hidden="true">←</span>{kind === "imported" ? "Close this view" : "Overview"}
@@ -193,9 +201,10 @@
       </div>
     {/if}
   </div>
+  {/if}
 
   <section class="wrap question" aria-labelledby="question-text">
-    <p class="eyebrow">{kind === "demo" && demoCase ? `${demoCase.title} · synthetic · questions` : "Question in this view"}</p>
+    <p class="eyebrow">{kind === "demo" && demoCase ? `${demoCase.title} · synthetic · questions` : kind === "computed" ? "Ranked in this tab, for your question" : "Question in this view"}</p>
     {#if kind === "demo" && demoCase && demo}
       <nav aria-label="Questions in {demoCase.title}">
         <ul class="asks">
@@ -207,21 +216,35 @@
       <p class="summary">{demoCase.summary}</p>
       <h1 id="question-text" class="visually-hidden">{view.question.text}</h1>
     {:else}
-      <h1 id="question-text"><LineText text={view.question.text} /></h1>
+      <!-- On the new-question page this sits under the page's own h1. -->
+      <svelte:element this={kind === "computed" ? "h2" : "h1"} id="question-text" class="qtext"><LineText text={view.question.text} /></svelte:element>
     {/if}
     <div class="tokens">
       <span class="k">words ranked</span>
       {#each view.question.tokens as t (t)}<span class="chip">{t}</span>{/each}
     </div>
     <p class="honest">
-      {kind === "demo" ? "Ranked by the Go retriever when the demo was made" : "The file says the Go retriever ranked it"}: {counts}. This page does not rank, and it cannot
-      answer a new question.
+      {#if kind === "computed"}
+        Ranked just now in this tab, by the Go retriever compiled to WebAssembly: {counts}. A score counts shared, rare words. It does not answer the question or name
+        a cause.
+      {:else}
+        {kind === "demo" ? "Ranked by the Go retriever when the demo was made" : "The file says the Go retriever ranked it"}: {counts}. It does not answer the question
+        or name a cause.
+      {/if}
     </p>
-    <details class="another">
-      <summary>Ask another question with the Go command</summary>
-      <code class="cmd">{ask}</code>
-      <p class="hint">Then open the file it writes here, with “Open a saved view”.</p>
-    </details>
+    {#if kind !== "computed"}
+      <div class="another">
+        <a class="ask-link" href={kind === "demo" && demoCase ? `#ask/${demoCase.id}` : "#ask"}>
+          {kind === "demo" && demoCase ? `Ask a new question of ${demoCase.title}'s files, in this tab` : "Ask a new question of three files, in this tab"}
+          <span aria-hidden="true">→</span>
+        </a>
+        <details>
+          <summary>Or make a view with the Go command</summary>
+          <code class="cmd">{ask}</code>
+          <p class="hint">Then open the file it writes here, with “Open a saved view”.</p>
+        </details>
+      </div>
+    {/if}
   </section>
 
   <div class="wrap grid">
@@ -297,7 +320,18 @@
           </li>
         {/each}
       </ul>
-      {#if shown.length === 0}
+      {#if view.cards.length === 0 && view.index.passages === 0}
+        <div class="empty nomatch" in:fade={{ duration: d(200) }}>
+          <p><strong>These inputs hold no passage to rank,</strong> so no card is listed.</p>
+          <p class="hint">Each source's state, in the map and filters, says whether its log is missing or its file was not compared.</p>
+        </div>
+      {:else if view.cards.length === 0}
+        <!-- Nothing matched at all: say so, not that filters hide cards. -->
+        <div class="empty nomatch" in:fade={{ duration: d(200) }}>
+          <p><strong>No passage shares a word with this question,</strong> so no card is listed.</p>
+          <p class="hint">BM25 lists only passages that hold at least one of the question's words. Other words may find some.</p>
+        </div>
+      {:else if shown.length === 0}
         <div class="empty" in:fade={{ duration: d(200) }}>
           <p>No card from the chosen sources and side.</p>
           <button class="btn btn-quiet" onclick={showAll}>Show every card</button>
@@ -309,11 +343,11 @@
       {#if wide}
         <!-- The panel opens on its first section, as the map panel does; its
              name, "About this view", is the aside's label. -->
-        <ViewFacts {view} {file} {kind} />
+        <ViewFacts {view} {file} ranked={inputs} {kind} />
       {:else}
         <details class="fold">
           <summary class="eyebrow">About this view</summary>
-          <ViewFacts {view} {file} {kind} />
+          <ViewFacts {view} {file} ranked={inputs} {kind} />
         </details>
       {/if}
     </aside>
@@ -325,6 +359,10 @@
     position: relative;
     z-index: 1;
     padding: 96px 0 80px;
+  }
+  /* Under the new-question page's own heading and form. */
+  .workspace.computed {
+    padding-top: 12px;
   }
   .top {
     display: flex;
@@ -520,9 +558,37 @@
     max-width: 64ch;
   }
   .another {
-    margin-top: 6px;
+    margin-top: 10px;
     font-size: 14px;
     max-width: 80ch;
+  }
+  .ask-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--green) 60%, transparent);
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1.5px;
+  }
+  .ask-link span {
+    transition: transform 0.3s var(--ease);
+  }
+  @media (hover: hover) {
+    .ask-link:hover span {
+      transform: translateX(4px);
+    }
+  }
+  .empty.nomatch {
+    justify-items: start;
+    text-align: left;
+    border-color: color-mix(in oklab, var(--amber) 45%, var(--rule));
+  }
+  .empty.nomatch strong {
+    color: var(--ink);
   }
   .grid {
     display: grid;

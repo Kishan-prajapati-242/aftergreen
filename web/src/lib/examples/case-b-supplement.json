@@ -1,0 +1,197 @@
+{
+  "schema": "aftergreen.source-context.v0",
+  "basis": "run_head_sha",
+  "statements": [
+    "These files were read at each run's head commit (head_sha, run metadata). A run's head SHA does not prove what its job checked out; nothing here is job-checkout evidence.",
+    "A difference is a fact to investigate. Nothing here says that a difference caused the failure or that the two runs are comparable.",
+    "Kept text was cleaned and redacted with aftergreen.redaction.1. Redaction is rule-based and cannot guarantee that the text is free of secrets."
+  ],
+  "outcome": "complete",
+  "fetched_at": "2026-11-29T12:00:00Z",
+  "failed": {
+    "schema": "aftergreen.bundle.v1",
+    "evidence_sha256": "8ec934b08200ad12134f84f4df0441c9998f6100a63e5df103117a5dadee973d",
+    "run_id": 9202,
+    "run_attempt": 1,
+    "job_id": 92021,
+    "head_sha": "3333333333333333333333333333333333333333",
+    "tree_sha": "5555555555555555555555555555555555555555"
+  },
+  "baseline": {
+    "schema": "aftergreen.success.v0",
+    "evidence_sha256": "cf6cd3cb04f54f0441a9cf9c78772a70ce36c4d0cddd2b267d2bc195a1f9b7e4",
+    "run_id": 9201,
+    "run_attempt": 1,
+    "job_id": 92011,
+    "head_sha": "4444444444444444444444444444444444444444",
+    "tree_sha": "6666666666666666666666666666666666666666"
+  },
+  "repository": {
+    "id": 4242,
+    "full_name": "example-org/example-repo"
+  },
+  "files": [
+    {
+      "role": "workflow",
+      "side": "failed",
+      "path": ".github/workflows/ci.yml",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "cadaded8b0ef7bc884c469cc637437f62516dbe8",
+      "bytes": 172,
+      "sha256": "b9503a0d687eee0527d8a8186dbeeaa9ceda6ae50d08245f54c1cfca26a09548",
+      "text": "utf8",
+      "line_count": 10
+    },
+    {
+      "role": "workflow",
+      "side": "baseline",
+      "path": ".github/workflows/ci.yml",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "cadaded8b0ef7bc884c469cc637437f62516dbe8",
+      "bytes": 172,
+      "sha256": "b9503a0d687eee0527d8a8186dbeeaa9ceda6ae50d08245f54c1cfca26a09548",
+      "text": "utf8",
+      "line_count": 10
+    },
+    {
+      "role": "manifest",
+      "side": "failed",
+      "path": "package.json",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "48d7f9cc5101c572337f4afa2f5b13dca04be15c",
+      "bytes": 188,
+      "sha256": "be7993bfc00f81e95ab1ab1d51b51c00e734a47eb14503cb30aa08017f999b0d",
+      "text": "utf8",
+      "line_count": 11
+    },
+    {
+      "role": "manifest",
+      "side": "baseline",
+      "path": "package.json",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "8cc7cbfa50695d80864689ef3ca2eb92e2354f8a",
+      "bytes": 188,
+      "sha256": "48aa851e5029e9ac305b2d40600120a176e3f0df2205fd087787c8187900dfe6",
+      "text": "utf8",
+      "line_count": 11
+    },
+    {
+      "role": "lockfile",
+      "side": "failed",
+      "path": "package-lock.json",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "c3c8afa86b2b66be4131cdbf572af74b66ce1cdd",
+      "bytes": 403,
+      "sha256": "755b7e04a56b4a54bd3fa90b9428dea886d74c12174576804535901ccb4ebddb",
+      "text": "utf8",
+      "line_count": 18
+    },
+    {
+      "role": "lockfile",
+      "side": "baseline",
+      "path": "package-lock.json",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "ae5ab24bbf5281e433aed4c8774a3e9bf0a76c1d",
+      "bytes": 403,
+      "sha256": "cbdc419cdde7f8c523cf651a1e1d458ebf0105b2ff6ab4a4ac1611e28eddbf3c",
+      "text": "utf8",
+      "line_count": 18
+    }
+  ],
+  "workflow": {
+    "status": "compared",
+    "same_bytes": true,
+    "structure": {
+      "failed": "recognized",
+      "baseline": "recognized"
+    },
+    "changed_lines": {
+      "failed": 0,
+      "baseline": 0
+    },
+    "hunks_total": 0,
+    "hunks": [],
+    "lines": [],
+    "steps_touched": 0,
+    "steps": []
+  },
+  "manifest": {
+    "status": "compared",
+    "same_bytes": false,
+    "notes": {
+      "failed": {},
+      "baseline": {}
+    },
+    "totals": {
+      "added": 0,
+      "removed": 0,
+      "changed": 1
+    },
+    "changes": [
+      {
+        "section": "devDependencies",
+        "name": "typescript",
+        "change": "changed",
+        "baseline": {
+          "value": "~5.4.5",
+          "line": 9,
+          "line_sha256": "07563437a94ab71195055da3b18b85ecd4ac467bb5bf8e877d6f80c39e600898"
+        },
+        "failed": {
+          "value": "~5.6.2",
+          "line": 9,
+          "line_sha256": "09f9fb79a11de1ebf0081f7f0caf8b914cd2d070fed1a55b90c0c86b255e888b"
+        }
+      }
+    ]
+  },
+  "lockfile": {
+    "status": "compared",
+    "same_bytes": false,
+    "lockfile_version": {
+      "failed": 3,
+      "baseline": 3
+    },
+    "notes": {
+      "failed": {},
+      "baseline": {}
+    },
+    "totals": {
+      "added": 0,
+      "removed": 0,
+      "changed": 1
+    },
+    "changes": [
+      {
+        "path": "node_modules/typescript",
+        "change": "changed",
+        "fields": [
+          "version",
+          "resolved",
+          "integrity"
+        ],
+        "baseline": {
+          "version": "5.4.5",
+          "resolved": "https://registry.npmjs.org/typescript/-/typescript-5.4.5.tgz",
+          "integrity": "sha512-EXAMPLE-typescript-545",
+          "line": 11,
+          "line_sha256": "9bcf39738bd81418ab3b59d87385b1f151d4da0142f41348d873294c45af01b3"
+        },
+        "failed": {
+          "version": "5.6.2",
+          "resolved": "https://registry.npmjs.org/typescript/-/typescript-5.6.2.tgz",
+          "integrity": "sha512-EXAMPLE-typescript-562",
+          "line": 11,
+          "line_sha256": "9bcf39738bd81418ab3b59d87385b1f151d4da0142f41348d873294c45af01b3"
+        }
+      }
+    ]
+  },
+  "requests": []
+}

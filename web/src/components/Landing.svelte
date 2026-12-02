@@ -21,8 +21,8 @@
     { h: "Run-head is not checkout", t: "Source files read at a run's head commit do not prove what its job used." },
     { h: "The baseline is provisional", t: "Cards from both runs sit side by side. That does not make the runs comparable." },
     { h: "Imported views are unverified", t: "This page checks a file's shape. Only the Go command checks it against its inputs." },
-    { h: "What you open stays here", t: "It is not uploaded, stored or sent, and no request carries it. Reloading forgets it." },
-    { h: "No new questions here", t: "The retriever runs in Go. This page shows views it already made." },
+    { h: "What you open or ask stays here", t: "This page does not upload, store or send it, and no request carries it. Reloading forgets it." },
+    { h: "New questions are ranked, not answered", t: "The Go retriever, compiled to WebAssembly, ranks passages for your words in this tab. It returns cited passages, never an answer." },
   ];
 </script>
 
@@ -43,7 +43,8 @@
         <button class="btn btn-primary" use:magnet onclick={onopendemo}>Open the synthetic demo <span class="arrow" aria-hidden="true">→</span></button>
         <button class="btn btn-quiet" use:magnet onclick={onopen}>Open a saved view</button>
       </div>
-      <p class="fine on-field">It runs in this tab and loads only its own files. What you open is not uploaded, stored or sent anywhere.</p>
+      <a class="ask-link on-field" href="#ask">Ask a new question, ranked in this tab <span aria-hidden="true">→</span></a>
+      <p class="fine on-field">It runs in this tab and loads only its own files. It does not upload, store or send what you open or type.</p>
     </div>
 
     <div class="stack" use:tilt aria-label="Three cards from the synthetic demo">
@@ -120,16 +121,17 @@
   <div class="wrap closing-grid">
     <div>
       <h2>Read the demo, then bring a view of your own.</h2>
-      <p>Views come from the Go retriever. Make one from a bundle, its baseline and a supplement, then open the file here. It stays in this tab, and it is always marked unverified here: only the Go command can check a view against its inputs.</p>
+      <p>Views come from the Go retriever. Rank a new question here, in this tab, from a bundle, its baseline and a supplement, or from the synthetic example. Or make a view with the Go command and open the file here: it is marked unverified, because only the Go command can check a view against its inputs.</p>
     </div>
     <div class="closing-actions">
       <button class="btn btn-primary" use:magnet onclick={onopendemo}>Open the synthetic demo <span class="arrow" aria-hidden="true">→</span></button>
       <button class="btn btn-quiet" use:magnet onclick={onopen}>Open a saved view</button>
+      <a class="btn btn-quiet" use:magnet href="#ask">Ask a new question</a>
       <code class="cmd">(cd collector && go run ./cmd/aftergreen-retrieve -q "QUESTION" -out ../imports/retrieval/NAME.json FAILED_BUNDLE BASELINE SUPPLEMENT)</code>
     </div>
   </div>
   <footer class="wrap foot on-field">
-    <span>Aftergreen · local prototype · synthetic demo data only</span>
+    <span>Aftergreen · local prototype · ships synthetic demo data only</span>
     <span>Fraunces and IBM Plex, SIL Open Font License</span>
   </footer>
 </section>
@@ -201,8 +203,32 @@
     gap: 12px;
     margin-top: 32px;
   }
+  .ask-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 18px;
+    min-height: 32px;
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--green) 60%, transparent);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+    transform: translateY(calc(var(--q) * -18px));
+    opacity: calc(1 - var(--q) * 0.7);
+  }
+  .ask-link span {
+    transition: transform 0.3s var(--ease);
+  }
+  @media (hover: hover) {
+    .ask-link:hover span {
+      transform: translateX(4px);
+    }
+  }
   .fine {
-    margin-top: 16px;
+    margin-top: 12px;
     font-size: 13.5px;
     color: var(--ink-3);
   }

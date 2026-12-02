@@ -1,11 +1,20 @@
 <script lang="ts">
   // What a view states about itself: its fixed statements, the inputs it is
-  // bound to, how it was ranked, and, for an imported file, its digest.
+  // bound to, how it was ranked, and, for an imported file, its digest, or,
+  // for a view ranked in this tab, the three files it was ranked from.
   import type { View } from "../lib/view.ts";
   import { short } from "../lib/labels.ts";
 
-  let { view, file = null, kind = "demo" }: { view: View; file?: { sha256: string | null; bytes: number } | null; kind?: "demo" | "imported" } = $props();
+  type Ranked = { label: string; bytes: number; sha256: string | null }[];
+  let {
+    view,
+    file = null,
+    ranked = null,
+    kind = "demo",
+  }: { view: View; file?: { sha256: string | null; bytes: number } | null; ranked?: Ranked | null; kind?: "demo" | "imported" | "computed" } = $props();
   // An imported view's facts are what the file says; nothing here checked them.
+  // A view ranked in this tab is bound to its files by the retriever's checks,
+  // but their evidence class is still what the files state.
   const claimed = $derived(kind === "imported");
   const inputs = $derived([
     { label: "Failed bundle", doc: view.inputs.failed },
@@ -23,7 +32,7 @@
   </section>
 
   <section>
-    <h3 class="eyebrow">{claimed ? "Inputs the file names" : "Inputs it is bound to"}</h3>
+    <h3 class="eyebrow">{claimed ? "Inputs the file names" : kind === "computed" ? "Inputs the files name" : "Inputs it is bound to"}</h3>
     <dl>
       {#each inputs as i (i.label)}
         <div>
@@ -44,15 +53,33 @@
         </dd>
       </div>
     </dl>
+    {#if kind === "computed"}
+      <p class="note">Each evidence class is what its file states. The checks bind the three files to one another, by digest and by the runs they name; they do not show where the files came from.</p>
+    {/if}
   </section>
 
   <section>
     <h3 class="eyebrow">{claimed ? "How the file says it was ranked" : "How it was ranked"}</h3>
     <p>
-      {claimed ? "The file says: by the Go retriever" : "By the Go retriever, when the demo was made"}, with BM25 (k1 {view.index.k1}, b {view.index.b}) over {view.index.passages} passages of up to
+      {claimed ? "The file says: by the Go retriever" : kind === "computed" ? "By the Go retriever, compiled to WebAssembly, in this tab, just now" : "By the Go retriever, when the demo was made"}, with BM25 (k1 {view.index.k1}, b {view.index.b}) over {view.index.passages} passages of up to
       {view.index.passage_lines} lines. {view.ranking.matched} matched the question's words, and {view.ranking.listed} {view.ranking.listed === 1 ? "is" : "are"} listed (k = {view.k}). Relevance bars are drawn relative to rank 1.
     </p>
   </section>
+
+  {#if ranked}
+    <section>
+      <h3 class="eyebrow">The files ranked</h3>
+      <dl>
+        {#each ranked as f (f.label)}
+          <div>
+            <dt>{f.label}</dt>
+            <dd><code>{f.bytes.toLocaleString("en")} bytes</code>{#if f.sha256}<code class="hash">sha256 {f.sha256}</code>{/if}</dd>
+          </div>
+        {/each}
+      </dl>
+      <p class="note">Digests computed in this tab, to compare with the files you hold.</p>
+    </section>
+  {/if}
 
   {#if file}
     <section>
@@ -127,5 +154,10 @@
     font-size: 13.5px;
     line-height: 1.55;
     color: var(--ink-2);
+  }
+  p.note {
+    margin-top: 8px;
+    font-size: 12.5px;
+    color: var(--ink-3);
   }
 </style>

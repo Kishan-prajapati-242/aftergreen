@@ -1,0 +1,160 @@
+{
+  "schema": "aftergreen.source-context.v0",
+  "basis": "run_head_sha",
+  "statements": [
+    "These files were read at each run's head commit (head_sha, run metadata). A run's head SHA does not prove what its job checked out; nothing here is job-checkout evidence.",
+    "A difference is a fact to investigate. Nothing here says that a difference caused the failure or that the two runs are comparable.",
+    "Kept text was cleaned and redacted with aftergreen.redaction.1. Redaction is rule-based and cannot guarantee that the text is free of secrets."
+  ],
+  "outcome": "complete",
+  "fetched_at": "2026-11-29T12:00:00Z",
+  "failed": {
+    "schema": "aftergreen.bundle.v1",
+    "evidence_sha256": "e3d5b103f96d9040087cfb62a191a46dfcbc1b27987ed42f69ed23a040a37194",
+    "run_id": 9102,
+    "run_attempt": 1,
+    "job_id": 91021,
+    "head_sha": "3333333333333333333333333333333333333333",
+    "tree_sha": "5555555555555555555555555555555555555555"
+  },
+  "baseline": {
+    "schema": "aftergreen.success.v0",
+    "evidence_sha256": "d205acd858fa37ef6529db756761e23f5362b76b9f51c4459fcbc9ccd2bbdeba",
+    "run_id": 9101,
+    "run_attempt": 1,
+    "job_id": 91011,
+    "head_sha": "4444444444444444444444444444444444444444",
+    "tree_sha": "6666666666666666666666666666666666666666"
+  },
+  "repository": {
+    "id": 4242,
+    "full_name": "example-org/example-repo"
+  },
+  "files": [
+    {
+      "role": "workflow",
+      "side": "failed",
+      "path": ".github/workflows/ci.yml",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "8df8f009908565d7114b533eb0643bff0350a71c",
+      "bytes": 200,
+      "sha256": "1e95424823332000d12855dd5f44bcd4fa71e28da242771fa83673ff43c55ae6",
+      "text": "utf8",
+      "line_count": 11
+    },
+    {
+      "role": "workflow",
+      "side": "baseline",
+      "path": ".github/workflows/ci.yml",
+      "status": "fetched",
+      "mode": "100644",
+      "blob_sha": "7b25d6687dce8da38a439c771e6d67ddea0b001f",
+      "bytes": 200,
+      "sha256": "f33e454248770f9b1f4c8e0fb72e68a96b303ac2ee5d587196313292ac5fc20a",
+      "text": "utf8",
+      "line_count": 11
+    },
+    {
+      "role": "manifest",
+      "side": "failed",
+      "status": "not_requested"
+    },
+    {
+      "role": "manifest",
+      "side": "baseline",
+      "status": "not_requested"
+    },
+    {
+      "role": "lockfile",
+      "side": "failed",
+      "status": "not_requested"
+    },
+    {
+      "role": "lockfile",
+      "side": "baseline",
+      "status": "not_requested"
+    }
+  ],
+  "workflow": {
+    "status": "compared",
+    "same_bytes": false,
+    "structure": {
+      "failed": "recognized",
+      "baseline": "recognized"
+    },
+    "changed_lines": {
+      "failed": 1,
+      "baseline": 1
+    },
+    "hunks_total": 1,
+    "hunks": [
+      {
+        "baseline": {
+          "start": 10,
+          "count": 1
+        },
+        "failed": {
+          "start": 10,
+          "count": 1
+        }
+      }
+    ],
+    "lines": [
+      {
+        "side": "baseline",
+        "line": 10,
+        "line_sha256": "953baf0e74071bcd6399e3fbb1aef8ed672441f1d805d0e7a506e1c63981c3c8",
+        "text": "          node-version: 20",
+        "job": "test",
+        "step": 2,
+        "key": "with"
+      },
+      {
+        "side": "failed",
+        "line": 10,
+        "line_sha256": "03df60b166244609754003455b4fdaea1a299d514d12203e8b7d601d95f4f4ba",
+        "text": "          node-version: 18",
+        "job": "test",
+        "step": 2,
+        "key": "with"
+      }
+    ],
+    "steps_touched": 2,
+    "steps": [
+      {
+        "side": "failed",
+        "job": "test",
+        "step": 2,
+        "start": 8,
+        "end": 10,
+        "change": "changed",
+        "keys": [
+          "with"
+        ],
+        "uses": "actions/setup-node@v4"
+      },
+      {
+        "side": "baseline",
+        "job": "test",
+        "step": 2,
+        "start": 8,
+        "end": 10,
+        "change": "changed",
+        "keys": [
+          "with"
+        ],
+        "uses": "actions/setup-node@v4"
+      }
+    ]
+  },
+  "manifest": {
+    "status": "not_compared",
+    "reason": "not_requested"
+  },
+  "lockfile": {
+    "status": "not_compared",
+    "reason": "not_requested"
+  },
+  "requests": []
+}

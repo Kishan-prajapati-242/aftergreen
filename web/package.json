@@ -3,13 +3,19 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "Local prototype of the Aftergreen investigation workspace. It renders retrieval views; it does not rank, fetch or diagnose.",
+  "description": "Local prototype of the Aftergreen investigation workspace. It shows retrieval views, and ranks a new question in the tab with the Go retriever compiled to WebAssembly. It does not diagnose.",
   "scripts": {
+    "wasm": "node scripts/build-wasm.mjs",
+    "predev": "npm run wasm",
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
+    "prebuild": "npm run wasm",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
     "check": "svelte-check --tsconfig ./tsconfig.json",
-    "test": "node --test src/lib/*.test.ts"
+    "pretest": "npm run wasm",
+    "test": "node --test src/lib/*.test.ts",
+    "pretest:browser": "npm run build",
+    "test:browser": "node --test scripts/ask-browser.test.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/fraunces": "5.3.0",

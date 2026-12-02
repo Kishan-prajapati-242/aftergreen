@@ -1,0 +1,1244 @@
+{
+  "note": "Questions on which the web prototype's tests compare the retriever compiled to WebAssembly with the Go retriever, on the synthetic example; written by collector/retrieve/demo_test.go.",
+  "questions": [
+    {
+      "case": "case-a",
+      "question": "10",
+      "view_sha256": "2f763422377fab161026f0a4d7303d132ce5542a4566abcc004d0500832a7e64",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-a",
+      "question": "21",
+      "view_sha256": "58cba7a82707d22e52b1be2b079e3fad27bae520d9ca594c177b5347c767cf53",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-a",
+      "question": "27",
+      "view_sha256": "26bc401fd5582844576b32945a0e6487050c4aa696d09982f816e32a36f13702",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-a",
+      "question": "33",
+      "view_sha256": "95545a83a0367e147bee43a4148806cecd4e6aeea6ad74f30171c05407f3f22c",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-a",
+      "question": "47",
+      "view_sha256": "37a5463135d15ee7ba4845a7226619a802639ce656a2eaa33a4a82bbdca21fc6",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-a",
+      "question": "813",
+      "view_sha256": "20315f4e278c7bb38ec18bb0053e307f7fc9c0e9e6cc235ae10e3148562285ac",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-a",
+      "question": "adding",
+      "view_sha256": "3646353882320c918c03f916ac5aa8bdddc9a327a05baaa9ae8685aa9b1a8b12",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-a",
+      "question": "before",
+      "view_sha256": "2114ff8504c3100766ca6219d1d4ed5a3e6690824680d3114c12a6c432a09523",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-a",
+      "question": "cleanup",
+      "view_sha256": "1c3cd98f7101ed6c81b23cf89760ed85bb859afae7d3ec1c484c0fa5195882f7",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-a",
+      "question": "config",
+      "view_sha256": "2091e025545a637d9a6ac2711e24ce28b7d50e077565abc6f618c50389d03456",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-a",
+      "question": "ebadengine",
+      "view_sha256": "80d11957b06aed5918e17080f527b46cfdd3385693996d573f4d9f7fb82f7827",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-a",
+      "question": "extracting",
+      "view_sha256": "663dc6a7eace6a5da313a2581017dba965cb1a72630371057ac93dcf74bad097",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-a",
+      "question": "group",
+      "view_sha256": "88dfbf3fa003c32010342bb4eba1901f16f357a2c675ed299a0ed960a5b788fe",
+      "matched": 4,
+      "listed": 4
+    },
+    {
+      "case": "case-a",
+      "question": "job",
+      "view_sha256": "315de30a11f35a1d920ffb3521231cdeb0541933616234de8696f4f03e0eee8d",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-a",
+      "question": "not",
+      "view_sha256": "4dcb6f4da792e4329b33d1cd7e56d950fe1e7f9fa80387bc3c6e4a4bce8e10f2",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-a",
+      "question": "overriding",
+      "view_sha256": "37dc2989def4539be23ece651eca890e508b9863ec574ce8fa2d988ef5f67733",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-a",
+      "question": "repo",
+      "view_sha256": "0c7cbcc6edbc17e68f04fc06d65fb1768606a0c7a5fea319c9335615e0a6d2ff",
+      "matched": 4,
+      "listed": 4
+    },
+    {
+      "case": "case-a",
+      "question": "shell",
+      "view_sha256": "e497435e2bf17514765d12dae160fa473625422e12ed3a19b14097ddc612dad1",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-a",
+      "question": "this",
+      "view_sha256": "77840c85750b32e1ec3f1245524da5c3f168ce67dcb45ca16768f5bb0f54c2d4",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-a",
+      "question": "v4",
+      "view_sha256": "020ab5e5afb48a0ed1e792d240111afae394a48cf2cc5a4a1cd9d702aa71d809",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-a",
+      "question": "20 24",
+      "view_sha256": "d3f0d1789860d824b01829e9b634fdd97b4729f2246bc95ff38b9198e4abf600",
+      "matched": 5,
+      "listed": 5
+    },
+    {
+      "case": "case-a",
+      "question": "added ebadengine",
+      "view_sha256": "ce1db412633f24723c895007cc10e0f82d1a4f79a95ad939ec9d07d39fbecd72",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-a",
+      "question": "extracting up",
+      "view_sha256": "64caa781546271ea1456e59190a567b6c27bc3afbd6f1495d7cc1e3834354da9",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-a",
+      "question": "repo be",
+      "view_sha256": "a089557f5ea6686a3989f8077f653ff94677f0bb7a3b0aea9ffbf5be256ab676",
+      "matched": 5,
+      "listed": 5
+    },
+    {
+      "case": "case-a",
+      "question": "22 packages",
+      "view_sha256": "5aba35708806267f914d2cd0c32d7446b533e249e5045ea90c13e79d8ac23255",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-a",
+      "question": "as 38",
+      "view_sha256": "07e68fe79ce475f0e9a1212b38efc9459b648aa21456c366338936cc49e21c34",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-a",
+      "question": "from group",
+      "view_sha256": "d43db99fa9f810974645b1b3f868aadde968ae867494b5e2c8fded96b5038b70",
+      "matched": 5,
+      "listed": 5
+    },
+    {
+      "case": "case-a",
+      "question": "run 15ms",
+      "view_sha256": "c5994d71e019698b51c7e48302575dc95e21d384808fe8983482839b0ec78907",
+      "matched": 7,
+      "listed": 7
+    },
+    {
+      "case": "case-a",
+      "question": "24 completed",
+      "view_sha256": "03fafd28a861eddd9460b2bb9f0ebdeff24026ba17774b98f2219804509a2dbb",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-a",
+      "question": "bash tar",
+      "view_sha256": "b351840cb3b685c5de66e3f01e6dce8baefd91a4dc9106282fbeabb7ccf11d49",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-a",
+      "question": "github add",
+      "view_sha256": "25b15b846dc6d306edeb5010a4907784932f77e7174eb815867a3ce82a8b6884",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-a",
+      "question": "setup notsup",
+      "view_sha256": "24a231a9a91066af6c6a1fb58813c0c6e9ea56327d459bca4b0950e53c9fd17f",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-a",
+      "question": "27 31",
+      "view_sha256": "25aa3d6b0fbbd1704c74eced55be96e961fb700ffa9cf2eba99151aa8b04073e",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-a",
+      "question": "bin extracting",
+      "view_sha256": "c0dd13a06d6cc14639c0a99e1f3a0b758e865483ea0d5fbfa329ae7487f23ce0",
+      "matched": 5,
+      "listed": 5
+    },
+    {
+      "case": "case-a",
+      "question": "gz vulnerabilities",
+      "view_sha256": "65e2264b6cc0397a50ac3e870eb0eca677e5e1b0ffd19ca441a595d74cd0a4a6",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-a",
+      "question": "tar ci",
+      "view_sha256": "6c201a0e98b239b2f169deda6e42c819a371e6f8ee88ec6a52a8543f17c9a15a",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-a",
+      "question": "Which 12s and 21 lines mention 15ms?",
+      "view_sha256": "09d6a0e3ee7e8755850ab5bdddf9ea6088a59d2bab8ee42548a08a9f874ae505",
+      "matched": 4,
+      "listed": 4
+    },
+    {
+      "case": "case-a",
+      "question": "Which 28 and 813 lines mention attempting?",
+      "view_sha256": "1decb46b572a766dab2b980c55caa25261abd868bfae47b7c5cdc12f3a9f8e03",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-a",
+      "question": "Which 40 and config lines mention hit?",
+      "view_sha256": "bb70bd901e24316f46100a1e30630ebb79bb2c172c91257304313c78cf16c566",
+      "matched": 6,
+      "listed": 6
+    },
+    {
+      "case": "case-a",
+      "question": "Which add and job lines mention unsupported?",
+      "view_sha256": "fa46f99e59b64dff7b8a834f6d5e087ffe8b82cf9d43f3089327c8025c3c0a7a",
+      "matched": 4,
+      "listed": 4
+    },
+    {
+      "case": "case-a",
+      "question": "Which changes and shell lines mention 56?",
+      "view_sha256": "b23bc64dbdc01137c8a4ba0b2c17b96f800aa8204929b9aece68b44e8c64230f",
+      "matched": 4,
+      "listed": 4
+    },
+    {
+      "case": "case-a",
+      "question": "Which debug and 21 lines mention endgroup?",
+      "view_sha256": "17a6cb45e0f6db208a89e9e46039ee0fcac753415182c9558943764a3f2bb5e8",
+      "matched": 6,
+      "listed": 6
+    },
+    {
+      "case": "case-a",
+      "question": "Which fetch and 813 lines mention repo?",
+      "view_sha256": "07464a37e43fb3c5ccdc9dbb3c76f5e994bb74e240ccba031ab2aee00607d5c5",
+      "matched": 8,
+      "listed": 8
+    },
+    {
+      "case": "case-a",
+      "question": "Which in and config lines mention 27?",
+      "view_sha256": "9d3f64c7e3998d971906e51fe835608c47400059fbb25faeff9ff5a9f21be0b2",
+      "matched": 5,
+      "listed": 5
+    },
+    {
+      "case": "case-a",
+      "question": "Which org and job lines mention cleaning?",
+      "view_sha256": "896745c53f64676e1cbd9e472a649fa67b316b9c9665d8d7120a2d2a1ff94a38",
+      "matched": 8,
+      "listed": 8
+    },
+    {
+      "case": "case-a",
+      "question": "Which run and shell lines mention node?",
+      "view_sha256": "6d235306fd11129c7c86ee2b00bad8365cf756bb0a3fbbbe4f1647c8ccaaeb85",
+      "matched": 8,
+      "listed": 8
+    },
+    {
+      "case": "case-a",
+      "question": "11!!! 18...",
+      "view_sha256": "6f8426bdb725d7089c84342603de5cc50937d6086d037fda11777033a1630902",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-a",
+      "question": "31!!! 35...",
+      "view_sha256": "702b498cc7f8f7f43858cf5ad939c4b97c7a4a06a1a1e688a963efef28d8ca95",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-a",
+      "question": "812!!! added...",
+      "view_sha256": "61d61f17082a6e707384153bd937b8244dec97198bb2d72cabca923eaf447fc7",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-a",
+      "question": "CACHE!!! command...",
+      "view_sha256": "5ad13c7dda1d0b01635b9f8a77c062c68b532d7b0b5af7853a1b1c3b50e581a1",
+      "matched": 7,
+      "listed": 7
+    },
+    {
+      "case": "case-a",
+      "question": "10 11 12s 18 20 200 21 22 23 24 25 26 27 28 29 30 31 32 329 33 34 35 36 37 38 39 40 47 56 57 58 59 60 812 813 add and as be bin can ci com get git gz hit in job lib log not npm of org run tar the to up usr v18 v20 v4",
+      "view_sha256": "72bebb628a949be40f6b4614613712c13dac35330c3a95f2187902972a551250",
+      "matched": 13,
+      "listed": 10
+    },
+    {
+      "case": "case-a",
+      "question": "15ms ???????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????",
+      "view_sha256": "612b7edce5b504c79f94daf31fe2fdf5db05f51d57f5e72759cdef8321835728",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-a",
+      "question": "12s 12s 12S 22222 22222",
+      "view_sha256": "03104b55badb0cdbb5ec4b164628f117153ab295198da80936f6a960f39c57fa",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-a",
+      "question": "ÉCHEC 20 Straße Ünïcödé",
+      "view_sha256": "67e71a974c2be7a608dfff66f7eee48dbb88cf6af52bcd2fea5644163d13956d",
+      "matched": 4,
+      "listed": 4
+    },
+    {
+      "case": "case-a",
+      "question": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx𝐚 21",
+      "view_sha256": "422e7c23a9608319e655fab145c81aeabaaf5d696af7d2a7101228dd62ab912d",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-a",
+      "question": "𲎰𲎱 24",
+      "view_sha256": "1d81ac160ef63c8aa7d7c8051f2580dba808317cc8fb1decb6c04b030e3c8d24",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-a",
+      "question": "zebra quokka",
+      "view_sha256": "f92e5ed164a73064b2301cb2b1b43bf97fa175d6a2640668986cbc52f42b3ccb",
+      "matched": 0,
+      "listed": 0
+    },
+    {
+      "case": "case-a",
+      "question": "xylophone vibraphone",
+      "view_sha256": "fa727f097977a22533b889f5be230be1c7cd7723187c2fb262c4f54a348359b0",
+      "matched": 0,
+      "listed": 0
+    },
+    {
+      "case": "case-a",
+      "question": "qwertyuiop asdfghjkl",
+      "view_sha256": "cdf07590881d4d51e06429049fb0ea4ba33792077335c3c4d45d4c2f178ed497",
+      "matched": 0,
+      "listed": 0
+    },
+    {
+      "case": "case-b",
+      "question": "11s",
+      "view_sha256": "69065188d6dcd1c50a96165dd4122567f5bfc6f7f40d1e9f3e06448613338c93",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-b",
+      "question": "47",
+      "view_sha256": "a329bd6e583d3f3075b5cb63cbadc8ad64e6c14db0f8cced812b21f2767bb960",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-b",
+      "question": "9c1f",
+      "view_sha256": "9e13b42cbaab91140a4536b1c9cf471a8c87e465de45c948a484739d875b9b83",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-b",
+      "question": "and",
+      "view_sha256": "a6a774912db6e69185d9fe26bea1cbac00e1aa1d1eab7e47cdbe742d6745c393",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-b",
+      "question": "audited",
+      "view_sha256": "79e4a184886bca4e0406dc5ab419e0882e462e365d00ca38238376867329cfb8",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-b",
+      "question": "changes",
+      "view_sha256": "fd46952da79edc250e9eb6ac8f5df537fa9ca08a8ea21967ca732c3fc9fc7499",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-b",
+      "question": "command",
+      "view_sha256": "f745c63da497c1abb2e5270ce7dc2c37e7c930b95940742839380861a6a51cd9",
+      "matched": 4,
+      "listed": 4
+    },
+    {
+      "case": "case-b",
+      "question": "directory",
+      "view_sha256": "629c9123f1e319a8476ea3dc151b70be5d1bd5ac304b1150eea1923dad9eecbf",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-b",
+      "question": "fail",
+      "view_sha256": "fc1f9211ba115243303532bbe5ca4c6b0229990666b2caef3179cd2b86ce641e",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-b",
+      "question": "group",
+      "view_sha256": "41061c9a68d0ae9b065ede605842853d3dcae36c05673edde64aaca7b1d09aeb",
+      "matched": 5,
+      "listed": 5
+    },
+    {
+      "case": "case-b",
+      "question": "json",
+      "view_sha256": "f6f42191657d4682149eccccc35832d854a5fc5817cc3ba0f3dc50194e46f953",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-b",
+      "question": "npm",
+      "view_sha256": "9c3774b3f6d530f30b3c9a0d414f030d37cedb72c416a07c2bccde80f31b873b",
+      "matched": 4,
+      "listed": 4
+    },
+    {
+      "case": "case-b",
+      "question": "overriding",
+      "view_sha256": "5f73861c777444804f20a286c625a937401a24f80db203e7f395d132fa525beb",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-b",
+      "question": "process",
+      "view_sha256": "cdbe94f6848ecb38bb12af9e1ab3dc342a3c6c70204e9cf7c793fdfb480ba437",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-b",
+      "question": "run",
+      "view_sha256": "f5269f062dc8e52bde122ac9104ed736e3f15c93d6b0aad817523a973c4334d6",
+      "matched": 5,
+      "listed": 5
+    },
+    {
+      "case": "case-b",
+      "question": "shell",
+      "view_sha256": "67cf1742e6332fcda28136d66f6d53c81a93848315373e1d3a0bc4e7b3bca171",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-b",
+      "question": "temporary",
+      "view_sha256": "f72782febf125959304812fe5456d026b24cc25d1ce20c143d8da9f73baded29",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-b",
+      "question": "to",
+      "view_sha256": "454fb41391ff26d18320731a8aafc1e7eca58bc6ecbec1e62902926f85162069",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-b",
+      "question": "type",
+      "view_sha256": "4facb8e3c55f815e8b24d097630ae82fa1eabaac5d82e2e652d9cccaa092c468",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-b",
+      "question": "usr",
+      "view_sha256": "20020732eb4624fbfdabd622f975896674baff50720f9aa297cdd4ce82ff5894",
+      "matched": 7,
+      "listed": 7
+    },
+    {
+      "case": "case-b",
+      "question": "47 9c1f",
+      "view_sha256": "a3af0ad7ac038a9278b85d592b1a62824849f5b758c32048f3dba42d3742cae1",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-b",
+      "question": "example processes",
+      "view_sha256": "0099e4a5031ddbfdf1f390e4676528616d3dc41a95f2577b857ebcc12cae9eee",
+      "matched": 8,
+      "listed": 8
+    },
+    {
+      "case": "case-b",
+      "question": "safe bash",
+      "view_sha256": "d54020d5fba0c88b03834cfe2b97e74b384525a4e4dab8a6f786e369d399c62b",
+      "matched": 5,
+      "listed": 5
+    },
+    {
+      "case": "case-b",
+      "question": "545 starting",
+      "view_sha256": "48501d48b514cad4182fd806722d4ec3892c51c0e91ef14b8e8409d92d0e7106",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-b",
+      "question": "exit config",
+      "view_sha256": "cd14a1966fe171c3ffeb20e216ca5fb04f9f27ddfb929992ba78557ae2c0a092",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-b",
+      "question": "same ts2345",
+      "view_sha256": "bb17e3edfbf542cedfc7ee207a48482fa4ddd9aeb5e7f95fcc1307bbaec4215c",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-b",
+      "question": "562 git",
+      "view_sha256": "8b2d87b123aaa90fd32ae4739fa36a3980575a9c7abb1c2f5ff653a5ea633b0c",
+      "matched": 5,
+      "listed": 5
+    },
+    {
+      "case": "case-b",
+      "question": "fail with",
+      "view_sha256": "d80a84a708c9d947655f8b7a65b0cf6addbdc0fc30875e870add3d0bd6565ff3",
+      "matched": 4,
+      "listed": 4
+    },
+    {
+      "case": "case-b",
+      "question": "sha512 not",
+      "view_sha256": "6d3972a77960fffa7d1989b12d97424d145c6ec9b82443c781ecaebed3e917ff",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-b",
+      "question": "57 906",
+      "view_sha256": "3fe0feca303e901279ba18e65a851eb3e1080cdf342cc3e9cc36e7ad09b75552",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-b",
+      "question": "file process",
+      "view_sha256": "a4d6e163f3d8d29428524a6702854f7c64736ceeb76f09d1dc37b25d8cd7d307",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-b",
+      "question": "shell audited",
+      "view_sha256": "b405f1ea206c9d281a86e3743ee549eb8cce51fb18fc2556e2168e5a8e42d476",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-b",
+      "question": "905 src",
+      "view_sha256": "00a02c1567582f1e597b25efbd2882147ad982256da80dc4df2bdb858ab1e8d4",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-b",
+      "question": "found completed",
+      "view_sha256": "7255bf5c3cdc12f2aa308af6f635b2a09d3d177f395d0ca2254e3c93b71e99b5",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-b",
+      "question": "src ts2322",
+      "view_sha256": "17bb382bbaef5f084c900841e2dfa143ea17cd89f77d0c73eaa4513ba5190c86",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-b",
+      "question": "906 found",
+      "view_sha256": "9218ab269afd98ab0c475b0879684f0e8dda263d96031f4bc7f62875ce847eba",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-b",
+      "question": "Which 17 and 562 lines mention 329?",
+      "view_sha256": "263cd83c05e817a346dddb2c21610598fdbb73e3f6387c7dff07bc073c087d31",
+      "matched": 6,
+      "listed": 6
+    },
+    {
+      "case": "case-b",
+      "question": "Which adding and current lines mention found?",
+      "view_sha256": "d4d3a24392b125a56704e3487aebb66705ce60fc8e269d74103afaee8cab9053",
+      "matched": 7,
+      "listed": 7
+    },
+    {
+      "case": "case-b",
+      "question": "Which checkout and orphan lines mention test?",
+      "view_sha256": "959bd7dda7637a30f42bf376fa8d33b35d16b7e638ed95494bf00a170f92df83",
+      "matched": 7,
+      "listed": 7
+    },
+    {
+      "case": "case-b",
+      "question": "Which errors and ts lines mention audited?",
+      "view_sha256": "b5a3e89ee075a8d728d8366a1faeaf25d26fa4ef60ef07d5b30ab238321e5224",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-b",
+      "question": "Which job and add lines mention orphan?",
+      "view_sha256": "071dc4f245bce15919af18e0ba5acb59298d57fb3470ae7e9a9ac46bdd66f481",
+      "matched": 6,
+      "listed": 6
+    },
+    {
+      "case": "case-b",
+      "question": "Which packages and example lines mention with?",
+      "view_sha256": "4727ea58b9e6cc08bae1dd6e6892d2e91e014c092a907d0c9f556395265dd229",
+      "matched": 9,
+      "listed": 9
+    },
+    {
+      "case": "case-b",
+      "question": "Which same and process lines mention errors?",
+      "view_sha256": "987da112adb0f570e3bff7ffe31139a2e6e60023ec288959e624280653c027c8",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-b",
+      "question": "Which to and typescript lines mention starting?",
+      "view_sha256": "c6ad66cba44e3efb42c1018f20259511851046ce2765738b0874410cd649f246",
+      "matched": 9,
+      "listed": 9
+    },
+    {
+      "case": "case-b",
+      "question": "Which version and as lines mention app?",
+      "view_sha256": "39946db2214f415f50fbb868fba75e6a0676cf605c2e96263d05b2014dfd86b3",
+      "matched": 8,
+      "listed": 8
+    },
+    {
+      "case": "case-b",
+      "question": "Which 905 and global lines mention npm?",
+      "view_sha256": "4da8b3f44c43a77a6926b87d97b79a6d8a7dbf1ac7a6ce1094d7182a28a73645",
+      "matched": 6,
+      "listed": 6
+    },
+    {
+      "case": "case-b",
+      "question": "120!!! 42...",
+      "view_sha256": "2683e8d91ea51e95a2ff575618fcf4302817d965bd078d67d8b4b244cf569eae",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-b",
+      "question": "ARGUMENT!!! bash...",
+      "view_sha256": "21c9dabb73f0a27db639f7b7862e06c072b60319a34f7fd28c89d00047e6188d",
+      "matched": 4,
+      "listed": 4
+    },
+    {
+      "case": "case-b",
+      "question": "CONFIG!!! example...",
+      "view_sha256": "fb54a0993c69733291ab51fc94705e2015c3d4a8e9576c8e3fb35a709febdd03",
+      "matched": 8,
+      "listed": 8
+    },
+    {
+      "case": "case-b",
+      "question": "IN!!! npmjs...",
+      "view_sha256": "16e9c00c93c3f991db1299bbc352218651de1d01a6edd81f93697c65d7ac6ef7",
+      "matched": 5,
+      "listed": 5
+    },
+    {
+      "case": "case-b",
+      "question": "11s 120 17 329 42 47 545 562 57 905 906 9c1f add added and app as at bash bin build ci code error exit fail file found git group home https in is job json node not npm npmjs of org pass post repo run safe same shell src temp test tests tgz the to ts tsc type up usr v4 with work",
+      "view_sha256": "9baecf22d70bff510b34429731695aa6261ebecb23f297e98fbb4f5fdb35d17d",
+      "matched": 10,
+      "listed": 10
+    },
+    {
+      "case": "case-b",
+      "question": "329 ????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????",
+      "view_sha256": "b85a3be1f0acfeaa702e747824916d3d445760af770a0b70b755c45053760095",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-b",
+      "question": "17 17 17 905 905",
+      "view_sha256": "f997520c972bbab6e4c7e256cdb3dacf162c979370efb899635525e24156532c",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-b",
+      "question": "ÉCHEC 47 Straße Ünïcödé",
+      "view_sha256": "6800f3f828fbb250694da5c097d06f882679131941010a9863e0c180593ad5b4",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-b",
+      "question": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx𝐚 562",
+      "view_sha256": "c44c9d1b8d0bfeb4a83a6bad605b61f9cc3fa687c2ef20ca326f1ca6e55973ef",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-b",
+      "question": "𲎰𲎱 9c1f",
+      "view_sha256": "04992808645a1877eb1788b1e53f1e00979f72b212e4c00a25ff300cdcbd605f",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-b",
+      "question": "zebra quokka",
+      "view_sha256": "051b2878ad42c54996e2ba07823b87d702cbbed9881bdaef5cba42938026bab5",
+      "matched": 0,
+      "listed": 0
+    },
+    {
+      "case": "case-b",
+      "question": "xylophone vibraphone",
+      "view_sha256": "2cf8d8fd153ed59ffd8c16611135327e8a5ca084d9e2009c466baa4111c44423",
+      "matched": 0,
+      "listed": 0
+    },
+    {
+      "case": "case-b",
+      "question": "qwertyuiop asdfghjkl",
+      "view_sha256": "ea0f273b362bf6e84fdfab518975666214e8d18c5b8959804110987c26d4b562",
+      "matched": 0,
+      "listed": 0
+    },
+    {
+      "case": "case-c",
+      "question": "0x7f",
+      "view_sha256": "e315c192f1e211f740591d5054aef8ccd21e7bb520c2b8a6a4ce915defef7e15",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-c",
+      "question": "114",
+      "view_sha256": "b50bf17340be0a8527f12103c1232ec0df2d93765d5bb59d0c14d6aa9bc53fee",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-c",
+      "question": "128",
+      "view_sha256": "94a9ec360a2b2e9d44d860468df5481a327d2816b601dce5cb34a0ff5fc8d748",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-c",
+      "question": "2040",
+      "view_sha256": "c48ea0997d67ddc77240c6575fdfbace9c47391c5e4913eb35f89a4900d99301",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-c",
+      "question": "52000",
+      "view_sha256": "dd010fc19249b0d29a55dcb446b1886e687267961c7db3bf39c62096108c3435",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-c",
+      "question": "add",
+      "view_sha256": "ffb2d35fcf55d9076343d130f32c4e67836de134178389aebed8ded65ac1c8c9",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-c",
+      "question": "bash",
+      "view_sha256": "2ace9dd162e5b0308ae303681815af5a7f0d5899b0a411261f9021d942016f02",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-c",
+      "question": "cleaning",
+      "view_sha256": "f5df589299e30adfd3cd322064c127903f3df4432c0ce801b5178451fa2de323",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-c",
+      "question": "config",
+      "view_sha256": "2b47c976c76800ff530c87a5767fdf7b207de2b298a947d1b130be296ea7d4c5",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-c",
+      "question": "dumped",
+      "view_sha256": "b5d6c2cb05a42cd228f9a980fe32f4a6aafacda9f6d11307053a88491639a547",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-c",
+      "question": "failed",
+      "view_sha256": "e47d441f18730bb65f418c26a3ea2d86ec70edb6762bff85be6c0d1de54222a6",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-c",
+      "question": "global",
+      "view_sha256": "499846b7d03e86b777501a85eb54575b107fbdd7c4892f9e8f38c21e24503387",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-c",
+      "question": "job",
+      "view_sha256": "4d320d77fb5dca373848871dae7f35ee5236bf0f72a3900b329aa350814e0673",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-c",
+      "question": "mb",
+      "view_sha256": "399b5ac640ea0a0b362f9ea5ad8d9023a8c1951584a0a9457d07ea45b6004e89",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-c",
+      "question": "old",
+      "view_sha256": "0611fcc32494a4e6a797699c4c879b1d287e6d17bebfa1b27fb500122d6aad19",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-c",
+      "question": "pass",
+      "view_sha256": "9901f86fd76d3401b6fb749910d4276b8f3821931940a3199fc2e9bb12373941",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-c",
+      "question": "repo",
+      "view_sha256": "16f3ca57a4b8fd47b467d0c3037c79473dd6bb251d4002bdbc57055e805ae77f",
+      "matched": 4,
+      "listed": 4
+    },
+    {
+      "case": "case-c",
+      "question": "size",
+      "view_sha256": "62a68962fbeccf4788ce7af96b9d80322dfdaf40f69d5a5820c4e53ba4dcbc6f",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-c",
+      "question": "temporarily",
+      "view_sha256": "40dfc7e330c8fbca9fdc7c6f117077ba56b355449040357a63c0c06d964a91af",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-c",
+      "question": "up",
+      "view_sha256": "0b312530042adfd1b2bb5e3356bfa66f86bcbfe4c618a6230a732ab7e38a3368",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-c",
+      "question": "113 120",
+      "view_sha256": "733319620b288f7ebb910982340d39651e9e29a96f838836bbe6fa2bcfd1622d",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-c",
+      "question": "changes home",
+      "view_sha256": "22d629b6183445e054cb245e0a61daab2bd71ccfe92c8d6fc2fabd87ea877668",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-c",
+      "question": "mark 115",
+      "view_sha256": "dc5cd9ab1bf9eb2110b9acc832d83e8f11e6aaab7e722d3f2d595173c6aa2ea0",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-c",
+      "question": "tests git",
+      "view_sha256": "9d0983bbc902c7500200ab2438665833eb3796aea52c1fecd6923e5e35c9661a",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-c",
+      "question": "9c1f 111",
+      "view_sha256": "12a39fdfa7b8ae420dbeb2a1093a1ee21fd5a8627d37d580ce44c0269d44673f",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-c",
+      "question": "failure failure",
+      "view_sha256": "4e056220e92b6ad22b848705d2c20fe952d89326e054670e9752156dec851e03",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-c",
+      "question": "repository worker",
+      "view_sha256": "a38cbe3eb68e2b20f2cfa2ed8f3dcb55f18764aa3494b8324ddc06f52f6525b0",
+      "matched": 5,
+      "listed": 5
+    },
+    {
+      "case": "case-c",
+      "question": "128 example",
+      "view_sha256": "62d621a9d55690f11a22edc70bc462c8190fd557effb5ec141195336e33f727e",
+      "matched": 6,
+      "listed": 6
+    },
+    {
+      "case": "case-c",
+      "question": "completed v4",
+      "view_sha256": "b13276dcfaddd7e16899af0066f69eeae7bf3f45040d053e1a187d2f23b3bf4d",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-c",
+      "question": "of dumped",
+      "view_sha256": "efc5efd5b19bb078636b19d4aba54e08a4a6f036852ac7fb4059b86a24b6d11c",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-c",
+      "question": "with the",
+      "view_sha256": "d55aeca82f9d5636d10144391775d966285457c6767351e6975ddf6a39685aab",
+      "matched": 4,
+      "listed": 4
+    },
+    {
+      "case": "case-c",
+      "question": "app current",
+      "view_sha256": "210e1fa2cdd8e0ff5015bd40560f64546fb3d9c0668ed8292a51f9ec170e57c3",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-c",
+      "question": "heap temporarily",
+      "view_sha256": "0d293464fa191c5b6b453174fbaa68df2586aa597239db1d1f22ab4fe91fd4c4",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-c",
+      "question": "space compact",
+      "view_sha256": "075aca912c8027a228aded66247497726ac102216a14d62fd010ca2c9e86eaa3",
+      "matched": 4,
+      "listed": 4
+    },
+    {
+      "case": "case-c",
+      "question": "2048 step",
+      "view_sha256": "5782069a7d71b45f9a6e62b3eaa640521ed7f9e8ba1499901614b34b3e6a5f94",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-c",
+      "question": "dumped cleaning",
+      "view_sha256": "64d19278cf567daef7caa3bde538d97176b629890f7252dd30c4cae32b7e6518",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-c",
+      "question": "Which 0xb8a2e0 and 115 lines mention 111?",
+      "view_sha256": "2b5be616dd67d01bbb077686292f42c0ca06fb298dc2c0b57be77bb1effa3f29",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-c",
+      "question": "Which 134 and authorization lines mention code?",
+      "view_sha256": "5a22bf43ef65f42dd58b32cfe72d1848b689230c475679cb3c613f330390a65c",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-c",
+      "question": "Which abort and fatal lines mention options?",
+      "view_sha256": "ae6f2652509dcd6f0507fc9ec1faa80406847aa80160bad379f464662bb75673",
+      "matched": 4,
+      "listed": 4
+    },
+    {
+      "case": "case-c",
+      "question": "Which case and pass lines mention 114?",
+      "view_sha256": "3351ba07b27316679ee0696f3de7c5e1ca3fb3ee66bbff91cfeae5cf551a5de7",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-c",
+      "question": "Which directory and with lines mention completed?",
+      "view_sha256": "f0f3651c34c09a6401fc3e1804c29fa6df072048783e5674d9f004a98d8d4409",
+      "matched": 4,
+      "listed": 4
+    },
+    {
+      "case": "case-c",
+      "question": "Which gcs and 69 lines mention out?",
+      "view_sha256": "e272b23e9fcbe161032e867e3e3f496e249280aa776e16329a3fcc911127a884",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-c",
+      "question": "Which max and done lines mention 117?",
+      "view_sha256": "4a0d770c53686f2ca4f9236d25bd9ab3d3f992a8ace3b9640b2568d60541feb5",
+      "matched": 5,
+      "listed": 5
+    },
+    {
+      "case": "case-c",
+      "question": "Which overriding and node lines mention current?",
+      "view_sha256": "6a65a652ed503ed98dfb94f8b3c27575d8b558bfdef56569ca1dbaf68cab8a05",
+      "matched": 8,
+      "listed": 8
+    },
+    {
+      "case": "case-c",
+      "question": "Which shell and temporarily lines mention passed?",
+      "view_sha256": "ae27616c2ff5c530e33168d2273fe3538a385fa1eb3ecb26a580c5f2b1abcf80",
+      "matched": 4,
+      "listed": 4
+    },
+    {
+      "case": "case-c",
+      "question": "Which up and 1530 lines mention 128?",
+      "view_sha256": "03e100d053c31fe0e6bee5cd5d46c7114a660a4fc4ccd49ca976ae469b3a54e1",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-c",
+      "question": "0XA96834!!! 112...",
+      "view_sha256": "d937bbe434c74c11cfb8fca555c32b180bd4287fa047baa2628ee39d3f464ba1",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-c",
+      "question": "2040!!! 4096...",
+      "view_sha256": "4216ce9f9dd959717efdacf098a1c53474900abcb5659d2e4bce1da8f02eff91",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-c",
+      "question": "AS!!! changes...",
+      "view_sha256": "6c74e328ca2ba6f912c9d57c7a841b329f8cc4529db11e1201ee3db6ed44721c",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-c",
+      "question": "CURRENT!!! exit...",
+      "view_sha256": "efb9df6d6009397652d3bdce2f8094365a78a63de78388f1640edf97fbcbdb77",
+      "matched": 3,
+      "listed": 3
+    },
+    {
+      "case": "case-c",
+      "question": "0x7f 111 112 113 114 115 116 117 118 120 128 129 130 134 1530 2039 2040 2048 2083 2121 329 4096 47 69 9c1f add app as bash bin case code core done env exit fail few gcs git heap home hook job last mark max mb ms node npm of ok old org out pass post run the to up usr v4",
+      "view_sha256": "f6c93599c2533aa4080e3afdc43f8585a23577a8c560966f859061f849dd1b45",
+      "matched": 10,
+      "listed": 10
+    },
+    {
+      "case": "case-c",
+      "question": "111 ????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????",
+      "view_sha256": "a8755b5a686bd6a03247009f510827f8c322f3d4e0c9369b73640938363aa7f1",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-c",
+      "question": "0xb8a2e0 0xb8a2e0 0XB8A2E0 117 117",
+      "view_sha256": "8ec3c615d73625bc0c00fb7c9b66652a0f81ff0571f6a1f3b0e7f552e31828c1",
+      "matched": 2,
+      "listed": 2
+    },
+    {
+      "case": "case-c",
+      "question": "ÉCHEC 113 Straße Ünïcödé",
+      "view_sha256": "c652e9b2f59177d61696d0e6dbd47a7d3f265f9f958ce4f7679232db3b681ee7",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-c",
+      "question": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx𝐚 115",
+      "view_sha256": "5e95f3be370a030a41cf8e10d1d4cbfedb6cc4a79ce0d665dc5c6d572d67efa4",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-c",
+      "question": "𲎰𲎱 120",
+      "view_sha256": "4e8eafa1187a7d45437cb6b9b06c119929924c3e049b2dac6f2b3e9a9c842df6",
+      "matched": 1,
+      "listed": 1
+    },
+    {
+      "case": "case-c",
+      "question": "zebra quokka",
+      "view_sha256": "483313715379caf0887e0436ac09d8c0b905427f30d530035922365e43fb945b",
+      "matched": 0,
+      "listed": 0
+    },
+    {
+      "case": "case-c",
+      "question": "xylophone vibraphone",
+      "view_sha256": "021daf6402fe354f888e426e1a970cc83207b7efbf0db6817e2b819718ac17b7",
+      "matched": 0,
+      "listed": 0
+    },
+    {
+      "case": "case-c",
+      "question": "qwertyuiop asdfghjkl",
+      "view_sha256": "4e2a90dba6b03cef45d6c0ef2ea358adf2bd9de0201c36dbccc9035bd492485e",
+      "matched": 0,
+      "listed": 0
+    }
+  ]
+}
