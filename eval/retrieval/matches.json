@@ -1,0 +1,498 @@
+{
+  "schema": "aftergreen.retrieval-eval-matches.v0",
+  "about": "Evaluator-only labels: questions with and without useful evidence in the synthetic inputs in inputs/, for checking what a view says when the files share only common words with a question. The coding agent that also wrote the ranker and this change wrote them from the inputs' included lines and kept source; no person has reviewed them. Known before labeling: m1 is the question whose v0 view prompted the change; m37 shares only the word m1 shares with case A, so its v0 view is m1's; m2 and m12 each share one word with case A (this, not) that the agreement set also asks alone, whose stored counts were not read for labeling; and m45 rephrases queries.json's c2, whose ranking report.json holds. No other question had been ranked when it was labeled. On 2026-12-02, before any result, a second agent reviewed the labels twice. Its first review changed seven reasons and three spans and led to m37 to m46. Before any result, the function words grew from 198 to 206, adding on, with, if, anywhere, everywhere, somewhere, nowhere and oughtn, after the design reviewer found the omission of on, with and if inconsistent; the second agent had found m3's category false without them. The change made that category accurate and m3's v1 outcome right by construction. After the results, only this attribution was corrected; no question, label, span or category changed. Its second review led to a new m41 and m46, which it proposed after labeling the first m41 differently, to m47, and to narrower spans for m42. An agent's review is not validation. A category says what a question was written to test, by the definitions below; expected says whether the files hold evidence that bears on the question.",
+  "tokenizer": "aftergreen.tokens.1",
+  "function_words": "aftergreen.function-words.1",
+  "function_words_sha256": "8bc07f178331127cf00d2a62a41745046671f13d7658a3ca3e1c9490a2816760",
+  "categories": {
+    "outside_common_words": "Asks about something the files do not hold; it shares at least one word with the case's indexed text, and every word it shares is a function word.",
+    "outside_shared_word": "Asks about something the files do not hold, but shares at least one word with them that is not a function word.",
+    "outside_no_shared_word": "Asks about something the files do not hold, and shares no word with them.",
+    "technical": "A precise technical question; its evidence shares words with it that are not function words.",
+    "short_term": "A command, code or identifier of one or two words.",
+    "vague_answerable": "Vague wording, but the files hold evidence for its plain meaning.",
+    "non_english": "Not in English.",
+    "listed_word_evidence": "Its evidence shares at least one word with it, all of them function words, and no passage shares any other word with it.",
+    "mixed": "Its evidence shares at least one word with it, all of them function words, while other passages share other words."
+  },
+  "questions": [
+    {
+      "id": "m1",
+      "case": "case-a",
+      "category": "outside_common_words",
+      "question": "what was the project goal?",
+      "expected": "no_useful_evidence",
+      "reason": "Case A holds a failed npm ci job's log, its baseline's log and one changed workflow line per side. None of them states a goal of the project.",
+      "relevant": []
+    },
+    {
+      "id": "m2",
+      "case": "case-a",
+      "category": "outside_common_words",
+      "question": "Why did they choose this design?",
+      "expected": "no_useful_evidence",
+      "reason": "Nothing in the logs or the changed workflow line gives a reason for a design choice.",
+      "relevant": []
+    },
+    {
+      "id": "m3",
+      "case": "case-a",
+      "category": "outside_common_words",
+      "question": "What is wrong with the release plan?",
+      "expected": "no_useful_evidence",
+      "reason": "No release plan appears in the logs or the workflow line; the evidence is about one npm ci failure and its baseline.",
+      "relevant": []
+    },
+    {
+      "id": "m4",
+      "case": "case-a",
+      "category": "outside_shared_word",
+      "question": "Which version of the website is live?",
+      "expected": "no_useful_evidence",
+      "reason": "The versions in the files are the runner's, the actions', git's, node's, npm's and a library's. None is a website's, and nothing says what is live.",
+      "relevant": []
+    },
+    {
+      "id": "m5",
+      "case": "case-a",
+      "category": "outside_shared_word",
+      "question": "What is the team's process for code review?",
+      "expected": "no_useful_evidence",
+      "reason": "The files hold job logs and a workflow line. Nothing describes a team or code review; process and code appear only in an exit line and an npm error code.",
+      "relevant": []
+    },
+    {
+      "id": "m6",
+      "case": "case-a",
+      "category": "outside_no_shared_word",
+      "question": "Hello there, how are you today?",
+      "expected": "no_useful_evidence",
+      "reason": "A greeting, not a question about the evidence.",
+      "relevant": []
+    },
+    {
+      "id": "m7",
+      "case": "case-a",
+      "category": "technical",
+      "question": "Which node version did the failed job report?",
+      "expected": "useful_evidence",
+      "reason": "The failed log prints the node version it ran.",
+      "relevant": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 46, "end": 46, "note": "npm prints the actual node version, v18.20.4"}
+      ]
+    },
+    {
+      "id": "m8",
+      "case": "case-a",
+      "category": "technical",
+      "question": "Which git version ran in post job cleanup?",
+      "expected": "useful_evidence",
+      "reason": "Both logs print git's version during post job cleanup.",
+      "relevant": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 50, "end": 51, "note": "the git version command and its output in the failed job's cleanup"},
+        {"input": "success_artifact", "side": "baseline", "source": "baseline.job_log", "start": 24, "end": 25, "note": "the same command and output in the baseline's cleanup"}
+      ]
+    },
+    {
+      "id": "m9",
+      "case": "case-a",
+      "category": "technical",
+      "question": "Where was the npm debug log written?",
+      "expected": "useful_evidence",
+      "reason": "One failed-log line names the debug log's path.",
+      "relevant": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 47, "end": 47, "note": "npm says where its complete log can be found"}
+      ]
+    },
+    {
+      "id": "m10",
+      "case": "case-a",
+      "category": "short_term",
+      "question": "notsup",
+      "expected": "useful_evidence",
+      "reason": "notsup labels three npm error lines; the error code itself, on line 41, is EBADENGINE.",
+      "relevant": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 44, "end": 46, "note": "the npm error notsup lines: incompatible library, required and actual engines"}
+      ]
+    },
+    {
+      "id": "m11",
+      "case": "case-a",
+      "category": "short_term",
+      "question": "npm ci",
+      "expected": "useful_evidence",
+      "reason": "Both logs run the npm ci step.",
+      "relevant": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 17, "end": 18, "note": "the failed job's Run npm ci step header and command"},
+        {"input": "success_artifact", "side": "baseline", "source": "baseline.job_log", "start": 17, "end": 18, "note": "the baseline's Run npm ci step header and command"}
+      ]
+    },
+    {
+      "id": "m12",
+      "case": "case-a",
+      "category": "vague_answerable",
+      "question": "Why is it not working?",
+      "expected": "useful_evidence",
+      "reason": "Vague, but the failed log's npm errors and exit line say why the job failed.",
+      "relevant": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 41, "end": 48, "note": "the EBADENGINE and notsup errors and the exit line"}
+      ]
+    },
+    {
+      "id": "m13",
+      "case": "case-b",
+      "category": "outside_common_words",
+      "question": "Who is responsible for the roadmap?",
+      "expected": "no_useful_evidence",
+      "reason": "No person, role or roadmap appears in the files.",
+      "relevant": []
+    },
+    {
+      "id": "m14",
+      "case": "case-b",
+      "category": "outside_common_words",
+      "question": "Why was the project started?",
+      "expected": "no_useful_evidence",
+      "reason": "The files are a build job's logs and changed package entries; nothing says why the project exists.",
+      "relevant": []
+    },
+    {
+      "id": "m15",
+      "case": "case-b",
+      "category": "outside_common_words",
+      "question": "Is any of this documented anywhere?",
+      "expected": "no_useful_evidence",
+      "reason": "The files do not say what documentation exists; they hold logs and changed package entries.",
+      "relevant": []
+    },
+    {
+      "id": "m16",
+      "case": "case-b",
+      "category": "outside_shared_word",
+      "question": "How many users signed up this month?",
+      "expected": "no_useful_evidence",
+      "reason": "users.ts is a source file named in two compiler errors and their summary; the files hold no sign-up figures.",
+      "relevant": []
+    },
+    {
+      "id": "m17",
+      "case": "case-b",
+      "category": "outside_shared_word",
+      "question": "Which type of license does the project use?",
+      "expected": "no_useful_evidence",
+      "reason": "No license appears; type in the files belongs to TypeScript's type errors.",
+      "relevant": []
+    },
+    {
+      "id": "m18",
+      "case": "case-b",
+      "category": "outside_no_shared_word",
+      "question": "Can you recommend a good book?",
+      "expected": "no_useful_evidence",
+      "reason": "Unrelated to the evidence.",
+      "relevant": []
+    },
+    {
+      "id": "m19",
+      "case": "case-b",
+      "category": "technical",
+      "question": "Which line of users.ts has the first type error?",
+      "expected": "useful_evidence",
+      "reason": "The compiler errors name users.ts with line and column, and the summary line names the first.",
+      "relevant": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 18, "end": 20, "note": "error TS2345 at users.ts(42,17), TS2322 at (57,9), and the summary starting at users.ts:42"}
+      ]
+    },
+    {
+      "id": "m20",
+      "case": "case-b",
+      "category": "technical",
+      "question": "Which tsconfig file does the build use?",
+      "expected": "useful_evidence",
+      "reason": "Both logs print the build script's tsc command with its project file.",
+      "relevant": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 17, "end": 17, "note": "> tsc -p tsconfig.json in the failed build"},
+        {"input": "success_artifact", "side": "baseline", "source": "baseline.job_log", "start": 17, "end": 17, "note": "the same command in the baseline's build"}
+      ]
+    },
+    {
+      "id": "m21",
+      "case": "case-b",
+      "category": "technical",
+      "question": "Which build command failed?",
+      "expected": "useful_evidence",
+      "reason": "The failed log shows the build step's command and its errors and exit code.",
+      "relevant": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 12, "end": 17, "note": "Run npm run build, its command, and the tsc command it runs"},
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 18, "end": 21, "note": "the type errors and the exit line"}
+      ]
+    },
+    {
+      "id": "m22",
+      "case": "case-b",
+      "category": "short_term",
+      "question": "TS2322",
+      "expected": "useful_evidence",
+      "reason": "TS2322 is the code of one compiler error.",
+      "relevant": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 19, "end": 19, "note": "error TS2322 at users.ts(57,9)"}
+      ]
+    },
+    {
+      "id": "m23",
+      "case": "case-b",
+      "category": "short_term",
+      "question": "tsc",
+      "expected": "useful_evidence",
+      "reason": "Both logs run tsc in the build script.",
+      "relevant": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 17, "end": 17, "note": "> tsc -p tsconfig.json in the failed build"},
+        {"input": "success_artifact", "side": "baseline", "source": "baseline.job_log", "start": 17, "end": 17, "note": "the same command in the baseline's build"}
+      ]
+    },
+    {
+      "id": "m24",
+      "case": "case-b",
+      "category": "vague_answerable",
+      "question": "What is not right here?",
+      "expected": "useful_evidence",
+      "reason": "Vague, but the failed log's type errors and exit line say what went wrong.",
+      "relevant": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 18, "end": 21, "note": "the two type errors, their summary and the exit line"}
+      ]
+    },
+    {
+      "id": "m25",
+      "case": "case-c",
+      "category": "outside_common_words",
+      "question": "What is the history of the company?",
+      "expected": "no_useful_evidence",
+      "reason": "The files hold one test job's crash log, its baseline's log and one changed environment line per side; nothing about a company.",
+      "relevant": []
+    },
+    {
+      "id": "m26",
+      "case": "case-c",
+      "category": "outside_common_words",
+      "question": "Why does the team use this approach to testing?",
+      "expected": "no_useful_evidence",
+      "reason": "Nothing gives a reason for a testing approach; the files show a test run and a memory setting.",
+      "relevant": []
+    },
+    {
+      "id": "m27",
+      "case": "case-c",
+      "category": "outside_common_words",
+      "question": "Who will fix it before the deadline?",
+      "expected": "no_useful_evidence",
+      "reason": "No person, plan or deadline appears.",
+      "relevant": []
+    },
+    {
+      "id": "m28",
+      "case": "case-c",
+      "category": "outside_shared_word",
+      "question": "How much memory does the production database use?",
+      "expected": "no_useful_evidence",
+      "reason": "The memory figures are a test process's heap during a CI job; no database or production system appears.",
+      "relevant": []
+    },
+    {
+      "id": "m29",
+      "case": "case-c",
+      "category": "outside_shared_word",
+      "question": "Is the core team still hiring?",
+      "expected": "no_useful_evidence",
+      "reason": "core appears only in core dumped, and still only in worker status lines; nothing about a team or hiring.",
+      "relevant": []
+    },
+    {
+      "id": "m30",
+      "case": "case-c",
+      "category": "outside_no_shared_word",
+      "question": "Recommend a recipe for dinner",
+      "expected": "no_useful_evidence",
+      "reason": "Unrelated to the evidence.",
+      "relevant": []
+    },
+    {
+      "id": "m31",
+      "case": "case-c",
+      "category": "technical",
+      "question": "What heap limit did the job hit?",
+      "expected": "useful_evidence",
+      "reason": "The failed log's last garbage collection and its fatal error show the heap limit being reached.",
+      "relevant": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 71, "end": 72, "note": "a mark-compact at about 2040 MB, then Reached heap limit"},
+        {"input": "source_context", "side": "failed", "source": "workflow", "start": 10, "end": 10, "note": "the failed side's run-head workflow line sets max-old-space-size=2048"}
+      ]
+    },
+    {
+      "id": "m32",
+      "case": "case-c",
+      "category": "technical",
+      "question": "Did node dump core?",
+      "expected": "useful_evidence",
+      "reason": "The failed log's crash shows node's abort frame and ends in a core dump and exit code 134; cleanup lines follow.",
+      "relevant": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 73, "end": 74, "note": "node::Abort() and the next frame"},
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 119, "end": 120, "note": "Aborted (core dumped) and the exit line"}
+      ]
+    },
+    {
+      "id": "m33",
+      "case": "case-c",
+      "category": "technical",
+      "question": "How many workers were still running at the end?",
+      "expected": "useful_evidence",
+      "reason": "At least eight worker lines report still running before the abort; lines 76 to 110 are omitted.",
+      "relevant": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 111, "end": 118, "note": "workers 111 to 118 still running"}
+      ]
+    },
+    {
+      "id": "m34",
+      "case": "case-c",
+      "category": "short_term",
+      "question": "node --test",
+      "expected": "useful_evidence",
+      "reason": "The baseline's test script runs node --test.",
+      "relevant": [
+        {"input": "success_artifact", "side": "baseline", "source": "baseline.job_log", "start": 12, "end": 13, "note": "the test script and its command, node --test"}
+      ]
+    },
+    {
+      "id": "m35",
+      "case": "case-c",
+      "category": "short_term",
+      "question": "exit 134",
+      "expected": "useful_evidence",
+      "reason": "The failed job's exit line gives code 134.",
+      "relevant": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 120, "end": 120, "note": "the exit line, with code 134"}
+      ]
+    },
+    {
+      "id": "m36",
+      "case": "case-c",
+      "category": "vague_answerable",
+      "question": "Why did it stop?",
+      "expected": "useful_evidence",
+      "reason": "Vague, but the heap error and the core dump say why the job stopped.",
+      "relevant": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 70, "end": 74, "note": "the last garbage collections, the fatal heap error and node's abort frames"},
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 119, "end": 120, "note": "Aborted (core dumped) and exit code 134"}
+      ]
+    },
+    {
+      "id": "m37",
+      "case": "case-a",
+      "category": "outside_common_words",
+      "question": "the",
+      "expected": "no_useful_evidence",
+      "reason": "A single common word; it asks nothing that the files could answer.",
+      "relevant": []
+    },
+    {
+      "id": "m38",
+      "case": "case-a",
+      "category": "vague_answerable",
+      "question": "why?",
+      "expected": "useful_evidence",
+      "reason": "Asked of a failed job, a bare why asks why it failed; the npm errors and exit line say.",
+      "relevant": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 41, "end": 48, "note": "the EBADENGINE and notsup errors and the exit line"}
+      ]
+    },
+    {
+      "id": "m39",
+      "case": "case-a",
+      "category": "outside_common_words",
+      "question": "Where can I find the roadmap?",
+      "expected": "no_useful_evidence",
+      "reason": "No roadmap appears; the files hold job logs and one changed workflow line per side.",
+      "relevant": []
+    },
+    {
+      "id": "m40",
+      "case": "case-a",
+      "category": "outside_shared_word",
+      "question": "Which Python version did the job use?",
+      "expected": "no_useful_evidence",
+      "reason": "No Python appears; the versions in the files are the runner's, the actions', git's, node's, npm's and a library's.",
+      "relevant": []
+    },
+    {
+      "id": "m41",
+      "case": "case-b",
+      "category": "non_english",
+      "question": "Wer hat das Projekt in Auftrag gegeben?",
+      "expected": "no_useful_evidence",
+      "reason": "German for who commissioned the project; nothing in the files says who did.",
+      "relevant": []
+    },
+    {
+      "id": "m42",
+      "case": "case-b",
+      "category": "non_english",
+      "question": "Warum ist der Build fehlgeschlagen?",
+      "expected": "useful_evidence",
+      "reason": "German for why did the build fail; the type errors and exit code answer it.",
+      "relevant": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 18, "end": 21, "note": "tsc's two type errors, their summary and the exit line"}
+      ]
+    },
+    {
+      "id": "m43",
+      "case": "case-b",
+      "category": "outside_common_words",
+      "question": "Who set up the team?",
+      "expected": "no_useful_evidence",
+      "reason": "No person or team appears in the files.",
+      "relevant": []
+    },
+    {
+      "id": "m44",
+      "case": "case-c",
+      "category": "listed_word_evidence",
+      "question": "What ran out?",
+      "expected": "useful_evidence",
+      "reason": "The fatal error says the JavaScript heap ran out of memory.",
+      "relevant": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 72, "end": 72, "note": "the fatal error: the JavaScript heap is out of memory"}
+      ]
+    },
+    {
+      "id": "m45",
+      "case": "case-c",
+      "category": "mixed",
+      "question": "Did the job run out of anything?",
+      "expected": "useful_evidence",
+      "reason": "The job ran out of memory: the fatal heap error says so.",
+      "relevant": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 72, "end": 72, "note": "the fatal error: the JavaScript heap is out of memory"}
+      ]
+    },
+    {
+      "id": "m46",
+      "case": "case-c",
+      "category": "outside_common_words",
+      "question": "Who is out of the office?",
+      "expected": "no_useful_evidence",
+      "reason": "No person or office appears; out occurs only in the heap error.",
+      "relevant": []
+    },
+    {
+      "id": "m47",
+      "case": "case-b",
+      "category": "listed_word_evidence",
+      "question": "Which step had a with block?",
+      "expected": "useful_evidence",
+      "reason": "Both logs show the checkout step with a with: block that holds its repository input.",
+      "relevant": [
+        {"input": "failed_bundle", "side": "failed", "source": "failed.job_log", "start": 2, "end": 4, "note": "the checkout step and its with: block"},
+        {"input": "success_artifact", "side": "baseline", "source": "baseline.job_log", "start": 2, "end": 4, "note": "the same step and block in the baseline"}
+      ]
+    }
+  ]
+}

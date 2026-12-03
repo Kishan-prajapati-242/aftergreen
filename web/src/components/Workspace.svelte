@@ -12,6 +12,7 @@
   import { rowLabel, rowState } from "../lib/labels.ts";
   import { motion } from "../lib/motion.svelte.ts";
   import { announce } from "../lib/announce.svelte.ts";
+  import { commonOnly, listedCommonWords, matchState } from "../lib/matching.ts";
   import EvidenceCard from "./EvidenceCard.svelte";
   import CoverageMap from "./CoverageMap.svelte";
   import ViewFacts from "./ViewFacts.svelte";
@@ -136,21 +137,35 @@
     if (kind === "demo" && demoCase && demo) {
       announce(`${demoCase.title}, question ${demo.viewIndex + 1} of ${demoCase.views.length}: ${view.question.text} ${cards}`);
     } else {
-      announce(`Saved view opened. Unverified: this page checked only its shape. ${cards}`);
+      const m = matchState(view);
+      const said =
+        m === "common_words_only"
+          ? " No passage of its inputs shares more than common words with its question."
+          : m === "unlisted_content"
+            ? " None of its listed cards shares more than common words with its question."
+            : "";
+      announce(`Saved view opened. Unverified: this page checked only its shape. ${cards}${said}`);
     }
   });
 
-  // How many passages matched and how many cards are listed, in words.
+  // How many passages matched and how many cards are listed, in words; for a
+  // v1 view, also how many matched passages share more than common words.
   const counts = $derived.by(() => {
-    const { matched, listed } = view.ranking;
+    const { matched, listed, content_matched: cm } = view.ranking;
     const of = `${matched} of ${view.index.passages} passages share a word with the question`;
     if (view.index.passages === 0) return `these inputs hold no passage to rank, so no card is listed`;
     if (matched === 0) return `no passage shares a word with the question, so no card is listed`;
-    if (listed === matched) return `${of}, and ${listed === 1 ? "it is" : `all ${listed} are`} listed`;
-    return `${of}, and ${listed === 1 ? "the first is" : `the first ${listed} are`} listed`;
+    const base = listed === matched ? `${of}, and ${listed === 1 ? "it is" : `all ${listed} are`} listed` : `${of}, and ${listed === 1 ? "the first is" : `the first ${listed} are`} listed`;
+    if (cm === undefined || cm === matched) return base;
+    if (cm === 0) return `${base}; none of them shares more than common words with it`;
+    return `${base}; ${cm === 1 ? "one of them shares" : `${cm} of them share`} a word other than a common one`;
   });
+  // What the view says about its matches (contract v1), and the common words
+  // its cards share.
+  const match = $derived(matchState(view));
+  const common = $derived(listedCommonWords(view));
   const command = `(cd collector && go run ./cmd/aftergreen-retrieve -check VIEW FAILED_BUNDLE BASELINE SUPPLEMENT)`;
-  const ask = `(cd collector && go run ./cmd/aftergreen-retrieve -q "QUESTION" -out ../imports/retrieval/NAME.json FAILED_BUNDLE BASELINE SUPPLEMENT)`;
+  const ask = `(cd collector && go run ./cmd/aftergreen-retrieve -q "QUESTION" -schema aftergreen.retrieval.v1 -out ../imports/retrieval/NAME.json FAILED_BUNDLE BASELINE SUPPLEMENT)`;
 </script>
 
 <svelte:window onkeydown={cardKey} />
@@ -195,7 +210,7 @@
           <details>
             <summary>Verify it with the Go command</summary>
             <code class="cmd">{command}</code>
-            <p class="hint">Nothing was uploaded or stored. Closing the view, or reloading, forgets it.</p>
+            <p class="hint">This page's code did not upload or store it. Closing the view, or reloading, forgets it.</p>
           </details>
         </div>
       </div>
@@ -225,8 +240,8 @@
     </div>
     <p class="honest">
       {#if kind === "computed"}
-        Ranked just now in this tab, by the Go retriever compiled to WebAssembly: {counts}. A score counts shared, rare words. It does not answer the question or name
-        a cause.
+        Ranked just now in this tab, by the Go retriever compiled to WebAssembly: {counts}. A score counts shared words, rarer ones more; common words such as “the”
+        count too. It does not answer the question or name a cause.
       {:else}
         {kind === "demo" ? "Ranked by the Go retriever when the demo was made" : "The file says the Go retriever ranked it"}: {counts}. It does not answer the question
         or name a cause.
@@ -305,6 +320,30 @@
         {#if kind === "imported"}<span class="unverified-chip" title="This page checked the file's shape only">unverified</span>{/if}
         <span class="count">{shown.length} of {view.cards.length} cards</span>
       </div>
+      <!-- Said before the cards: what their shared words are worth. The cards
+           stay listed and in their order. -->
+      {#if match === "common_words_only"}
+        <div class="empty nomatch" in:fade={{ duration: d(200) }}>
+          <p>
+            <strong>These inputs gave no matching evidence beyond common words.</strong> Every passage that shares a word with this question shares only common words
+            with it: {common}. That is not evidence that {view.cards.length === 1 ? "it bears" : "they bear"} on the question, and it does not mean the question has no
+            answer.
+          </p>
+          <p class="hint">
+            {view.cards.length === 1 ? "The card below is" : "The cards below are"} listed by those words alone. Only these inputs' log lines and changed workflow and
+            package lines are ranked, not their run details; a question in the words such evidence uses may find more.
+          </p>
+        </div>
+      {:else if match === "unlisted_content"}
+        <div class="empty nomatch" in:fade={{ duration: d(200) }}>
+          <p>
+            <strong>None of the listed cards shares more than common words with this question.</strong>
+            {view.ranking.content_matched === 1 ? "One passage that shares another word ranks" : `${view.ranking.content_matched} passages that share other words rank`} below
+            them and {view.ranking.content_matched === 1 ? "is" : "are"} not listed.
+          </p>
+          <p class="hint">The Go command lists up to 50 cards: <code>-k 50 -schema aftergreen.retrieval.v1</code>.</p>
+        </div>
+      {/if}
       <!-- Only a mouse hovers: a touch would lift a card on every scroll. -->
       <ul class="list" role="list">
         {#each shown as card (card.rank)}
@@ -316,7 +355,7 @@
             onpointerenter={(e) => e.pointerType === "mouse" && (active = card.rank)}
             onpointerleave={(e) => e.pointerType === "mouse" && (active = null)}
           >
-            <EvidenceCard {card} {max} active={active === card.rank} />
+            <EvidenceCard {card} {max} active={active === card.rank} common={commonOnly(view, card)} />
           </li>
         {/each}
       </ul>
@@ -329,7 +368,10 @@
         <!-- Nothing matched at all: say so, not that filters hide cards. -->
         <div class="empty nomatch" in:fade={{ duration: d(200) }}>
           <p><strong>No passage shares a word with this question,</strong> so no card is listed.</p>
-          <p class="hint">BM25 lists only passages that hold at least one of the question's words. Other words may find some.</p>
+          <p class="hint">
+            BM25 lists only passages that hold at least one of the question's words. That does not mean the question has no answer: only these inputs' log lines and
+            changed workflow and package lines are ranked, and other words may find something in them.
+          </p>
         </div>
       {:else if shown.length === 0}
         <div class="empty" in:fade={{ duration: d(200) }}>

@@ -33,7 +33,7 @@ const forbidden: [string, RegExp][] = [
   ["code from strings", /\beval\s*\(|new Function\b/],
   ["console output", /\bconsole\s*(\.|\?\.|\[)/],
   ["history with content", /history\.(push|replace)State/],
-  ["evaluator files", /queries\.json|report\.json|eval\/retrieval/],
+  ["evaluator files", /queries\.json|matches\.json|report\.json|eval\/retrieval/],
   ["live evidence", /imports\/live|\d{9,}|\b[0-9a-f]{12,}\b/i],
 ];
 

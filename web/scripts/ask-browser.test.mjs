@@ -5,14 +5,19 @@
 //    the old ranking's cards, status or refusal. A refusal of an example that
 //    could not be loaded stays. The files stay chosen, and the edited
 //    question can be ranked.
+//  - A question that the files share only common words with (contract v1) is
+//    said to, in the status region and before its cards, which stay listed
+//    and are each marked; a question that shares other words gets no such
+//    notice, and one that shares no word is said not to rule out an answer.
 //  - Every request DevTools reports in the run is a GET of one of the page's
 //    own files, with no query or body. After each width's checks there is no
-//    console output, nothing in the origin's storage, and no question in the
-//    address, the title or the history; the failure checks allow only their
-//    failed loads' network errors. Once Chrome has closed itself, no question
-//    is in its profile's files, as typed, in UTF-16 or percent-encoded.
-//    (Chrome also writes encrypted copies of its session, which cannot be
-//    searched.)
+//    console output, nothing in the origin's storage, and none of the
+//    questions it searches for in the address, the title or the history; the
+//    failure checks allow only their failed loads' network errors. Once Chrome
+//    has closed itself, none of the typed questions it searches for is in its
+//    profile's files, as typed, in UTF-16 or percent-encoded. (Chrome also
+//    writes encrypted copies of its session and compresses some stores; the
+//    search cannot see into either.)
 //
 // npm run test:browser builds first, then serves dist on 127.0.0.1 and drives
 // Chrome through its DevTools pipe, with a throwaway profile in which no host
@@ -43,6 +48,12 @@ const D = "What did npm print about the engine?";
 // finding either in Chrome's profile could only mean a question was kept. The
 // word alone survives the percent-encoding of an address. A, C and D are in
 // none of the page's files either; B, a demo question, is.
+// Questions whose words case A's indexed text holds only as common words (the
+// first is the one that was reported, which listed three cards matched on
+// "the"), and one that it holds none of.
+const GOAL = "what was the project goal?";
+const COMMON = "Is this all there is?";
+const NOWORD = "zebra quokka";
 const WORD = "zqxsentinel7";
 const SENTINEL = `Which ${WORD} error stopped the install?`;
 // How a kept question could be written: as typed, or percent-encoded in an
@@ -193,7 +204,8 @@ async function launch() {
       "--headless",
       "--remote-debugging-pipe",
       `--user-data-dir=${profile}`,
-      // No host name but 127.0.0.1 resolves, and Chrome's own services stay off.
+      // No host name but 127.0.0.1 resolves, so Chrome's own services cannot
+      // reach their hosts by name.
       "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
       "--no-first-run",
       "--no-default-browser-check",
@@ -547,7 +559,67 @@ for (const vp of VIEWPORTS) {
       assert.deepEqual((await look()).views, ["npm error"]);
     });
 
-    test("every request was a GET of one of the page's own files, and no question left the page", async () => {
+    // What the page says about matches (contract v1): before the cards, which
+    // stay listed in their order, and in the status region.
+    const matchesSeen = () =>
+      page.eval(`(() => {
+        const text = (e) => e?.textContent.replace(/\\s+/g, " ").trim() ?? null;
+        const notice = document.querySelector(".cards .empty.nomatch");
+        const list = document.querySelector(".cards ul.list");
+        const cards = [...document.querySelectorAll(".cards article.card")];
+        return {
+          status: text(document.querySelector('.qform .status[role="status"]')),
+          notice: text(notice),
+          noticeFirst: !!notice && !!list && !!(notice.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING),
+          cards: cards.length,
+          flagged: cards.filter((c) => [...c.querySelectorAll(".flag")].some((f) => f.textContent.trim() === "only common words")).length,
+        };
+      })()`);
+
+    test("a question that shares only common words with the files is said to, before its cards, which stay listed and marked", async () => {
+      for (const [q, words, n] of [
+        [GOAL, "“the”", 3],
+        [COMMON, "“this”", 1],
+      ]) {
+        await open();
+        await type(q);
+        await enter();
+        await ranked();
+        const seen = await matchesSeen();
+        assert.match(seen.status, /no passage of these files shares more than common words with this question/, q);
+        assert.ok(seen.status.includes(words), `${q}: ${seen.status}`);
+        assert.ok(seen.notice?.startsWith("These inputs gave no matching evidence beyond common words."), `${q}: ${seen.notice}`);
+        const phrase = n === 1 ? `the listed card shares ${words}` : `the ${n} listed cards share ${words}`;
+        assert.ok(seen.notice.includes(phrase) && seen.status.includes(phrase), `${q}: ${seen.notice} / ${seen.status}`);
+        assert.ok(!seen.notice.includes("The only words they share"), "the notice claims to know every shared word");
+        assert.match(seen.notice, /it does not mean the question has no answer/);
+        assert.ok(seen.noticeFirst, "the notice comes after the cards");
+        assert.equal(seen.cards, n, q);
+        assert.equal(seen.flagged, n, `${q}: every card shares only common words`);
+      }
+    });
+
+    test("a question that shares other words gets no such notice, and a question that shares none is said not to rule out an answer", async () => {
+      await open();
+      await type(A);
+      await enter();
+      await ranked();
+      let seen = await matchesSeen();
+      assert.ok(seen.cards > 0);
+      assert.equal(seen.notice, null, "a notice for a question that shares other words");
+      assert.doesNotMatch(seen.status, /shares more than common words with this question/);
+      assert.ok(seen.flagged < seen.cards);
+      await type(NOWORD);
+      await enter();
+      await ranked();
+      seen = await matchesSeen();
+      assert.equal(seen.cards, 0);
+      assert.match(seen.status, /no passage shares a word with this question, so no card is listed\. That does not mean the question has no answer\./);
+      assert.ok(seen.notice?.startsWith("No passage shares a word with this question, so no card is listed."), seen.notice);
+      assert.match(seen.notice, /That does not mean the question has no answer/);
+    });
+
+    test("every request DevTools reported for the page was a GET of one of its own files, and none of the searched questions is in storage, the address, title or history", async () => {
       await open();
       await type(SENTINEL);
       await enter();
@@ -567,7 +639,7 @@ for (const vp of VIEWPORTS) {
       assert.deepEqual(kept.policies, [POLICY]);
       const { entries } = await page.send("Page.getNavigationHistory");
       for (const e of [...entries, { url: kept.href, title: kept.title }]) {
-        for (const q of [A, B, C, D, SENTINEL, WORD, "npm error"]) {
+        for (const q of [A, B, C, D, GOAL, COMMON, NOWORD, SENTINEL, WORD, "npm error"]) {
           assert.ok(![e.url, decoded(e.url), e.title].some((s) => s.includes(q)), "a question in the address, title or history");
         }
       }
@@ -666,7 +738,7 @@ describe("when a load fails, desktop", () => {
   });
 });
 
-test("every request of the run was one of the page's own files, and once Chrome has closed itself its profile holds no question", async (t) => {
+test("every request DevTools reported for the page in the run was one of its own files, and once Chrome has closed itself its profile holds none of the searched questions", async (t) => {
   // The last page holds a question in its box when Chrome writes its session.
   await open();
   await type(SENTINEL);
@@ -679,5 +751,5 @@ test("every request of the run was one of the page's own files, and once Chrome 
   const control = holding(browser.profile, [`${base}/#ask/case-a`]);
   t.diagnostic(`the page's address is in ${control.join(", ")}`);
   assert.ok(control.some((p) => p.includes(`${sep}Sessions${sep}`)), "the search did not find the page's address in Chrome's session files");
-  assert.deepEqual(holding(browser.profile, traces([SENTINEL, A, C, D])), [], "a question in Chrome's profile");
+  assert.deepEqual(holding(browser.profile, traces([SENTINEL, A, C, D, GOAL, COMMON, NOWORD])), [], "a question in Chrome's profile");
 });

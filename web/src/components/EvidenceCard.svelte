@@ -6,7 +6,9 @@
   import LineText from "./LineText.svelte";
   import EdgeRow from "./EdgeRow.svelte";
 
-  let { card, max, active = false }: { card: Card; max: number; active?: boolean } = $props();
+  // common: a v1 view's card that shares only function words with the
+  // question (lib/matching.ts).
+  let { card, max, active = false, common = false }: { card: Card; max: number; active?: boolean; common?: boolean } = $props();
 
   const share = $derived(Math.max(0.05, card.score / max));
   const log = $derived(card.input !== "source_context");
@@ -86,6 +88,7 @@
 
   <footer>
     <span class="terms"><span class="k">matched</span>{#each card.matched_terms as t (t)}<span class="chip">{t}</span>{/each}</span>
+    {#if common}<span class="flag warn">only common words</span>{/if}
     {#if cov.redacted_inline}<span class="flag warn">holds a redaction marker</span>{/if}
     {#if cov.last_line_may_be_cut}<span class="flag warn">last line may be cut</span>{/if}
     {#if cov.extent && cov.extent !== "complete"}<span class="flag warn">log extent: {cov.extent}</span>{/if}

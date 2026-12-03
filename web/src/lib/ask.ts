@@ -4,7 +4,7 @@
 // belong together, then ranks their passages. What comes back is a view, read
 // through the same shape check as any other, or a fixed refusal that repeats
 // none of the files' text and not the question.
-import { parseViewText, type View } from "./view.ts";
+import { parseViewText, SCHEMA_V1, type View } from "./view.ts";
 
 export const ROLES = ["failed", "baseline", "supplement"] as const;
 export type Role = (typeof ROLES)[number];
@@ -22,9 +22,16 @@ export const ROLE_LABELS: Record<Role, string> = {
   supplement: "Source context supplement",
 };
 
-// The module's one function: three inputs and the question's UTF-8 bytes in;
-// a view's bytes or a refusal summary (JSON text) out.
-export type Retrieve = (failed: Uint8Array, baseline: Uint8Array, supplement: Uint8Array, question: Uint8Array) => { view?: Uint8Array; refusal?: string };
+// The module's one function: three inputs, the question's UTF-8 bytes and the
+// contract version's (without it, v0) in; a view's bytes or a refusal summary
+// (JSON text) out.
+export type Retrieve = (
+  failed: Uint8Array,
+  baseline: Uint8Array,
+  supplement: Uint8Array,
+  question: Uint8Array,
+  schema?: Uint8Array,
+) => { view?: Uint8Array; refusal?: string };
 
 export interface Bounded {
   bytes: Uint8Array;
@@ -90,13 +97,15 @@ export function precheck(files: Partial<Record<Role, Uint8Array>>, question: str
   return null;
 }
 
-export function rank(retrieve: Retrieve, files: Partial<Record<Role, Uint8Array>>, question: string): Asked {
+// rank asks for a view of one contract version, v1 unless told otherwise
+// (the page always asks for v1), and refuses a view of any other version.
+export function rank(retrieve: Retrieve, files: Partial<Record<Role, Uint8Array>>, question: string, schema: string = SCHEMA_V1): Asked {
   const early = precheck(files, question);
   if (early) return early;
   const [f, b, s] = ROLES.map((r) => files[r]!);
   let out: ReturnType<Retrieve>;
   try {
-    out = retrieve(f, b, s, new TextEncoder().encode(question));
+    out = retrieve(f, b, s, new TextEncoder().encode(question), new TextEncoder().encode(schema));
   } catch {
     return refusal("build_failed");
   }
@@ -108,7 +117,7 @@ export function rank(retrieve: Retrieve, files: Partial<Record<Role, Uint8Array>
       return refusal("view_unreadable");
     }
     const r = parseViewText(text, out.view.byteLength);
-    return r.ok ? { ok: true, view: r.view, bytes: out.view } : refusal("view_unreadable");
+    return r.ok && r.view.schema === schema ? { ok: true, view: r.view, bytes: out.view } : refusal("view_unreadable");
   }
   let summary: { code?: unknown; validator_code?: unknown; supplement_code?: unknown; fields?: unknown } = {};
   try {

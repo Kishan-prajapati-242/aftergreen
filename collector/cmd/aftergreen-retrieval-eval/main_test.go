@@ -249,9 +249,10 @@ func TestFailedNegativesAreReported(t *testing.T) {
 }
 
 // The product never reads the labels: no non-test file of the retrieve
-// package or of aftergreen-retrieve names the label file or its directory.
+// package, aftergreen-retrieve or the WebAssembly bridge names a label file
+// or their directory.
 func TestProductReadsNoLabels(t *testing.T) {
-	for _, dir := range []string{"../../retrieve", "../aftergreen-retrieve"} {
+	for _, dir := range []string{"../../retrieve", "../aftergreen-retrieve", "../aftergreen-wasm"} {
 		files, _ := filepath.Glob(filepath.Join(dir, "*.go"))
 		if len(files) == 0 {
 			t.Fatalf("no Go files in %s", dir)
@@ -261,7 +262,7 @@ func TestProductReadsNoLabels(t *testing.T) {
 				continue
 			}
 			b, _ := os.ReadFile(f)
-			for _, s := range []string{"queries.json", "eval/retrieval", "retrieval-eval"} {
+			for _, s := range []string{"queries.json", "matches.json", "eval/retrieval", "retrieval-eval"} {
 				if bytes.Contains(b, []byte(s)) {
 					t.Errorf("%s names %q", f, s)
 				}

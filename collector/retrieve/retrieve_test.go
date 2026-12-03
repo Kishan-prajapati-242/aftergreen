@@ -142,7 +142,7 @@ func TestRankBM25(t *testing.T) {
 	// Scores computed separately from the formula of section 4, with a
 	// Python script that was not kept. The fourth passage matches no word.
 	ps = ps[:3]
-	cards, matched := rank(ps, []string{"alpha", "gamma"}, 10)
+	cards, matched, _ := rank(ps, []string{"alpha", "gamma"}, 10)
 	var got []float64
 	var starts []int
 	for _, c := range cards {
@@ -157,7 +157,7 @@ func TestRankBM25(t *testing.T) {
 	}
 	// Only passages with a score above 0 are ranked, and k bounds the list.
 	ps = append(ps, passage{input: "failed_bundle", side: "failed", source: "a", start: 25, tokens: []string{"zeta"}})
-	cards, matched = rank(ps, []string{"alpha", "gamma"}, 2)
+	cards, matched, _ = rank(ps, []string{"alpha", "gamma"}, 2)
 	if matched != 3 || len(cards) != 2 || cards[1].Rank != 2 {
 		t.Errorf("top 2: matched %d, %d cards", matched, len(cards))
 	}
@@ -177,7 +177,7 @@ func TestRankTies(t *testing.T) {
 		{input: "source_context", side: "baseline", kind: kindWorkflow, start: 1, tokens: tok},
 		{input: "source_context", side: "failed", kind: kindManifest, start: 3, tokens: tok, path: "#2"},
 	}
-	cards, _ := rank(ps, tok, 10)
+	cards, _, _ := rank(ps, tok, 10)
 	var order []string
 	for _, c := range cards {
 		order = append(order, fmt.Sprintf("%s/%s/%d%s", c.Input, c.Side, c.Span.Start, c.Path))

@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { MAX_VIEW_BYTES, parseView, parseViewText, keptText } from "./view.ts";
+import { MAX_VIEW_BYTES, SCHEMA, SCHEMA_V1, STATEMENTS_V1, parseView, parseViewText, keptText } from "./view.ts";
+import { FUNCTION_WORD_CLASSES, FUNCTION_WORDS } from "./functionwords.ts";
 
 const dir = new URL("./demo/views/", import.meta.url);
 const files = readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
@@ -99,4 +100,87 @@ test("kept strings", () => {
   assert.equal(keptText({ text: "a" }), "a");
   assert.equal(keptText({ withheld: "redacted" }), null);
   assert.equal(keptText(undefined), null);
+});
+
+// A v1 view (contracts/retrieval-v1.md), made here from a v0 demo view with
+// the members Go adds: the question's function words, and the number of
+// matched passages that share another word (every match of case-a-1 is
+// listed, so its cards give that number).
+function asV1(v: any, functionWords: string[]) {
+  const fw = new Set(functionWords);
+  v.schema = SCHEMA_V1;
+  v.statements = [...STATEMENTS_V1];
+  v.question.function_words = functionWords;
+  v.ranking.content_matched = v.cards.filter((c: any) => c.matched_terms.some((t: string) => !fw.has(t))).length;
+  return v;
+}
+const FW = ["did", "the", "what", "when"];
+
+test("a v1 view is read with its own members and statements, and a v0 view without them", () => {
+  const cut = asV1(load("case-a-1.json"), FW);
+  cut.k = 8;
+  cut.ranking.matched = 9;
+  cut.ranking.content_matched = 7;
+  assert.ok(parseView(cut).ok, "a view cut at k with content_matched at its bound");
+  const r = parseView(asV1(load("case-a-1.json"), FW));
+  assert.ok(r.ok, r.ok ? "" : r.code + " " + r.pointer);
+  if (r.ok) {
+    assert.equal(r.view.schema, SCHEMA_V1);
+    assert.deepEqual(r.view.question.function_words, FW);
+    assert.equal(r.view.ranking.content_matched, 6);
+  }
+  const v0 = parseView(load("case-a-1.json"));
+  assert.ok(v0.ok && v0.view.schema === SCHEMA && v0.view.question.function_words === undefined && v0.view.ranking.content_matched === undefined);
+});
+
+test("malformed and forged v1 views are refused, and so is a v0 view with v1's members", () => {
+  const cases: [string, (v: any) => void, string, string][] = [
+    ["no function_words", (v) => delete v.question.function_words, "not_a_view", "/question"],
+    ["no content_matched", (v) => delete v.ranking.content_matched, "not_a_view", "/ranking"],
+    ["v0's four statements", (v) => v.statements.pop(), "statements_differ", "/statements"],
+    ["a function word the question lacks", (v) => (v.question.function_words = ["did", "of", "the"]), "not_a_view", "/question/function_words"],
+    ["function words out of order", (v) => (v.question.function_words = ["the", "did"]), "not_a_view", "/question/function_words"],
+    ["content_matched above matched", (v) => (v.ranking.content_matched = v.ranking.matched + 1), "not_a_view", "/ranking/content_matched"],
+    ["content_matched below the listed cards that share another word", (v) => (v.ranking.content_matched -= 1), "not_a_view", "/ranking/content_matched"],
+    ["content_matched above them, every match listed", (v) => (v.ranking.content_matched += 1), "not_a_view", "/ranking/content_matched"],
+    ["no function word named, though the question has some", (v) => (v.question.function_words = []), "not_a_view", "/question/function_words"],
+    ["a word off the list called a function word", (v) => (v.question.function_words = ["did", "npm", "the", "what", "when"]), "not_a_view", "/question/function_words"],
+    ["every token called a function word", (v) => ((v.question.function_words = [...v.question.tokens]), (v.ranking.content_matched = 0)), "not_a_view", "/question/function_words"],
+    // With k = 8 and 9 matches, one is unlisted: the two listed cards that
+    // share only "the" leave at most 7 passages that share another word.
+    ["content_matched above what the listed common-word cards leave", (v) => ((v.k = 8), (v.ranking.matched = 9), (v.ranking.content_matched = 8)), "not_a_view", "/ranking/content_matched"],
+    ["fewer cards than k and the matches allow", (v) => (v.ranking.matched = 9), "not_a_view", "/ranking/listed"],
+  ];
+  for (const [name, change, code, pointer] of cases) {
+    const v = asV1(load("case-a-1.json"), FW);
+    change(v);
+    const r = parseView(v);
+    assert.ok(!r.ok && r.code === code && r.pointer === pointer, `${name}: ${r.ok ? "accepted" : r.code + " " + r.pointer}`);
+  }
+  const v0cases: [string, (v: any) => void, string, string][] = [
+    ["v0 with function_words", (v) => (v.question.function_words = FW), "not_a_view", "/question"],
+    ["v0 with content_matched", (v) => (v.ranking.content_matched = 6), "not_a_view", "/ranking"],
+    ["v0 with v1's statements", (v) => (v.statements = [...STATEMENTS_V1]), "statements_differ", "/statements"],
+  ];
+  for (const [name, change, code, pointer] of v0cases) {
+    const v = load("case-a-1.json");
+    change(v);
+    const r = parseView(v);
+    assert.ok(!r.ok && r.code === code && r.pointer === pointer, `${name}: ${r.ok ? "accepted" : r.code + " " + r.pointer}`);
+  }
+});
+
+test("the reader's function words are contract v1's", () => {
+  const doc = readFileSync(new URL("../../../contracts/retrieval-v1.md", import.meta.url), "utf8");
+  const block = doc.split("## 3.1 Function words")[1].split("```text\n")[1].split("```")[0];
+  const classes = block.trimEnd().split("\n").map((l) => l.split(": "));
+  assert.deepEqual(classes, FUNCTION_WORD_CLASSES.map(([c, w]) => [c, w]));
+  assert.equal(FUNCTION_WORDS.size, 206);
+});
+
+test("a v0 view must list the first k of its matches, as section 4 says", () => {
+  const v = load("case-a-1.json");
+  v.ranking.matched = 9;
+  const r = parseView(v);
+  assert.ok(!r.ok && r.code === "not_a_view" && r.pointer === "/ranking/listed", r.ok ? "accepted" : r.code + " " + r.pointer);
 });

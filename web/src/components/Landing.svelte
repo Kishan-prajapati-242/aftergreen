@@ -16,12 +16,12 @@
 
   const limits = [
     { h: "It does not diagnose", t: "Cards are ranked evidence for a question. Nothing here names a cause." },
-    { h: "Scores are relevance", t: "BM25 counts shared, rare words. A score is not a probability." },
+    { h: "Scores are relevance", t: "BM25 counts shared words, rarer ones more; function words such as “the” count too. A score is not a probability." },
     { h: "Gaps stay gaps", t: "Omitted and withheld lines are never shown or filled in, and no passage crosses one." },
     { h: "Run-head is not checkout", t: "Source files read at a run's head commit do not prove what its job used." },
     { h: "The baseline is provisional", t: "Cards from both runs sit side by side. That does not make the runs comparable." },
     { h: "Imported views are unverified", t: "This page checks a file's shape. Only the Go command checks it against its inputs." },
-    { h: "What you open or ask stays here", t: "This page does not upload, store or send it, and no request carries it. Reloading forgets it." },
+    { h: "This page sends nothing you open or ask", t: "Its code does not upload, store or send it, and none of its requests carries it. Reloading forgets it. The browser and its extensions are outside its control." },
     { h: "New questions are ranked, not answered", t: "The Go retriever, compiled to WebAssembly, ranks passages for your words in this tab. It returns cited passages, never an answer." },
   ];
 </script>
@@ -44,7 +44,7 @@
         <button class="btn btn-quiet" use:magnet onclick={onopen}>Open a saved view</button>
       </div>
       <a class="ask-link on-field" href="#ask">Ask a new question, ranked in this tab <span aria-hidden="true">→</span></a>
-      <p class="fine on-field">It runs in this tab and loads only its own files. It does not upload, store or send what you open or type.</p>
+      <p class="fine on-field">It runs in this tab and loads only the page's own files. The page's code does not upload, store or send what you open or type.</p>
     </div>
 
     <div class="stack" use:tilt aria-label="Three cards from the synthetic demo">
@@ -127,7 +127,7 @@
       <button class="btn btn-primary" use:magnet onclick={onopendemo}>Open the synthetic demo <span class="arrow" aria-hidden="true">→</span></button>
       <button class="btn btn-quiet" use:magnet onclick={onopen}>Open a saved view</button>
       <a class="btn btn-quiet" use:magnet href="#ask">Ask a new question</a>
-      <code class="cmd">(cd collector && go run ./cmd/aftergreen-retrieve -q "QUESTION" -out ../imports/retrieval/NAME.json FAILED_BUNDLE BASELINE SUPPLEMENT)</code>
+      <code class="cmd">(cd collector && go run ./cmd/aftergreen-retrieve -q "QUESTION" -schema aftergreen.retrieval.v1 -out ../imports/retrieval/NAME.json FAILED_BUNDLE BASELINE SUPPLEMENT)</code>
     </div>
   </div>
   <footer class="wrap foot on-field">

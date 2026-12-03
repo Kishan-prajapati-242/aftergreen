@@ -7,8 +7,14 @@
 // not a probability, a diagnosis or a cause. Source passages are run-head
 // source context, not evidence of what a job checked out.
 //
-//	aftergreen-retrieve -q QUESTION [-k N] -out FILE FAILED_BUNDLE BASELINE SUPPLEMENT
+//	aftergreen-retrieve -q QUESTION [-k N] [-schema SCHEMA] -out FILE FAILED_BUNDLE BASELINE SUPPLEMENT
 //	aftergreen-retrieve -check VIEW FAILED_BUNDLE BASELINE SUPPLEMENT
+//
+// -schema is aftergreen.retrieval.v0 (the default) or aftergreen.retrieval.v1
+// (contracts/retrieval-v1.md): the same ranking, with the question's function
+// words and the number of matched passages that share any other word. -check
+// rebuilds a view in the version its own schema names, and prints that
+// version.
 //
 // The view holds copied log and source text, so FILE must lie under a
 // directory named imports after symbolic links are resolved, must not exist,
@@ -48,7 +54,7 @@ import (
 	"aftergreen/contracts/bundle"
 )
 
-const usageLine = "usage: aftergreen-retrieve -q QUESTION [-k N] -out FILE FAILED_BUNDLE BASELINE SUPPLEMENT | -check VIEW FAILED_BUNDLE BASELINE SUPPLEMENT"
+const usageLine = "usage: aftergreen-retrieve -q QUESTION [-k N] [-schema SCHEMA] -out FILE FAILED_BUNDLE BASELINE SUPPLEMENT | -check VIEW FAILED_BUNDLE BASELINE SUPPLEMENT"
 
 func main() {
 	os.Exit(mainWith(os.Args[1:]))
@@ -73,6 +79,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	k := fl.Int("k", retrieve.DefaultK, "")
 	out := fl.String("out", "", "")
 	check := fl.String("check", "", "")
+	schema := fl.String("schema", retrieve.Schema, "")
 	usage := func() int {
 		fmt.Fprintln(stderr, usageLine)
 		return 2
@@ -83,13 +90,19 @@ func run(args []string, stdout, stderr io.Writer) int {
 	set := map[string]bool{}
 	fl.Visit(func(f *flag.Flag) { set[f.Name] = true })
 	if set["check"] {
-		if set["out"] || set["q"] || set["k"] || *check == "" {
+		// A view is checked in the version it names; -schema would suggest
+		// otherwise.
+		if set["out"] || set["q"] || set["k"] || set["schema"] || *check == "" {
 			return usage()
 		}
 		return runCheck(*check, fl.Args(), stdout, stderr)
 	}
-	if *out == "" || !set["q"] || *k < 1 || *k > retrieve.MaxK {
+	if *out == "" || !set["q"] || *k < 1 || *k > retrieve.MaxK || (*schema != retrieve.Schema && *schema != retrieve.SchemaV1) {
 		return usage()
+	}
+	build, refused := retrieve.Build, retrieve.Refused
+	if *schema == retrieve.SchemaV1 {
+		build, refused = retrieve.BuildV1, retrieve.RefusedV1
 	}
 	pw := privatefile.Writer{Command: "aftergreen-retrieve", Stderr: stderr}
 	target, err := pw.Target(*out)
@@ -109,14 +122,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 	defer stop()
 	enc := json.NewEncoder(stdout)
 	enc.SetIndent("", "  ")
-	v, raw, err := retrieve.Build(inputs[0], inputs[1], inputs[2], *q, *k)
+	v, raw, err := build(inputs[0], inputs[1], inputs[2], *q, *k)
 	var ref *retrieve.Refusal
 	switch {
 	case errors.As(err, &ref):
-		enc.Encode(retrieve.Refused(ref))
+		enc.Encode(refused(ref))
 		return 1
 	case errors.Is(err, retrieve.ErrTooLarge):
-		enc.Encode(retrieve.Refused(&retrieve.Refusal{Code: "view_too_large"}))
+		enc.Encode(refused(&retrieve.Refusal{Code: "view_too_large"}))
 		return 1
 	case err != nil:
 		fmt.Fprintln(stderr, "aftergreen-retrieve: the view could not be built")
@@ -154,7 +167,7 @@ func runCheck(path string, args []string, stdout, stderr io.Writer) int {
 	enc := json.NewEncoder(stdout)
 	enc.SetIndent("", "  ")
 	// A result that was not printed must not pass as a check: exit 1.
-	if enc.Encode(map[string]any{"schema": retrieve.Schema, "checked": len(problems) == 0, "problems": problems}) != nil {
+	if enc.Encode(map[string]any{"schema": retrieve.CheckedSchema(view), "checked": len(problems) == 0, "problems": problems}) != nil {
 		fmt.Fprintln(stderr, "aftergreen-retrieve: the check result could not be printed")
 		return 1
 	}

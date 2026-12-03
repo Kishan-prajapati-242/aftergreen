@@ -62,7 +62,14 @@
     <h3 class="eyebrow">{claimed ? "How the file says it was ranked" : "How it was ranked"}</h3>
     <p>
       {claimed ? "The file says: by the Go retriever" : kind === "computed" ? "By the Go retriever, compiled to WebAssembly, in this tab, just now" : "By the Go retriever, when the demo was made"}, with BM25 (k1 {view.index.k1}, b {view.index.b}) over {view.index.passages} passages of up to
-      {view.index.passage_lines} lines. {view.ranking.matched} matched the question's words, and {view.ranking.listed} {view.ranking.listed === 1 ? "is" : "are"} listed (k = {view.k}). Relevance bars are drawn relative to rank 1.
+      {view.index.passage_lines} lines. {view.ranking.matched} matched the question's words{view.ranking.content_matched === undefined
+        ? ""
+        : view.ranking.content_matched === view.ranking.matched
+          ? ""
+          : `, ${view.ranking.content_matched} of them sharing a word other than a common one such as “the”`}, and {view.ranking.listed}
+      {view.ranking.listed === 1 ? "is" : "are"} listed (k = {view.k}).{view.ranking.content_matched === undefined
+        ? " The view follows contract v0, which does not mark common words."
+        : ""} Relevance bars are drawn relative to rank 1.
     </p>
   </section>
 

@@ -104,6 +104,9 @@ func TestUsage(t *testing.T) {
 		"k over the limit": append([]string{"-q", question, "-k", "51", "-out", out}, three...),
 		"-check with -q":   append([]string{"-check", out, "-q", question}, three...),
 		"an unknown flag":  append([]string{"-SENTINEL"}, three...),
+		// A view is checked in the version it names, never in another.
+		"-check with -schema": append([]string{"-check", out, "-schema", retrieve.SchemaV1}, three...),
+		"an unknown -schema":  append([]string{"-q", question, "-schema", "aftergreen.retrieval.v2", "-out", out}, three...),
 	} {
 		t.Run(name, func(t *testing.T) {
 			code, stdout, stderr := runCmd(args...)
@@ -166,6 +169,42 @@ func TestWritesTheView(t *testing.T) {
 	}
 	if code, _, _ := runCmd("-q", question, "-out", out, f, b, sup); code != 2 {
 		t.Errorf("a second run: exit %d", code)
+	}
+}
+
+// -schema aftergreen.retrieval.v1 writes a v1 view and summary v1; -check
+// rebuilds it as v1 and says so, and still says v0 for a v0 view.
+func TestWritesAV1View(t *testing.T) {
+	sup := supplement(t)
+	dir := importsDir(t)
+	f, b := in("npm-failure-failed.json"), in("npm-failure-baseline.json")
+	out := filepath.Join(dir, "v1.json")
+	code, stdout, stderr := runCmd("-q", question, "-schema", retrieve.SchemaV1, "-out", out, f, b, sup)
+	if code != 0 || stderr != "" {
+		t.Fatalf("exit %d, stderr %q", code, stderr)
+	}
+	var s retrieve.Summary
+	if err := json.Unmarshal([]byte(stdout), &s); err != nil || s.Schema != retrieve.SummarySchemaV1 || len(s.Statements) != 5 ||
+		s.QuestionFunctionWords == nil || s.Ranking == nil || s.Ranking.ContentMatched == nil {
+		t.Fatalf("not a v1 summary: %v %s", err, stdout)
+	}
+	raw, _ := os.ReadFile(out)
+	if !bytes.Contains(raw, []byte(`"schema": "aftergreen.retrieval.v1"`)) || !bytes.Contains(raw, []byte(`"function_words"`)) {
+		t.Error("the view is not v1")
+	}
+	if code, stdout, _ := runCmd("-check", out, f, b, sup); code != 0 || !strings.Contains(stdout, `"schema": "aftergreen.retrieval.v1"`) || !strings.Contains(stdout, `"checked": true`) {
+		t.Errorf("check of the v1 view: exit %d, %s", code, stdout)
+	}
+	out0 := filepath.Join(dir, "v0.json")
+	if code, _, _ := runCmd("-q", question, "-out", out0, f, b, sup); code != 0 {
+		t.Fatalf("v0: exit %d", code)
+	}
+	if code, stdout, _ := runCmd("-check", out0, f, b, sup); code != 0 || !strings.Contains(stdout, `"schema": "aftergreen.retrieval.v0"`) {
+		t.Errorf("check of the v0 view: exit %d, %s", code, stdout)
+	}
+	code, stdout, _ = runCmd("-q", "tab\there", "-schema", retrieve.SchemaV1, "-out", filepath.Join(dir, "refused.json"), f, b, sup)
+	if code != 1 || !strings.Contains(stdout, `"schema": "aftergreen.retrieval-summary.v1"`) || !strings.Contains(stdout, `"code": "question_invalid"`) {
+		t.Errorf("a v1 refusal: exit %d, %s", code, stdout)
 	}
 }
 

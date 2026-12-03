@@ -1,9 +1,12 @@
 <script lang="ts">
   // Ask a new question: three files (or the synthetic example) and a
   // question, ranked in this tab by the Go retriever compiled to WebAssembly,
-  // and shown in the workspace. What is chosen and typed lives only in this
-  // component; this page does not upload or store it or put it in the address.
-  // Forget, leaving the page or reloading it clears it from the page.
+  // and shown in the workspace. What is chosen and typed is held in this
+  // component's state, and copied into the retriever's memory to be ranked;
+  // this page does not upload or store it or put it in the address. Forget
+  // or leaving the page clears it from the form and the cards; the retriever
+  // keeps its copies until it reuses that memory, or the tab is reloaded or
+  // closed.
   import { flushSync, onDestroy, tick } from "svelte";
   import Workspace from "./Workspace.svelte";
   import { LIMITS, MAX_QUESTION_BYTES, REFUSALS, ROLES, ROLE_LABELS, precheck, questionBytes, rank, readBounded, refusal, type Refused, type Retrieve, type Role } from "../lib/ask.ts";
@@ -11,6 +14,7 @@
   import { DEMO_CASES } from "../lib/demo.ts";
   import { sha256Hex } from "../lib/digest.ts";
   import type { View } from "../lib/view.ts";
+  import { commonOnly, listedCommonWords, matchState } from "../lib/matching.ts";
 
   let { example = null, onhome }: { example?: ExampleId | null; onhome: () => void } = $props();
 
@@ -208,13 +212,22 @@
       }
       result = { view: asked.view, inputs: ROLES.map((r) => ({ label: ROLE_LABELS[r], bytes: f[r]!.bytes.byteLength, sha256: f[r]!.sha256 })) };
       const v = asked.view,
-        n = v.cards.length;
+        n = v.cards.length,
+        outcome = matchState(v),
+        marked = v.cards.filter((c) => commonOnly(v, c)).length;
       status =
-        v.index.passages === 0
+        outcome === "no_passages"
           ? `Ranked in ${ms} ms: these files hold no passage to rank, so no card is listed.`
-          : v.ranking.matched === 0
-            ? `Ranked in ${ms} ms: no passage shares a word with this question, so no card is listed.`
-            : `Ranked in ${ms} ms in this tab: ${n} ${n === 1 ? "card" : "cards"} listed, from ${v.ranking.matched} passages that share a word with the question.`;
+          : outcome === "no_match"
+            ? `Ranked in ${ms} ms: no passage shares a word with this question, so no card is listed. That does not mean the question has no answer.`
+            : outcome === "common_words_only"
+              ? `Ranked in ${ms} ms: no passage of these files shares more than common words with this question; ${listedCommonWords(v)}. ${n === 1 ? "The card is" : "The cards are"} listed by those words alone, which is not evidence that ${n === 1 ? "it bears" : "they bear"} on the question.`
+              : `Ranked in ${ms} ms in this tab: ${n} ${n === 1 ? "card" : "cards"} listed, from ${v.ranking.matched} passages that share a word with the question.` +
+                (outcome === "unlisted_content"
+                  ? " None of the listed cards shares more than common words; passages that do rank below them."
+                  : marked > 0
+                    ? ` ${marked === 1 ? "One listed card shares" : `${marked} listed cards share`} only common words.`
+                    : "");
     } finally {
       // A ranking that a change dropped has already freed Rank, perhaps for
       // a newer one.
@@ -242,8 +255,11 @@
       </span>
       <p>
         <strong>Ranked in this tab.</strong> The Go retriever, compiled to WebAssembly, checks each file, that the baseline names this failed job, and that the
-        supplement checks against both. Then it ranks their passages for your question with BM25: shared, rare words. It does not answer the question or name a
-        cause. What you choose and type stays in this tab: this page does not upload or store it, and Forget, leaving or reloading clears it from the page.
+        supplement checks against both. Then it ranks their passages for your question with BM25: shared words, rarer ones counting more. Common words, from a fixed
+        list of English function words such as “the”, “what” and “with”, count too, and the page says when a card shares nothing else with your question. It does not
+        answer the question or name a
+        cause. This page's code does not upload or store what you choose and type. Forget or leaving clears it from the form and the cards; the retriever keeps its
+        copies until it reuses that memory, or the tab is reloaded or closed. The browser and its extensions are outside the page's control.
       </p>
     </div>
   </div>
@@ -256,7 +272,7 @@
         <button class:on={source === c.id} aria-pressed={source === c.id} onclick={() => useExample(c.id)}>{c.title}</button>
       {/each}
     </div>
-    <p class="or">or your own three files, read only in this tab:</p>
+    <p class="or">or your own three files, which this page reads in this tab:</p>
     <ul class="slots" role="list">
       {#each ROLES as r (r)}
         <li class:set={!!files[r] && source === "files"}>

@@ -73,7 +73,7 @@ func TestRunGivesTheStoredDemoViews(t *testing.T) {
 			t.Fatal(err)
 		}
 		c := strings.TrimPrefix(filepath.Base(p), "case-")[:1]
-		r := run(inputs(t, c), v.Question.Text)
+		r := run(inputs(t, c), v.Question.Text, retrieve.Schema)
 		if !bytes.Equal(r.View, stored) {
 			t.Errorf("%s: run differs from the stored view", filepath.Base(p))
 		}
@@ -131,7 +131,7 @@ func TestRunRefusesWhatTheCommandRefuses(t *testing.T) {
 		{"65 distinct words", a, words(65), "question_invalid"},
 		{"a repository name the supplement cannot use", [3][]byte{dotted(t), a[1], a[2]}, "npm error", "repository_name_unusable"},
 	} {
-		m := refusalOf(t, run(c.in, c.q))
+		m := refusalOf(t, run(c.in, c.q, retrieve.Schema))
 		if m["code"] != c.code {
 			t.Errorf("%s: code %v, want %s", c.name, m["code"], c.code)
 		}
@@ -156,7 +156,7 @@ func words(n int) string {
 func TestRunRanksAQuestionAtItsLimits(t *testing.T) {
 	a := inputs(t, "a")
 	for _, q := range []string{words(64), "npm " + strings.Repeat("?", retrieve.MaxQuestionBytes-4), strings.Repeat("x", 63) + "\U0001D41A"} {
-		if r := run(a, q); r.View == nil {
+		if r := run(a, q, retrieve.Schema); r.View == nil {
 			t.Errorf("%.20q: refused %+v", q, r.Refusal)
 		}
 	}
@@ -179,7 +179,7 @@ func TestBoundCutsAtTheCommandsLimit(t *testing.T) {
 	// A longer input is refused as the command refuses the bytes it reads.
 	a := inputs(t, "a")
 	big := append(bytes.Clone(a[0]), bytes.Repeat([]byte(" "), Limits[0]+100)...)
-	m := refusalOf(t, run([3][]byte{big, a[1], a[2]}, "npm error"))
+	m := refusalOf(t, run([3][]byte{big, a[1], a[2]}, "npm error", retrieve.Schema))
 	_, _, err := retrieve.Build(big[:Limits[0]+1], a[1], a[2], "npm error", retrieve.DefaultK)
 	var ref *retrieve.Refusal
 	if !errors.As(err, &ref) || m["code"] != ref.Code || m["validator_code"] != ref.ValidatorCode {
@@ -188,9 +188,12 @@ func TestBoundCutsAtTheCommandsLimit(t *testing.T) {
 }
 
 func TestSafelyTurnsAPanicIntoAFixedRefusal(t *testing.T) {
-	r := safely(func() result { panic("probe SECRET") })
-	if !r.recovered || r.View != nil || r.Refusal == nil || r.Refusal.Code != "build_failed" {
+	r := safely(retrieve.Refused, func() result { panic("probe SECRET") })
+	if !r.recovered || r.View != nil || r.Refusal == nil || r.Refusal.Code != "build_failed" || r.Refusal.Schema != retrieve.SummarySchema {
 		t.Fatalf("%+v", r)
+	}
+	if v1 := safely(retrieve.RefusedV1, func() result { panic("probe") }); !v1.recovered || v1.Refusal.Schema != retrieve.SummarySchemaV1 {
+		t.Errorf("a v1 request's panic: %+v", v1)
 	}
 	raw, _ := json.Marshal(r.Refusal)
 	if bytes.Contains(raw, []byte("SECRET")) {
@@ -199,7 +202,7 @@ func TestSafelyTurnsAPanicIntoAFixedRefusal(t *testing.T) {
 }
 
 func TestRunListsNoCardWhenNoWordIsShared(t *testing.T) {
-	r := run(inputs(t, "c"), "zebra quokka")
+	r := run(inputs(t, "c"), "zebra quokka", retrieve.Schema)
 	if r.View == nil {
 		t.Fatalf("refused: %+v", r.Refusal)
 	}
@@ -229,7 +232,7 @@ func TestRunNeverPanicsOrEchoesInput(t *testing.T) {
 			}
 			in[j] = b
 		}
-		r := run(in, "npm error install")
+		r := run(in, "npm error install", retrieve.Schema)
 		if r.recovered {
 			t.Fatalf("input %d: a panic was recovered", i)
 		}
@@ -243,6 +246,37 @@ func TestRunNeverPanicsOrEchoesInput(t *testing.T) {
 					t.Fatalf("a refusal repeats input bytes %q", piece)
 				}
 			}
+		}
+	}
+}
+
+// With the version aftergreen.retrieval.v1, run gives BuildV1's bytes for the
+// same inputs, and its refusals in summary v1; an unknown version gives the
+// fixed build_failed refusal, before any input is read.
+func TestRunBuildsV1AsBuildV1Does(t *testing.T) {
+	for _, c := range []string{"a", "b", "c"} {
+		in := inputs(t, c)
+		for _, q := range []string{"npm error engine", "the of", "zebra quokka", "Which steps changed with the workflow?"} {
+			r := run(in, q, retrieve.SchemaV1)
+			_, raw, err := retrieve.BuildV1(in[0], in[1], in[2], q, retrieve.DefaultK)
+			if err != nil || r.View == nil || !bytes.Equal(r.View, raw) {
+				t.Errorf("case %s %q: run v1 differs from BuildV1", c, q)
+			}
+		}
+	}
+	a, b := inputs(t, "a"), inputs(t, "b")
+	m := refusalOf(t, run([3][]byte{a[0], b[1], a[2]}, "npm error", retrieve.SchemaV1))
+	if m["schema"] != retrieve.SummarySchemaV1 || m["code"] != "reference_mismatch" {
+		t.Errorf("a v1 refusal: %v", m)
+	}
+	m = refusalOf(t, run(a, "tab\there", retrieve.SchemaV1))
+	if m["schema"] != retrieve.SummarySchemaV1 || m["code"] != "question_invalid" {
+		t.Errorf("a v1 question refusal: %v", m)
+	}
+	for _, schema := range []string{"", "aftergreen.retrieval.v2", "aftergreen.retrieval.v1 ", strings.Repeat("v", MaxSchemaBytes+1)} {
+		m := refusalOf(t, run(a, "npm error", schema))
+		if m["code"] != "build_failed" || m["schema"] != retrieve.SummarySchema {
+			t.Errorf("schema %q: %v", schema, m)
 		}
 	}
 }

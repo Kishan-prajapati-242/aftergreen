@@ -130,6 +130,29 @@ func TestDemoKeepsLabelsOut(t *testing.T) {
 			phrases = append(phrases, strings.ToLower(s.Note))
 		}
 	}
+	// The labels of the no-match evaluation (matches.json) are kept out too:
+	// their questions, reasons and notes.
+	var matches struct {
+		Questions []struct {
+			Question string `json:"question"`
+			Reason   string `json:"reason"`
+			Relevant []span `json:"relevant"`
+		} `json:"questions"`
+	}
+	mraw, err := os.ReadFile(filepath.Join(evalDir, "matches.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(mraw, &matches); err != nil || len(matches.Questions) == 0 {
+		t.Fatal("no labels read from matches.json")
+	}
+	for _, q := range matches.Questions {
+		questions[q.Question] = true
+		phrases = append(phrases, strings.ToLower(q.Question), strings.ToLower(q.Reason))
+		for _, s := range q.Relevant {
+			phrases = append(phrases, strings.ToLower(s.Note))
+		}
+	}
 	phrases = append(phrases, diagnoses...)
 	if len(questions) == 0 || len(diagnoses) == 0 {
 		t.Fatal("no labels read")
@@ -215,7 +238,7 @@ const examplesDir = "../../web/src/lib/examples"
 var exampleCases = []string{"case-a", "case-b", "case-c"}
 
 func TestWebExamples(t *testing.T) {
-	want := map[string]bool{"files.ts": true, "agreement.json": true}
+	want := map[string]bool{"files.ts": true, "agreement.json": true, "agreement-v1.json": true}
 	for _, c := range exampleCases {
 		for _, r := range []string{"failed", "baseline", "supplement"} {
 			name := c + "-" + r + ".json"

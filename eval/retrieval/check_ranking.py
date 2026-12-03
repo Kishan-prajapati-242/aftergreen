@@ -8,6 +8,13 @@ and reports each difference by question ID and card position. It uses only
 the standard library and makes no request.
 
     python3 -I eval/retrieval/check_ranking.py eval/retrieval RANKINGS.json
+    python3 -I eval/retrieval/check_ranking.py --matches eval/retrieval MATCHES-REPORT.json
+
+With --matches it recomputes, for each question of DIR/matches.json, the full
+ranking in the report of `aftergreen-retrieval-eval -matches`, and contract
+v1's members: the question's function words, taken from the list in
+contracts/retrieval-v1.md's own text, and content_matched, the number of
+matched passages that share a word other than a function word.
 
 Exit status: 0 when every ranking agrees, 1 when one differs, 2 for unusable
 arguments.
@@ -127,18 +134,19 @@ def passages(failed, baseline, supplement):
     return [p for p in out if p[6]]
 
 
-def rank(ps, question):
-    """Section 4: BM25, rounding, ties and the first k."""
+def rank(ps, question, function_words=frozenset()):
+    """Section 4: BM25, rounding, ties and the first k; and contract v1's
+    count of matched passages that share a word not in function_words."""
     q = question_tokens(question)
     n = len(ps)
     if n == 0:
-        return [], 0
+        return [], 0, 0
     df = {}
     for p in ps:
         for t in set(p[6]):
             df[t] = df.get(t, 0) + 1
     avgdl = sum(len(p[6]) for p in ps) / n
-    scored = []
+    scored, content = [], 0
     for number, p in enumerate(ps):
         s = 0.0
         for t in q:
@@ -150,17 +158,83 @@ def rank(ps, question):
         s = float(Decimal(s * 1e6).quantize(Decimal(1), rounding=ROUND_HALF_UP)) / 1e6
         if s > 0:
             scored.append((-s, INPUT_RANK[p[0]], SIDE_RANK[p[1]], KIND_RANK[p[3]], p[4], number, s))
+            if any(t in p[6] and t not in function_words for t in q):
+                content += 1
     scored.sort()
     cards = []
     for item in scored[:RANKED_K]:
         p = ps[item[5]]
         cards.append([p[0], p[1], p[2], str(p[4]), str(p[5]), "%.6f" % item[6]])
-    return cards, len(scored)
+    return cards, len(scored), content
+
+
+def contract_function_words(path):
+    """Contract v1 section 3.1's list, read from the contract's text."""
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    block = text.split("## 3.1 Function words", 1)[1].split("```text\n", 1)[1].split("```", 1)[0]
+    words = set()
+    for line in block.splitlines():
+        words.update(line.partition(": ")[2].split())
+    return frozenset(words)
+
+
+def case_passages(directory, case, loaded):
+    if case not in loaded:
+        docs = []
+        for part in ("failed", "baseline", "supplement"):
+            with open(os.path.join(directory, "inputs", "%s-%s.json" % (case, part)), encoding="utf-8") as f:
+                docs.append(json.load(f))
+        loaded[case] = passages(*docs)
+    return loaded[case]
+
+
+def check_matches(directory, report_path):
+    try:
+        words = contract_function_words(os.path.join(directory, "..", "..", "contracts", "retrieval-v1.md"))
+        with open(os.path.join(directory, "matches.json"), encoding="utf-8") as f:
+            labels = {q["id"]: q for q in json.load(f)["questions"]}
+        with open(report_path, encoding="utf-8") as f:
+            report = json.load(f)
+        loaded = {}
+        if sorted(r["id"] for r in report["questions"]) != sorted(labels):
+            raise ValueError("the report's questions are not matches.json's")
+        for r in report["questions"]:
+            if not CASE.fullmatch(r["case"]) or not QUERY.fullmatch(r["id"]) or labels[r["id"]]["case"] != r["case"]:
+                raise ValueError("an unexpected case or question ID")
+            case_passages(directory, r["case"], loaded)
+    except (OSError, ValueError, KeyError, TypeError, IndexError):
+        print("check_ranking.py: unusable report, labels, contract or inputs", file=sys.stderr)
+        return 2
+    if len(words) != 206:
+        print("check_ranking.py: the contract lists %d function words, not 206" % len(words), file=sys.stderr)
+        return 2
+    differences, cards = 0, 0
+    for r in report["questions"]:
+        ps = loaded[r["case"]]
+        question = labels[r["id"]]["question"]
+        mine, matched, content = rank(ps, question, words)
+        listed = [t for t in question_tokens(question) if t in words]
+        cards += len(mine)
+        if (len(ps), matched, content, listed) != (r["passages"], r["matched"], r["content_matched"], r["function_words"]):
+            differences += 1
+            print("%s: %d passages, %d matched, content_matched %d and function words %s here; %d, %d, %d and %s in the report"
+                  % (r["id"], len(ps), matched, content, listed, r["passages"], r["matched"], r["content_matched"], r["function_words"]))
+        for i in range(max(len(mine), len(r["cards"]))):
+            a = mine[i] if i < len(mine) else None
+            b = r["cards"][i] if i < len(r["cards"]) else None
+            if a != b:
+                differences += 1
+                print("%s: card %d is %s here and %s in the report" % (r["id"], i + 1, a, b))
+    print("%d questions, %d cards and their v1 counts recomputed, %d differences" % (len(report["questions"]), cards, differences))
+    return 1 if differences else 0
 
 
 def main(argv):
+    if len(argv) == 4 and argv[1] == "--matches":
+        return check_matches(argv[2], argv[3])
     if len(argv) != 3:
-        print("usage: check_ranking.py DIR RANKINGS.json", file=sys.stderr)
+        print("usage: check_ranking.py DIR RANKINGS.json | --matches DIR MATCHES-REPORT.json", file=sys.stderr)
         return 2
     try:
         with open(argv[2], encoding="utf-8") as f:
@@ -181,7 +255,7 @@ def main(argv):
     differences, cards = 0, 0
     for r in rankings:
         ps = loaded[r["case"]]
-        mine, matched = rank(ps, r["question"])
+        mine, matched, _ = rank(ps, r["question"])
         cards += len(mine)
         if len(ps) != r["passages"] or matched != r["matched"]:
             differences += 1

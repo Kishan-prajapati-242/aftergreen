@@ -1,10 +1,13 @@
 // Package retrieve builds an investigation retrieval view
-// (contracts/retrieval-v0.md). It indexes the included log lines of a failed
-// bundle and its baseline, and the kept, changed source lines and entries of
-// a source context supplement, as passages that never cross an omitted or
-// withheld line. It ranks them for one question with a deterministic BM25
-// baseline. A score is retrieval relevance, never a probability or a cause.
-// Nothing is fetched, and no model is used.
+// (contracts/retrieval-v0.md, and v1 in contracts/retrieval-v1.md). It
+// indexes the included log lines of a failed bundle and its baseline, and the
+// kept, changed source lines and entries of a source context supplement, as
+// passages that never cross an omitted or withheld line. It ranks them for
+// one question with a deterministic BM25 baseline. A score is retrieval
+// relevance, never a probability or a cause. A v1 view ranks exactly as v0
+// does, and also says which of the question's words are function words and
+// how many matched passages share any other word with it. Nothing is
+// fetched, and no model is used.
 package retrieve
 
 import "aftergreen/collector/source"
@@ -12,7 +15,9 @@ import "aftergreen/collector/source"
 // The view's constants (contract sections 3, 4 and 6).
 const (
 	Schema            = "aftergreen.retrieval.v0"
+	SchemaV1          = "aftergreen.retrieval.v1"
 	SummarySchema     = "aftergreen.retrieval-summary.v0"
+	SummarySchemaV1   = "aftergreen.retrieval-summary.v1"
 	Tokenizer         = "aftergreen.tokens.1"
 	PassageLines      = 8
 	K1                = 1.2
@@ -31,6 +36,11 @@ var Statements = []string{
 	"Source passages are the supplement's text of files it records as read at each run's head commit. A run's head SHA does not prove what its job checked out.",
 	"The baseline is a provisional success artifact. Nothing here shows that the two runs are comparable.",
 }
+
+// StatementsV1 are contract v1's statements: v0's four, then one about
+// function words.
+var StatementsV1 = append(append([]string{}, Statements...),
+	"Function words such as \"the\" and \"what\" count in the ranking as every word does. A passage that shares only function words with the question can still be listed, but that is not evidence that it bears on the question.")
 
 // The ranks used to break ties (section 4).
 var (
@@ -59,6 +69,10 @@ type View struct {
 type Question struct {
 	Text   string   `json:"text"`
 	Tokens []string `json:"tokens"`
+	// FunctionWords (v1 only) are the question's tokens that are function
+	// words, in byte order. A v1 view always writes it, as [] when there are
+	// none; a v0 view never does.
+	FunctionWords *[]string `json:"function_words,omitempty"`
 }
 
 type InputDoc struct {
@@ -111,6 +125,10 @@ type SourceCount struct {
 type Ranking struct {
 	Matched int `json:"matched"`
 	Listed  int `json:"listed"`
+	// ContentMatched (v1 only) counts the matched passages, listed or not,
+	// that hold a question token that is not a function word. A v1 view
+	// always writes it, 0 included; a v0 view never does.
+	ContentMatched *int `json:"content_matched,omitempty"`
 }
 
 type Span struct {

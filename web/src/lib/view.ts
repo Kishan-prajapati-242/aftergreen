@@ -1,14 +1,20 @@
-// The retrieval view contract v0 (contracts/retrieval-v0.md), as this
-// prototype reads it. parseView checks a view's shape and bounds before any
-// of it is shown, and refuses anything else with a fixed code and a pointer
-// made only of member names this contract defines and array indexes, so a
-// refusal never repeats the file's content.
+// The retrieval view contracts v0 and v1 (contracts/retrieval-v0.md and
+// retrieval-v1.md), as this prototype reads them. parseView checks a view's
+// shape and bounds before any of it is shown, and refuses anything else with
+// a fixed code and a pointer made only of member names these contracts define
+// and array indexes, so a refusal never repeats the file's content. A v1 view
+// ranks as v0 does and also names the question's function words and counts
+// the matched passages that share any other word; each version has its own
+// members.
 //
 // This is not the contract's check. Only the Go command can show that a view
 // follows from its inputs (aftergreen-retrieve -check VIEW FAILED BASELINE
 // SUPPLEMENT). A view opened in the browser is therefore unverified.
 
+import { FUNCTION_WORDS } from "./functionwords.ts";
+
 export const SCHEMA = "aftergreen.retrieval.v0";
+export const SCHEMA_V1 = "aftergreen.retrieval.v1";
 export const MAX_VIEW_BYTES = 4 << 20;
 export const MAX_CARDS = 50;
 export const PASSAGE_LINES = 8;
@@ -20,6 +26,12 @@ export const STATEMENTS = [
   "Log passages hold only included lines. Omitted and withheld lines are never shown or filled in, and no passage crosses one.",
   "Source passages are the supplement's text of files it records as read at each run's head commit. A run's head SHA does not prove what its job checked out.",
   "The baseline is a provisional success artifact. Nothing here shows that the two runs are comparable.",
+] as const;
+
+// Contract v1's statements: v0's four, then one about function words.
+export const STATEMENTS_V1 = [
+  ...STATEMENTS,
+  'Function words such as "the" and "what" count in the ranking as every word does. A passage that shares only function words with the question can still be listed, but that is not evidence that it bears on the question.',
 ] as const;
 
 export type Input = "failed_bundle" | "success_artifact" | "source_context";
@@ -100,9 +112,10 @@ export interface InputDoc {
 }
 
 export interface View {
-  schema: typeof SCHEMA;
+  schema: typeof SCHEMA | typeof SCHEMA_V1;
   statements: string[];
-  question: { text: string; tokens: string[] };
+  // function_words: v1 only; always present in a v1 view.
+  question: { text: string; tokens: string[]; function_words?: string[] };
   k: number;
   inputs: {
     failed: InputDoc;
@@ -110,7 +123,8 @@ export interface View {
     supplement: { schema: string; sha256: string; outcome: string; requests: number };
   };
   index: { tokenizer: string; passage_lines: number; k1: number; b: number; passages: number; sources: SourceRow[] };
-  ranking: { matched: number; listed: number };
+  // content_matched: v1 only; always present in a v1 view.
+  ranking: { matched: number; listed: number; content_matched?: number };
   cards: Card[];
 }
 
@@ -351,15 +365,28 @@ function card(x: unknown, at: string, i: number, tokens: string[]): Card {
 
 function check(x: unknown): View {
   const o = obj(x, "", ["schema", "statements", "question", "k", "inputs", "index", "ranking", "cards"], ["schema", "statements", "question", "k", "inputs", "index", "ranking", "cards"]);
-  if (o.schema !== SCHEMA) fail("/schema");
+  if (o.schema !== SCHEMA && o.schema !== SCHEMA_V1) fail("/schema");
+  const v1 = o.schema === SCHEMA_V1;
+  const want: readonly string[] = v1 ? STATEMENTS_V1 : STATEMENTS;
   const statements = arr(o.statements, "/statements", 8).map((s, i) => str(s, `/statements/${i}`, 1024));
-  if (statements.length !== STATEMENTS.length || statements.some((s, i) => s !== STATEMENTS[i])) throw new Refusal("statements_differ", "/statements");
-  const q = obj(o.question, "/question", ["text", "tokens"], ["text", "tokens"]);
+  if (statements.length !== want.length || statements.some((s, i) => s !== want[i])) throw new Refusal("statements_differ", "/statements");
+  const qMembers = v1 ? ["text", "tokens", "function_words"] : ["text", "tokens"];
+  const q = obj(o.question, "/question", qMembers, qMembers);
   const text = str(q.text, "/question/text", 512);
   if (new TextEncoder().encode(text).length > 512 || /\p{Cc}/u.test(text)) fail("/question/text");
   const tokens = arr(q.tokens, "/question/tokens", 64).map((t, i) => str(t, `/question/tokens/${i}`, 128, TOKEN));
   if (tokens.length === 0) fail("/question/tokens");
   sorted(tokens, "/question/tokens");
+  // v1: the question's function words, a subset of its tokens in byte order.
+  let functionWords: string[] | undefined;
+  if (v1) {
+    functionWords = arr(q.function_words, "/question/function_words", 64).map((t, i) => str(t, `/question/function_words/${i}`, 128, TOKEN));
+    sorted(functionWords, "/question/function_words");
+    if (functionWords.some((w) => !tokens.includes(w))) fail("/question/function_words");
+    // They are exactly the question's tokens on contract v1's list.
+    const listed = tokens.filter((t) => FUNCTION_WORDS.has(t));
+    if (listed.length !== functionWords.length || listed.some((t, i) => t !== functionWords![i])) fail("/question/function_words");
+  }
   const k = int(o.k, "/k", 1, MAX_CARDS);
   const inp = obj(o.inputs, "/inputs", ["failed", "baseline", "supplement"], ["failed", "baseline", "supplement"]);
   const sup = obj(inp.supplement, "/inputs/supplement", ["schema", "sha256", "outcome", "requests"], ["schema", "sha256", "outcome", "requests"]);
@@ -385,16 +412,34 @@ function check(x: unknown): View {
   for (const s of SOURCE_KINDS) for (const side of ["failed", "baseline"] as const) wants.push({ input: "source_context", side, source: s });
   const sources = rows.map((r, i) => sourceRow(r, `/index/sources/${i}`, wants[i]));
   const index = { tokenizer: "aftergreen.tokens.1", passage_lines: PASSAGE_LINES, k1: 1.2, b: 0.75, passages: int(ix.passages, "/index/passages", 0, 1e6), sources };
-  const rk = obj(o.ranking, "/ranking", ["matched", "listed"], ["matched", "listed"]);
-  const ranking = { matched: int(rk.matched, "/ranking/matched", 0, 1e6), listed: int(rk.listed, "/ranking/listed", 0, k) };
+  const rMembers = v1 ? ["matched", "listed", "content_matched"] : ["matched", "listed"];
+  const rk = obj(o.ranking, "/ranking", rMembers, rMembers);
+  const matched = int(rk.matched, "/ranking/matched", 0, 1e6);
+  const ranking: View["ranking"] = { matched, listed: int(rk.listed, "/ranking/listed", 0, k) };
+  if (v1) ranking.content_matched = int(rk.content_matched, "/ranking/content_matched", 0, matched);
   const cards = arr(o.cards, "/cards", MAX_CARDS).map((c, i) => card(c, `/cards/${i}`, i, tokens));
   if (cards.length !== ranking.listed || ranking.matched < ranking.listed || ranking.matched > index.passages) fail("/ranking");
+  // The first k matched passages are listed (section 4 of both versions).
+  if (ranking.listed !== Math.min(k, ranking.matched)) fail("/ranking/listed");
   for (let i = 1; i < cards.length; i++) if (cards[i].score > cards[i - 1].score) fail(`/cards/${i}/score`);
   // A card's source must be one of the view's rows, of its input and side.
   for (const [i, c] of cards.entries()) {
     if (!sources.some((r) => r.input === c.input && r.side === c.side && r.source === c.source && r.passages > 0)) fail(`/cards/${i}/source`);
   }
-  return { schema: SCHEMA, statements, question: { text, tokens }, k, inputs, index, ranking, cards };
+  // v1: content_matched counts every matched passage that shares a word other
+  // than a function word, so it covers the listed ones that do, and equals
+  // their number when every match is listed.
+  if (v1 && functionWords) {
+    const cm = ranking.content_matched!;
+    const other = cards.filter((c) => c.matched_terms.some((t) => !functionWords!.includes(t))).length;
+    if (other > cm || (ranking.listed === ranking.matched && other !== cm)) fail("/ranking/content_matched");
+    if ((functionWords.length === 0 && cm !== ranking.matched) || (functionWords.length === tokens.length && cm !== 0)) fail("/ranking/content_matched");
+    // A listed card that shares only function words is a matched passage
+    // without another word, so those cards bound content_matched from above.
+    if (cm > ranking.matched - (ranking.listed - other)) fail("/ranking/content_matched");
+  }
+  const question = v1 ? { text, tokens, function_words: functionWords } : { text, tokens };
+  return { schema: v1 ? SCHEMA_V1 : SCHEMA, statements, question, k, inputs, index, ranking, cards };
 }
 
 // parseView checks a parsed value.

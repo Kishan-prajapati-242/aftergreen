@@ -2,15 +2,26 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { LIMITS, MAX_QUESTION_BYTES, REFUSALS, precheck, questionBytes, rank, readBounded, type Retrieve } from "./ask.ts";
+import { SCHEMA, SCHEMA_V1 } from "./view.ts";
 
 const demo = readFileSync(new URL("./demo/views/case-a-1.json", import.meta.url));
 const some = { failed: new Uint8Array([1]), baseline: new Uint8Array([2]), supplement: new Uint8Array([3]) };
 const answer = (out: ReturnType<Retrieve>): Retrieve => () => out;
 
 test("a view from the retriever passes the page's shape check", () => {
-  const r = rank(answer({ view: new Uint8Array(demo) }), some, "anything");
+  const r = rank(answer({ view: new Uint8Array(demo) }), some, "anything", SCHEMA);
   assert.equal(r.ok, true);
   if (r.ok) assert.equal(r.view.cards.length, 8);
+});
+
+// The page asks for contract v1, and takes no view of another version: a v0
+// view, which marks no common word, is refused.
+test("the page asks for v1 and refuses a view of another version", () => {
+  let asked = "";
+  const recording: Retrieve = (_f, _b, _s, _q, schema) => ((asked = new TextDecoder().decode(schema)), { view: new Uint8Array(demo) });
+  const r = rank(recording, some, "anything");
+  assert.equal(asked, SCHEMA_V1);
+  assert.deepEqual(r, { ok: false, code: "view_unreadable", details: [] });
 });
 
 test("without all three files nothing is ranked", () => {

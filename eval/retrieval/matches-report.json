@@ -1,0 +1,2733 @@
+{
+  "schema": "aftergreen.retrieval-eval-matches-report.v0",
+  "about": [
+    "Synthetic and evaluator-only: questions on the three invented cases, with and without evidence in the files that bears on them. The coding agent that also wrote the ranker and this change wrote and labeled them; a second agent reviewed the labels before any result. No person has reviewed them.",
+    "For each question the evaluator builds the v0 view and the v1 view (contracts/retrieval-v1.md). v1 ranks exactly as v0 does; it also counts the matched passages that share a word other than a function word with the question.",
+    "A view's outcome is no_match when no passage matched, common_words_only (v1 only) when every matched passage shares only function words with the question, and listed otherwise. It is right for a question without useful evidence when it is no_match or common_words_only, and for a question with useful evidence when it is listed and a card of the default view (k = 10) hits a relevant span: same input, side and source, and overlapping lines.",
+    "Here every outcome follows from which words a question shares with the files, since no question matches more passages than the default view lists. So the counts check that the specified behaviour is implemented on the questions the author chose; they restate that choice of questions and do not measure a benefit for questions people ask."
+  ],
+  "matches_sha256": "ce52685e2f1e4d1f83d2b1fc56611309b70db780796a470148d42a45aea3210b",
+  "function_words": "aftergreen.function-words.1",
+  "totals": {
+    "category": "all",
+    "questions": 47,
+    "useful_evidence": 23,
+    "right_v0": 23,
+    "right_v1": 33,
+    "right_only_v1": 14,
+    "right_only_v0": 4
+  },
+  "categories": [
+    {
+      "category": "outside_common_words",
+      "questions": 13,
+      "useful_evidence": 0,
+      "right_v0": 0,
+      "right_v1": 13,
+      "right_only_v1": 13,
+      "right_only_v0": 0
+    },
+    {
+      "category": "outside_shared_word",
+      "questions": 7,
+      "useful_evidence": 0,
+      "right_v0": 0,
+      "right_v1": 0,
+      "right_only_v1": 0,
+      "right_only_v0": 0
+    },
+    {
+      "category": "outside_no_shared_word",
+      "questions": 3,
+      "useful_evidence": 0,
+      "right_v0": 3,
+      "right_v1": 3,
+      "right_only_v1": 0,
+      "right_only_v0": 0
+    },
+    {
+      "category": "technical",
+      "questions": 9,
+      "useful_evidence": 9,
+      "right_v0": 9,
+      "right_v1": 9,
+      "right_only_v1": 0,
+      "right_only_v0": 0
+    },
+    {
+      "category": "short_term",
+      "questions": 6,
+      "useful_evidence": 6,
+      "right_v0": 6,
+      "right_v1": 6,
+      "right_only_v1": 0,
+      "right_only_v0": 0
+    },
+    {
+      "category": "vague_answerable",
+      "questions": 4,
+      "useful_evidence": 4,
+      "right_v0": 2,
+      "right_v1": 0,
+      "right_only_v1": 0,
+      "right_only_v0": 2
+    },
+    {
+      "category": "non_english",
+      "questions": 2,
+      "useful_evidence": 1,
+      "right_v0": 0,
+      "right_v1": 1,
+      "right_only_v1": 1,
+      "right_only_v0": 0
+    },
+    {
+      "category": "listed_word_evidence",
+      "questions": 2,
+      "useful_evidence": 2,
+      "right_v0": 2,
+      "right_v1": 0,
+      "right_only_v1": 0,
+      "right_only_v0": 2
+    },
+    {
+      "category": "mixed",
+      "questions": 1,
+      "useful_evidence": 1,
+      "right_v0": 1,
+      "right_v1": 1,
+      "right_only_v1": 0,
+      "right_only_v0": 0
+    }
+  ],
+  "relevant_cards": 28,
+  "relevant_cards_function_only": 6,
+  "labeled_queries": {
+    "questions": 12,
+    "common_words_only": []
+  },
+  "questions": [
+    {
+      "id": "m1",
+      "case": "case-a",
+      "category": "outside_common_words",
+      "expected": "no_useful_evidence",
+      "passages": 13,
+      "matched": 3,
+      "content_matched": 0,
+      "function_words": [
+        "the",
+        "was",
+        "what"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": false
+      },
+      "v1": {
+        "outcome": "common_words_only",
+        "right": true
+      },
+      "listed": 3,
+      "listed_function_only": 3,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": [
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "9",
+          "16",
+          "1.473544"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "25",
+          "29",
+          "1.359762"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "49",
+          "56",
+          "1.232835"
+        ]
+      ]
+    },
+    {
+      "id": "m2",
+      "case": "case-a",
+      "category": "outside_common_words",
+      "expected": "no_useful_evidence",
+      "passages": 13,
+      "matched": 1,
+      "content_matched": 0,
+      "function_words": [
+        "did",
+        "they",
+        "this",
+        "why"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": false
+      },
+      "v1": {
+        "outcome": "common_words_only",
+        "right": true
+      },
+      "listed": 1,
+      "listed_function_only": 1,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "41",
+          "48",
+          "1.816755"
+        ]
+      ]
+    },
+    {
+      "id": "m3",
+      "case": "case-a",
+      "category": "outside_common_words",
+      "expected": "no_useful_evidence",
+      "passages": 13,
+      "matched": 6,
+      "content_matched": 0,
+      "function_words": [
+        "is",
+        "the",
+        "what",
+        "with"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": false
+      },
+      "v1": {
+        "outcome": "common_words_only",
+        "right": true
+      },
+      "listed": 6,
+      "listed_function_only": 6,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": [
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "1",
+          "8",
+          "2.178207"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "41",
+          "48",
+          "1.944738"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "1",
+          "5",
+          "1.896796"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "9",
+          "16",
+          "1.473544"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "25",
+          "29",
+          "1.359762"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "49",
+          "56",
+          "1.232835"
+        ]
+      ]
+    },
+    {
+      "id": "m4",
+      "case": "case-a",
+      "category": "outside_shared_word",
+      "expected": "no_useful_evidence",
+      "passages": 13,
+      "matched": 9,
+      "content_matched": 8,
+      "function_words": [
+        "is",
+        "of",
+        "the",
+        "which"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": false
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": false
+      },
+      "listed": 9,
+      "listed_function_only": 1,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "41",
+          "48",
+          "3.725985"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "49",
+          "56",
+          "1.864861"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "25",
+          "29",
+          "1.849203"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "9",
+          "16",
+          "1.473544"
+        ],
+        [
+          "source_context",
+          "failed",
+          "workflow",
+          "10",
+          "10",
+          "0.808541"
+        ],
+        [
+          "source_context",
+          "baseline",
+          "workflow",
+          "10",
+          "10",
+          "0.808541"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "1",
+          "8",
+          "0.784037"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "1",
+          "5",
+          "0.682744"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "17",
+          "24",
+          "0.584765"
+        ]
+      ]
+    },
+    {
+      "id": "m5",
+      "case": "case-a",
+      "category": "outside_shared_word",
+      "expected": "no_useful_evidence",
+      "passages": 13,
+      "matched": 4,
+      "content_matched": 1,
+      "function_words": [
+        "for",
+        "is",
+        "the",
+        "what"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": false
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": false
+      },
+      "listed": 4,
+      "listed_function_only": 3,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "41",
+          "48",
+          "4.469499"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "9",
+          "16",
+          "1.473544"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "25",
+          "29",
+          "1.359762"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "49",
+          "56",
+          "1.232835"
+        ]
+      ]
+    },
+    {
+      "id": "m6",
+      "case": "case-a",
+      "category": "outside_no_shared_word",
+      "expected": "no_useful_evidence",
+      "passages": 13,
+      "matched": 0,
+      "content_matched": 0,
+      "function_words": [
+        "are",
+        "how",
+        "there",
+        "you"
+      ],
+      "v0": {
+        "outcome": "no_match",
+        "right": true
+      },
+      "v1": {
+        "outcome": "no_match",
+        "right": true
+      },
+      "listed": 0,
+      "listed_function_only": 0,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": []
+    },
+    {
+      "id": "m7",
+      "case": "case-a",
+      "category": "technical",
+      "expected": "useful_evidence",
+      "passages": 13,
+      "matched": 9,
+      "content_matched": 9,
+      "function_words": [
+        "did",
+        "the",
+        "which"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": true
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": true
+      },
+      "listed": 9,
+      "listed_function_only": 0,
+      "relevant_cards": 1,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": 7,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "49",
+          "56",
+          "3.396921"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "9",
+          "16",
+          "2.988738"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "17",
+          "24",
+          "2.603665"
+        ],
+        [
+          "source_context",
+          "failed",
+          "workflow",
+          "10",
+          "10",
+          "2.322450"
+        ],
+        [
+          "source_context",
+          "baseline",
+          "workflow",
+          "10",
+          "10",
+          "2.322450"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "1",
+          "8",
+          "2.252065"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "41",
+          "48",
+          "2.033867"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "25",
+          "29",
+          "1.849203"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "1",
+          "5",
+          "0.682744"
+        ]
+      ]
+    },
+    {
+      "id": "m8",
+      "case": "case-a",
+      "category": "technical",
+      "expected": "useful_evidence",
+      "passages": 13,
+      "matched": 9,
+      "content_matched": 9,
+      "function_words": [
+        "in",
+        "which"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": true
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": true
+      },
+      "listed": 9,
+      "listed_function_only": 0,
+      "relevant_cards": 3,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": 1,
+      "cards": [
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "17",
+          "24",
+          "9.890646"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "49",
+          "56",
+          "7.807550"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "25",
+          "29",
+          "2.816269"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "57",
+          "60",
+          "2.647498"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "41",
+          "48",
+          "1.993891"
+        ],
+        [
+          "source_context",
+          "failed",
+          "workflow",
+          "10",
+          "10",
+          "0.808541"
+        ],
+        [
+          "source_context",
+          "baseline",
+          "workflow",
+          "10",
+          "10",
+          "0.808541"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "1",
+          "8",
+          "0.784037"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "1",
+          "5",
+          "0.682744"
+        ]
+      ]
+    },
+    {
+      "id": "m9",
+      "case": "case-a",
+      "category": "technical",
+      "expected": "useful_evidence",
+      "passages": 13,
+      "matched": 8,
+      "content_matched": 6,
+      "function_words": [
+        "the",
+        "was",
+        "where"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": true
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": true
+      },
+      "listed": 8,
+      "listed_function_only": 2,
+      "relevant_cards": 1,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": 1,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "41",
+          "48",
+          "5.930964"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "9",
+          "16",
+          "2.289088"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "25",
+          "29",
+          "1.359762"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "17",
+          "24",
+          "1.334478"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "25",
+          "32",
+          "1.291569"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "33",
+          "40",
+          "1.291569"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "49",
+          "56",
+          "1.232835"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "17",
+          "24",
+          "1.173294"
+        ]
+      ]
+    },
+    {
+      "id": "m10",
+      "case": "case-a",
+      "category": "short_term",
+      "expected": "useful_evidence",
+      "passages": 13,
+      "matched": 1,
+      "content_matched": 1,
+      "function_words": [],
+      "v0": {
+        "outcome": "listed",
+        "right": true
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": true
+      },
+      "listed": 1,
+      "listed_function_only": 0,
+      "relevant_cards": 1,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": 1,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "41",
+          "48",
+          "3.133354"
+        ]
+      ]
+    },
+    {
+      "id": "m11",
+      "case": "case-a",
+      "category": "short_term",
+      "expected": "useful_evidence",
+      "passages": 13,
+      "matched": 6,
+      "content_matched": 6,
+      "function_words": [],
+      "v0": {
+        "outcome": "listed",
+        "right": true
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": true
+      },
+      "listed": 6,
+      "listed_function_only": 0,
+      "relevant_cards": 2,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": 1,
+      "cards": [
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "17",
+          "24",
+          "3.807766"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "17",
+          "24",
+          "3.446353"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "41",
+          "48",
+          "1.461465"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "25",
+          "32",
+          "1.291569"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "33",
+          "40",
+          "1.291569"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "9",
+          "16",
+          "0.815544"
+        ]
+      ]
+    },
+    {
+      "id": "m12",
+      "case": "case-a",
+      "category": "vague_answerable",
+      "expected": "useful_evidence",
+      "passages": 13,
+      "matched": 1,
+      "content_matched": 0,
+      "function_words": [
+        "is",
+        "it",
+        "not",
+        "why"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": true
+      },
+      "v1": {
+        "outcome": "common_words_only",
+        "right": false
+      },
+      "listed": 1,
+      "listed_function_only": 1,
+      "relevant_cards": 1,
+      "relevant_cards_function_only": 1,
+      "first_hit_rank": 1,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "41",
+          "48",
+          "2.652744"
+        ]
+      ]
+    },
+    {
+      "id": "m13",
+      "case": "case-b",
+      "category": "outside_common_words",
+      "expected": "no_useful_evidence",
+      "passages": 12,
+      "matched": 3,
+      "content_matched": 0,
+      "function_words": [
+        "for",
+        "is",
+        "the",
+        "who"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": false
+      },
+      "v1": {
+        "outcome": "common_words_only",
+        "right": true
+      },
+      "listed": 3,
+      "listed_function_only": 3,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "17",
+          "24",
+          "2.828902"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "25",
+          "28",
+          "1.005104"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "25",
+          "29",
+          "0.970460"
+        ]
+      ]
+    },
+    {
+      "id": "m14",
+      "case": "case-b",
+      "category": "outside_common_words",
+      "expected": "no_useful_evidence",
+      "passages": 12,
+      "matched": 3,
+      "content_matched": 0,
+      "function_words": [
+        "the",
+        "was",
+        "why"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": false
+      },
+      "v1": {
+        "outcome": "common_words_only",
+        "right": true
+      },
+      "listed": 3,
+      "listed_function_only": 3,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "25",
+          "28",
+          "1.005104"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "25",
+          "29",
+          "0.970460"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "17",
+          "24",
+          "0.789128"
+        ]
+      ]
+    },
+    {
+      "id": "m15",
+      "case": "case-b",
+      "category": "outside_common_words",
+      "expected": "no_useful_evidence",
+      "passages": 12,
+      "matched": 1,
+      "content_matched": 0,
+      "function_words": [
+        "any",
+        "anywhere",
+        "is",
+        "of",
+        "this"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": false
+      },
+      "v1": {
+        "outcome": "common_words_only",
+        "right": true
+      },
+      "listed": 1,
+      "listed_function_only": 1,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "17",
+          "24",
+          "4.079547"
+        ]
+      ]
+    },
+    {
+      "id": "m16",
+      "case": "case-b",
+      "category": "outside_shared_word",
+      "expected": "no_useful_evidence",
+      "passages": 12,
+      "matched": 3,
+      "content_matched": 1,
+      "function_words": [
+        "how",
+        "many",
+        "this",
+        "up"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": false
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": false
+      },
+      "listed": 3,
+      "listed_function_only": 2,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "17",
+          "24",
+          "2.518915"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "25",
+          "28",
+          "1.262833"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "25",
+          "29",
+          "1.219306"
+        ]
+      ]
+    },
+    {
+      "id": "m17",
+      "case": "case-b",
+      "category": "outside_shared_word",
+      "expected": "no_useful_evidence",
+      "passages": 12,
+      "matched": 3,
+      "content_matched": 1,
+      "function_words": [
+        "does",
+        "of",
+        "the",
+        "which"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": false
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": false
+      },
+      "listed": 3,
+      "listed_function_only": 2,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "17",
+          "24",
+          "5.683034"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "25",
+          "28",
+          "1.005104"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "25",
+          "29",
+          "0.970460"
+        ]
+      ]
+    },
+    {
+      "id": "m18",
+      "case": "case-b",
+      "category": "outside_no_shared_word",
+      "expected": "no_useful_evidence",
+      "passages": 12,
+      "matched": 0,
+      "content_matched": 0,
+      "function_words": [
+        "can",
+        "you"
+      ],
+      "v0": {
+        "outcome": "no_match",
+        "right": true
+      },
+      "v1": {
+        "outcome": "no_match",
+        "right": true
+      },
+      "listed": 0,
+      "listed_function_only": 0,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": []
+    },
+    {
+      "id": "m19",
+      "case": "case-b",
+      "category": "technical",
+      "expected": "useful_evidence",
+      "passages": 12,
+      "matched": 3,
+      "content_matched": 1,
+      "function_words": [
+        "has",
+        "of",
+        "the",
+        "which"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": true
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": true
+      },
+      "listed": 3,
+      "listed_function_only": 2,
+      "relevant_cards": 1,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": 1,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "17",
+          "24",
+          "13.239779"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "25",
+          "28",
+          "1.005104"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "25",
+          "29",
+          "0.970460"
+        ]
+      ]
+    },
+    {
+      "id": "m20",
+      "case": "case-b",
+      "category": "technical",
+      "expected": "useful_evidence",
+      "passages": 12,
+      "matched": 6,
+      "content_matched": 4,
+      "function_words": [
+        "does",
+        "the",
+        "which"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": true
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": true
+      },
+      "listed": 6,
+      "listed_function_only": 2,
+      "relevant_cards": 2,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": 1,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "17",
+          "24",
+          "3.079285"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "9",
+          "16",
+          "2.556083"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "9",
+          "16",
+          "2.556083"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "17",
+          "24",
+          "1.767655"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "25",
+          "28",
+          "1.005104"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "25",
+          "29",
+          "0.970460"
+        ]
+      ]
+    },
+    {
+      "id": "m21",
+      "case": "case-b",
+      "category": "technical",
+      "expected": "useful_evidence",
+      "passages": 12,
+      "matched": 6,
+      "content_matched": 6,
+      "function_words": [
+        "which"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": true
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": true
+      },
+      "listed": 6,
+      "listed_function_only": 0,
+      "relevant_cards": 2,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": 1,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "9",
+          "16",
+          "2.556083"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "9",
+          "16",
+          "2.556083"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "17",
+          "24",
+          "1.137443"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "25",
+          "28",
+          "0.812603"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "25",
+          "29",
+          "0.784594"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "17",
+          "24",
+          "0.637992"
+        ]
+      ]
+    },
+    {
+      "id": "m22",
+      "case": "case-b",
+      "category": "short_term",
+      "expected": "useful_evidence",
+      "passages": 12,
+      "matched": 1,
+      "content_matched": 1,
+      "function_words": [],
+      "v0": {
+        "outcome": "listed",
+        "right": true
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": true
+      },
+      "listed": 1,
+      "listed_function_only": 0,
+      "relevant_cards": 1,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": 1,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "17",
+          "24",
+          "1.298679"
+        ]
+      ]
+    },
+    {
+      "id": "m23",
+      "case": "case-b",
+      "category": "short_term",
+      "expected": "useful_evidence",
+      "passages": 12,
+      "matched": 2,
+      "content_matched": 2,
+      "function_words": [],
+      "v0": {
+        "outcome": "listed",
+        "right": true
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": true
+      },
+      "listed": 2,
+      "listed_function_only": 0,
+      "relevant_cards": 2,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": 1,
+      "cards": [
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "17",
+          "24",
+          "1.767655"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "17",
+          "24",
+          "0.991477"
+        ]
+      ]
+    },
+    {
+      "id": "m24",
+      "case": "case-b",
+      "category": "vague_answerable",
+      "expected": "useful_evidence",
+      "passages": 12,
+      "matched": 1,
+      "content_matched": 0,
+      "function_words": [
+        "here",
+        "is",
+        "not",
+        "what"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": true
+      },
+      "v1": {
+        "outcome": "common_words_only",
+        "right": false
+      },
+      "listed": 1,
+      "listed_function_only": 1,
+      "relevant_cards": 1,
+      "relevant_cards_function_only": 1,
+      "first_hit_rank": 1,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "17",
+          "24",
+          "4.079547"
+        ]
+      ]
+    },
+    {
+      "id": "m25",
+      "case": "case-c",
+      "category": "outside_common_words",
+      "expected": "no_useful_evidence",
+      "passages": 10,
+      "matched": 3,
+      "content_matched": 0,
+      "function_words": [
+        "is",
+        "of",
+        "the",
+        "what"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": false
+      },
+      "v1": {
+        "outcome": "common_words_only",
+        "right": true
+      },
+      "listed": 3,
+      "listed_function_only": 3,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "69",
+          "75",
+          "1.619712"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "20",
+          "26",
+          "1.057860"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "119",
+          "126",
+          "0.997179"
+        ]
+      ]
+    },
+    {
+      "id": "m26",
+      "case": "case-c",
+      "category": "outside_common_words",
+      "expected": "no_useful_evidence",
+      "passages": 10,
+      "matched": 2,
+      "content_matched": 0,
+      "function_words": [
+        "does",
+        "the",
+        "this",
+        "to",
+        "why"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": false
+      },
+      "v1": {
+        "outcome": "common_words_only",
+        "right": true
+      },
+      "listed": 2,
+      "listed_function_only": 2,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": [
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "20",
+          "26",
+          "2.115719"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "119",
+          "126",
+          "1.994359"
+        ]
+      ]
+    },
+    {
+      "id": "m27",
+      "case": "case-c",
+      "category": "outside_common_words",
+      "expected": "no_useful_evidence",
+      "passages": 10,
+      "matched": 2,
+      "content_matched": 0,
+      "function_words": [
+        "before",
+        "it",
+        "the",
+        "who",
+        "will"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": false
+      },
+      "v1": {
+        "outcome": "common_words_only",
+        "right": true
+      },
+      "listed": 2,
+      "listed_function_only": 2,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": [
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "20",
+          "26",
+          "2.115719"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "119",
+          "126",
+          "1.994359"
+        ]
+      ]
+    },
+    {
+      "id": "m28",
+      "case": "case-c",
+      "category": "outside_shared_word",
+      "expected": "no_useful_evidence",
+      "passages": 10,
+      "matched": 3,
+      "content_matched": 1,
+      "function_words": [
+        "does",
+        "how",
+        "much",
+        "the"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": false
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": false
+      },
+      "listed": 3,
+      "listed_function_only": 2,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "69",
+          "75",
+          "1.619712"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "20",
+          "26",
+          "1.057860"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "119",
+          "126",
+          "0.997179"
+        ]
+      ]
+    },
+    {
+      "id": "m29",
+      "case": "case-c",
+      "category": "outside_shared_word",
+      "expected": "no_useful_evidence",
+      "passages": 10,
+      "matched": 3,
+      "content_matched": 2,
+      "function_words": [
+        "is",
+        "the"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": false
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": false
+      },
+      "listed": 3,
+      "listed_function_only": 1,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "111",
+          "118",
+          "3.770621"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "119",
+          "126",
+          "2.338165"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "20",
+          "26",
+          "1.057860"
+        ]
+      ]
+    },
+    {
+      "id": "m30",
+      "case": "case-c",
+      "category": "outside_no_shared_word",
+      "expected": "no_useful_evidence",
+      "passages": 10,
+      "matched": 0,
+      "content_matched": 0,
+      "function_words": [
+        "for"
+      ],
+      "v0": {
+        "outcome": "no_match",
+        "right": true
+      },
+      "v1": {
+        "outcome": "no_match",
+        "right": true
+      },
+      "listed": 0,
+      "listed_function_only": 0,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": []
+    },
+    {
+      "id": "m31",
+      "case": "case-c",
+      "category": "technical",
+      "expected": "useful_evidence",
+      "passages": 10,
+      "matched": 3,
+      "content_matched": 3,
+      "function_words": [
+        "did",
+        "the",
+        "what"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": true
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": true
+      },
+      "listed": 3,
+      "listed_function_only": 0,
+      "relevant_cards": 1,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": 1,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "69",
+          "75",
+          "3.985093"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "20",
+          "26",
+          "2.115719"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "119",
+          "126",
+          "1.994359"
+        ]
+      ]
+    },
+    {
+      "id": "m32",
+      "case": "case-c",
+      "category": "technical",
+      "expected": "useful_evidence",
+      "passages": 10,
+      "matched": 5,
+      "content_matched": 5,
+      "function_words": [
+        "did"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": true
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": true
+      },
+      "listed": 5,
+      "listed_function_only": 0,
+      "relevant_cards": 2,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": 2,
+      "cards": [
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "9",
+          "16",
+          "1.359066"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "119",
+          "126",
+          "1.340986"
+        ],
+        [
+          "source_context",
+          "failed",
+          "workflow",
+          "10",
+          "10",
+          "1.294749"
+        ],
+        [
+          "source_context",
+          "baseline",
+          "workflow",
+          "10",
+          "10",
+          "1.294749"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "69",
+          "75",
+          "1.253482"
+        ]
+      ]
+    },
+    {
+      "id": "m33",
+      "case": "case-c",
+      "category": "technical",
+      "expected": "useful_evidence",
+      "passages": 10,
+      "matched": 3,
+      "content_matched": 1,
+      "function_words": [
+        "at",
+        "how",
+        "many",
+        "the",
+        "were"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": true
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": true
+      },
+      "listed": 3,
+      "listed_function_only": 2,
+      "relevant_cards": 1,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": 1,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "111",
+          "118",
+          "7.541241"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "20",
+          "26",
+          "1.057860"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "119",
+          "126",
+          "0.997179"
+        ]
+      ]
+    },
+    {
+      "id": "m34",
+      "case": "case-c",
+      "category": "short_term",
+      "expected": "useful_evidence",
+      "passages": 10,
+      "matched": 5,
+      "content_matched": 5,
+      "function_words": [],
+      "v0": {
+        "outcome": "listed",
+        "right": true
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": true
+      },
+      "listed": 5,
+      "listed_function_only": 0,
+      "relevant_cards": 1,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": 1,
+      "cards": [
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "9",
+          "16",
+          "3.611873"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "1",
+          "8",
+          "2.094477"
+        ],
+        [
+          "source_context",
+          "failed",
+          "workflow",
+          "10",
+          "10",
+          "1.294749"
+        ],
+        [
+          "source_context",
+          "baseline",
+          "workflow",
+          "10",
+          "10",
+          "1.294749"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "69",
+          "75",
+          "1.253482"
+        ]
+      ]
+    },
+    {
+      "id": "m35",
+      "case": "case-c",
+      "category": "short_term",
+      "expected": "useful_evidence",
+      "passages": 10,
+      "matched": 1,
+      "content_matched": 1,
+      "function_words": [],
+      "v0": {
+        "outcome": "listed",
+        "right": true
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": true
+      },
+      "listed": 1,
+      "listed_function_only": 0,
+      "relevant_cards": 1,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": 1,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "119",
+          "126",
+          "2.681971"
+        ]
+      ]
+    },
+    {
+      "id": "m36",
+      "case": "case-c",
+      "category": "vague_answerable",
+      "expected": "useful_evidence",
+      "passages": 10,
+      "matched": 0,
+      "content_matched": 0,
+      "function_words": [
+        "did",
+        "it",
+        "why"
+      ],
+      "v0": {
+        "outcome": "no_match",
+        "right": false
+      },
+      "v1": {
+        "outcome": "no_match",
+        "right": false
+      },
+      "listed": 0,
+      "listed_function_only": 0,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": []
+    },
+    {
+      "id": "m37",
+      "case": "case-a",
+      "category": "outside_common_words",
+      "expected": "no_useful_evidence",
+      "passages": 13,
+      "matched": 3,
+      "content_matched": 0,
+      "function_words": [
+        "the"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": false
+      },
+      "v1": {
+        "outcome": "common_words_only",
+        "right": true
+      },
+      "listed": 3,
+      "listed_function_only": 3,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": [
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "9",
+          "16",
+          "1.473544"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "25",
+          "29",
+          "1.359762"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "49",
+          "56",
+          "1.232835"
+        ]
+      ]
+    },
+    {
+      "id": "m38",
+      "case": "case-a",
+      "category": "vague_answerable",
+      "expected": "useful_evidence",
+      "passages": 13,
+      "matched": 0,
+      "content_matched": 0,
+      "function_words": [
+        "why"
+      ],
+      "v0": {
+        "outcome": "no_match",
+        "right": false
+      },
+      "v1": {
+        "outcome": "no_match",
+        "right": false
+      },
+      "listed": 0,
+      "listed_function_only": 0,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": []
+    },
+    {
+      "id": "m39",
+      "case": "case-a",
+      "category": "outside_common_words",
+      "expected": "no_useful_evidence",
+      "passages": 13,
+      "matched": 4,
+      "content_matched": 0,
+      "function_words": [
+        "can",
+        "the",
+        "where"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": false
+      },
+      "v1": {
+        "outcome": "common_words_only",
+        "right": true
+      },
+      "listed": 4,
+      "listed_function_only": 4,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "41",
+          "48",
+          "1.816755"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "9",
+          "16",
+          "1.473544"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "25",
+          "29",
+          "1.359762"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "49",
+          "56",
+          "1.232835"
+        ]
+      ]
+    },
+    {
+      "id": "m40",
+      "case": "case-a",
+      "category": "outside_shared_word",
+      "expected": "no_useful_evidence",
+      "passages": 13,
+      "matched": 9,
+      "content_matched": 8,
+      "function_words": [
+        "did",
+        "the",
+        "which"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": false
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": false
+      },
+      "listed": 9,
+      "listed_function_only": 1,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "49",
+          "56",
+          "3.396921"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "17",
+          "24",
+          "2.603665"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "25",
+          "29",
+          "1.849203"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "9",
+          "16",
+          "1.473544"
+        ],
+        [
+          "source_context",
+          "failed",
+          "workflow",
+          "10",
+          "10",
+          "0.808541"
+        ],
+        [
+          "source_context",
+          "baseline",
+          "workflow",
+          "10",
+          "10",
+          "0.808541"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "1",
+          "8",
+          "0.784037"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "1",
+          "5",
+          "0.682744"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "41",
+          "48",
+          "0.592631"
+        ]
+      ]
+    },
+    {
+      "id": "m41",
+      "case": "case-b",
+      "category": "non_english",
+      "expected": "no_useful_evidence",
+      "passages": 12,
+      "matched": 3,
+      "content_matched": 0,
+      "function_words": [
+        "in"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": false
+      },
+      "v1": {
+        "outcome": "common_words_only",
+        "right": true
+      },
+      "listed": 3,
+      "listed_function_only": 3,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "9",
+          "16",
+          "1.279069"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "9",
+          "16",
+          "1.279069"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "17",
+          "24",
+          "0.789128"
+        ]
+      ]
+    },
+    {
+      "id": "m42",
+      "case": "case-b",
+      "category": "non_english",
+      "expected": "useful_evidence",
+      "passages": 12,
+      "matched": 2,
+      "content_matched": 2,
+      "function_words": [],
+      "v0": {
+        "outcome": "listed",
+        "right": false
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": false
+      },
+      "listed": 2,
+      "listed_function_only": 0,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "9",
+          "16",
+          "2.556083"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "9",
+          "16",
+          "2.556083"
+        ]
+      ]
+    },
+    {
+      "id": "m43",
+      "case": "case-b",
+      "category": "outside_common_words",
+      "expected": "no_useful_evidence",
+      "passages": 12,
+      "matched": 3,
+      "content_matched": 0,
+      "function_words": [
+        "the",
+        "up",
+        "who"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": false
+      },
+      "v1": {
+        "outcome": "common_words_only",
+        "right": true
+      },
+      "listed": 3,
+      "listed_function_only": 3,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "25",
+          "28",
+          "2.267937"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "25",
+          "29",
+          "2.189765"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "17",
+          "24",
+          "0.789128"
+        ]
+      ]
+    },
+    {
+      "id": "m44",
+      "case": "case-c",
+      "category": "listed_word_evidence",
+      "expected": "useful_evidence",
+      "passages": 10,
+      "matched": 1,
+      "content_matched": 0,
+      "function_words": [
+        "out",
+        "what"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": true
+      },
+      "v1": {
+        "outcome": "common_words_only",
+        "right": false
+      },
+      "listed": 1,
+      "listed_function_only": 1,
+      "relevant_cards": 1,
+      "relevant_cards_function_only": 1,
+      "first_hit_rank": 1,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "69",
+          "75",
+          "1.619712"
+        ]
+      ]
+    },
+    {
+      "id": "m45",
+      "case": "case-c",
+      "category": "mixed",
+      "expected": "useful_evidence",
+      "passages": 10,
+      "matched": 5,
+      "content_matched": 4,
+      "function_words": [
+        "anything",
+        "did",
+        "of",
+        "out",
+        "the"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": true
+      },
+      "v1": {
+        "outcome": "listed",
+        "right": true
+      },
+      "listed": 5,
+      "listed_function_only": 1,
+      "relevant_cards": 1,
+      "relevant_cards_function_only": 1,
+      "first_hit_rank": 1,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "69",
+          "75",
+          "3.239425"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "20",
+          "26",
+          "2.115719"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "1",
+          "8",
+          "2.094477"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "119",
+          "126",
+          "1.994359"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "1",
+          "5",
+          "1.810850"
+        ]
+      ]
+    },
+    {
+      "id": "m46",
+      "case": "case-c",
+      "category": "outside_common_words",
+      "expected": "no_useful_evidence",
+      "passages": 10,
+      "matched": 3,
+      "content_matched": 0,
+      "function_words": [
+        "is",
+        "of",
+        "out",
+        "the",
+        "who"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": false
+      },
+      "v1": {
+        "outcome": "common_words_only",
+        "right": true
+      },
+      "listed": 3,
+      "listed_function_only": 3,
+      "relevant_cards": 0,
+      "relevant_cards_function_only": 0,
+      "first_hit_rank": null,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "69",
+          "75",
+          "3.239425"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "20",
+          "26",
+          "1.057860"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "119",
+          "126",
+          "0.997179"
+        ]
+      ]
+    },
+    {
+      "id": "m47",
+      "case": "case-b",
+      "category": "listed_word_evidence",
+      "expected": "useful_evidence",
+      "passages": 12,
+      "matched": 3,
+      "content_matched": 0,
+      "function_words": [
+        "had",
+        "which",
+        "with"
+      ],
+      "v0": {
+        "outcome": "listed",
+        "right": true
+      },
+      "v1": {
+        "outcome": "common_words_only",
+        "right": false
+      },
+      "listed": 3,
+      "listed_function_only": 3,
+      "relevant_cards": 2,
+      "relevant_cards_function_only": 2,
+      "first_hit_rank": 1,
+      "cards": [
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "1",
+          "5",
+          "1.563112"
+        ],
+        [
+          "success_artifact",
+          "baseline",
+          "baseline.job_log",
+          "1",
+          "8",
+          "1.319017"
+        ],
+        [
+          "failed_bundle",
+          "failed",
+          "failed.job_log",
+          "17",
+          "24",
+          "0.789128"
+        ]
+      ]
+    }
+  ],
+  "forgeries": [
+    {
+      "kind": "content_matched_raised",
+      "attempted": 47,
+      "detected": 47
+    },
+    {
+      "kind": "content_matched_lowered",
+      "attempted": 24,
+      "detected": 24
+    },
+    {
+      "kind": "function_words_dropped",
+      "attempted": 40,
+      "detected": 40
+    },
+    {
+      "kind": "function_words_added",
+      "attempted": 45,
+      "detected": 45
+    },
+    {
+      "kind": "fifth_statement",
+      "attempted": 47,
+      "detected": 47
+    }
+  ],
+  "checks": {
+    "views": 188,
+    "deterministic": true,
+    "checks_passed": true,
+    "default_view_prefix": true,
+    "cards_cited": 310,
+    "citations_invalid": 0,
+    "v1_cards_equal_v0": true
+  },
+  "limits": [
+    "The questions, labels and categories are the work of the agent that wrote the change. A category holds 1 to 13 questions, so one question moves its counts by 8 to 100 percent.",
+    "v1 cannot tell a coincidental shared word from a relevant one (outside_shared_word), and it marks evidence that shares only function words with the question (listed_word_evidence, mixed and vague questions).",
+    "The cases are short and clean. Real logs share many more words, common and not, with most questions.",
+    "\"on\" and \"if\" occur in no case's indexed text, so a question about a workflow's on: or if: line is not exercised.",
+    "The function-word list is English; two German questions are only a sample of other languages."
+  ]
+}

@@ -246,7 +246,7 @@
 
 {#if dragging}
   <div class="drop" aria-hidden="true">
-    <div><strong>Drop a retrieval view</strong><span>It is read in this tab and never uploaded.</span></div>
+    <div><strong>Drop a retrieval view</strong><span>This page reads it in this tab; its code does not upload it.</span></div>
   </div>
 {/if}
 

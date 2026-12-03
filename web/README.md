@@ -1,16 +1,16 @@
 # Aftergreen web prototype
 
-A local, interactive prototype of the investigation workspace. It opens with a synthetic demo, can open a retrieval view you saved ([contracts/retrieval-v0.md](../contracts/retrieval-v0.md)), and can rank a new question in the tab. It shows the ranked evidence, original-line citations, coverage gaps, and filters by source and side.
+A local, interactive prototype of the investigation workspace. It opens with a synthetic demo, can open a retrieval view you saved (contract [v0](../contracts/retrieval-v0.md) or [v1](../contracts/retrieval-v1.md)), and can rank a new question in the tab. It shows the ranked evidence, original-line citations, coverage gaps, and filters by source and side.
 
 What it is not:
 
 - **No answers.** A new question is ranked in the tab by the Go retriever itself, compiled to WebAssembly: the code of `aftergreen-retrieve`, with its checks and bounds. It lists cited passages; it does not answer the question.
 - **No diagnosis.** A score is BM25 retrieval relevance, not a probability or a cause.
 - **No verification of saved views.** An imported view is marked unverified: this page checks only the file's shape. Only `aftergreen-retrieve -check VIEW FAILED BASELINE SUPPLEMENT` checks a view against its inputs. A view ranked in the tab follows from the three files by construction, but what the files say, such as their evidence class, is their producers' claim.
-- **No server, storage or network for your files or questions.** A file you open or rank, and a question you type, are kept in the tab's memory.
+- **This page's code sends and stores nothing of your files or questions.** It keeps a file you open or rank, and a question you type, in the tab's memory; no server receives them.
   - This page does not upload them, store them in the browser, put them in the address or log them, and it renders their text only as text.
-  - The file pickers forget a chosen file's path as soon as they hand it over, so the browser keeps no path in its saved page state; Chrome otherwise writes it to its session files. The question box has spellcheck and autocomplete off; in one run of the browser test with autocomplete left on, Chrome wrote a typed question to its session files and its autofill database. A view of your own evidence is marked not to be translated, since page translation sends the text to a service.
-  - Reloading forgets them. The new-question page also clears them on Forget, when you leave it, and before the browser keeps the page for Back and Forward. Copies stay in the retriever's memory until it reuses that memory or the tab is closed; they do not leave the tab. Extensions, the browser's own services, crash reports and the operating system are outside the page's control; in the browser test's network log, Chrome itself tried to query Google's autofill service about the page's forms.
+  - Each file picker is cleared as soon as it hands over its file, so the page holds no chosen path for the browser to save with its state; in scratch runs, Chrome wrote an uncleared picker's path to its session files. The operating system's file dialog may still remember the folder. The question box has spellcheck and autocomplete off; in one run of the browser test with autocomplete left on, Chrome wrote a typed question to its session files and its autofill database. A view of your own evidence is marked not to be translated, since page translation sends the text to a service.
+  - Reloading forgets them. The new-question page also clears them on Forget, when you leave it, and before the browser keeps the page for Back and Forward. Copies stay in the retriever's memory until it reuses that memory or the tab is closed; the page's code sends them nowhere. Extensions, the browser's own services, crash reports and the operating system are outside the page's control, and nothing here promises what they do; in the browser test's network log, Chrome itself tried to query Google's autofill service about the page's forms.
   - The page loads only its own files: its code, fonts, the synthetic example, and the WebAssembly file, on the first question. The dev server's console forwarding is turned off (`forwardConsole: false`), so it never copies the page's console to its own log.
 
 ## Run it
@@ -45,30 +45,34 @@ npm run test:browser  # builds, then runs the new-question page in a local headl
 
 - `scripts/ask-browser.test.mjs` (`npm run test:browser`): the production build in headless Chrome, at desktop and phone widths, with the synthetic example only. It serves `dist` on 127.0.0.1 itself and drives Chrome through its DevTools pipe, with a throwaway profile in which no host name but 127.0.0.1 resolves; nothing is installed. Set `CHROME` if Chrome is not found.
   - A question edited while its ranking loads the retriever (the WebAssembly file held back, or failing) or waits to start, or after its cards are shown, must leave none of the old ranking's cards, status or refusal. A refusal of an example that could not be loaded stays. The files stay chosen, and the edited question is ranked.
-  - Every request DevTools reports in the run must be a GET of one of the page's own files, with no query or body. After each width's checks there must be no console output, nothing in local or session storage, cookies, caches or IndexedDB, and no question in the address, title or history; the failure checks allow only the network errors of the loads they fail.
-  - Once Chrome has closed itself, no question may be in its profile's files, as typed or percent-encoded, and the search must find the page's address in Chrome's session files. Chrome's encrypted copies of its session cannot be searched.
+  - A question that the example's files share only common words with, such as "what was the project goal?", must be said to, in the status region and before its cards, which stay listed and are each marked "only common words". A question that shares other words must get no such notice, and one that shares no word must be told that this does not mean it has no answer.
+  - Every request DevTools reports in the run must be a GET of one of the page's own files, with no query or body. After each width's checks there must be no console output, nothing in local or session storage, cookies, caches or IndexedDB, and none of the questions it searches for in the address, title or history; the failure checks allow only the network errors of the loads they fail.
+  - Once Chrome has closed itself, none of the typed questions the test searches for may be in its profile's files, as typed, in UTF-16 or percent-encoded, and the search must find the page's address in Chrome's session files. The search reads files as stored, so it cannot see text that Chrome keeps encrypted or compressed.
   - The question box must keep spellcheck off and autocomplete off (on the box and its form), inside `translate="no"`.
   - It chooses no file, so it does not cover the files' path through the page; the sentinel runs below do.
   - One run with Chrome's network log (Chrome 158, through a scratch wrapper that is not in the repository) showed Chrome itself trying to reach Google services: autofill queries about the page's forms, sign-in, network time and updates. None resolved, and every byte in that log went to the test's server. The log does not cover Chrome's other processes or the operating system, and the rule does not stop a connection made to an IP address.
 
 - `src/lib/importer.test.ts`: opening files, with each read and hash settled by hand in a chosen order. An earlier file never replaces a later one or raises a notice after it, closing the view stops a file still being read or hashed, and a file that cannot be read is refused rather than thrown.
 - `src/lib/wasm.test.ts`: the WebAssembly build, run in Node (Chrome's engine), against the Go retriever run natively.
-  - It must reproduce the nine demo views byte for byte, and the view of every question in `src/lib/examples/agreement.json` by SHA-256. The 177 questions include a cut at k, 512 bytes, 64 words, repeated words, capitals, letters outside ASCII and the Basic Multilingual Plane, letters new in Unicode 17, and 9 that share no word.
+  - It must reproduce the nine demo views byte for byte, and the v0 view of every question in `src/lib/examples/agreement.json` by SHA-256; through the page's own path, which asks for v1, it must give the v1 view of each by `agreement-v1.json`'s SHA-256 and count. The 177 questions include a cut at k, 512 bytes, 64 words, repeated words, capitals, letters outside ASCII and the Basic Multilingual Plane, letters new in Unicode 17, and 9 that share no word.
   - Mismatched files, swapped files, a file past its limit and bad questions get fixed refusals, and a question with no shared word gets a view with no card.
   - A 48 MiB input and an 8 MiB question are refused without growing the module's memory, and the module calls no network API while it ranks.
-- `src/lib/ask.test.ts`: refusals keep only code-shaped details, and every refusal code in the Go sources has a fixed message. Missing files, no question, and a question over 512 bytes or with a lone surrogate are refused before the retriever is asked. A file is read only to one byte past its limit.
+  - Four arguments still mean v0. A fifth that names neither version, is not bytes, or is 48 MiB long is refused, and is not copied into the module.
+- `src/lib/ask.test.ts`: refusals keep only code-shaped details, and every refusal code in the Go sources has a fixed message. Missing files, no question, and a question over 512 bytes or with a lone surrogate are refused before the retriever is asked. A file is read only to one byte past its limit. The page asks the module for v1 and refuses a view of another version.
 - `src/lib/coverage.test.ts`: the coverage map's parts. Every listed card that holds lines is mapped once, in line order, and each gap is described by its lines, size and reason.
 - `src/lib/view.test.ts`:
   - every demo view reads;
   - malformed and forged views are refused with a fixed code and a pointer that repeats no content. These include repeated or unordered words, reasons the contracts do not define, gaps larger than the lines before a card, and control characters in lines;
-  - markup in a line stays text.
+  - markup in a line stays text;
+  - a v1 view reads with its own members and statements; a v1 view whose function words are not the question's, or whose `content_matched` contradicts its cards, and a v0 view with v1's members or statements, are refused.
+- `src/lib/matching.test.ts` (`src/lib/matching.ts`, what the page says about a view's matches): a v0 view is never marked; a v1 view marks each card that shares only function words, in its place; and the states for only common words, for other words only below the listed cards, for no match and for no passage.
 - `src/lib/guard.test.ts` fails if the source uses:
   - browser storage, network APIs (XMLHttpRequest, WebSocket, WebRTC, beacons, workers, messaging and the like), a fetch anywhere but `src/lib/retriever.ts` (whose one fetch is the WebAssembly file), or HTML rendering. It cannot see a request made by markup, such as an image source; the production build's Content-Security-Policy allows only the page's own origin;
   - `console`, history state, the page's title, or an address set anywhere but the router;
   - evaluator files;
   - live evidence, by its shape: a path into `imports/live`, or a long number or hex digest like a run ID, job ID or hash. The guard names no live identifier itself.
 - The guard scans `src/` and `index.html`, not tests, the demo views or the example's input files. It also checks the policy the build writes into the page, the question box and file pickers (no spellcheck, autocomplete or kept path), no translation of private views, and that `web/wasm/wasm_exec.js` is Go's own, with no network API and only known console calls.
-- The guard reads source text only. Browser runs with sentinel file names, file contents and questions (scratch scripts, not in the repository) found every request a GET of the page's own files, and no sentinel in any request, storage, the address or the console.
+- The guard reads source text only. Browser runs with sentinel file names, file contents and questions (scratch scripts, not in the repository) found every request DevTools reported a GET of the page's own files, and no sentinel in any such request, storage, the address or the console.
 - The Go tests build the demo views and check each with `Check`. They fail:
   - if a stored view differs from the retriever's output;
   - if a demo question is an evaluation question;
@@ -85,7 +89,10 @@ To rebuild the views, and the agreement set the WebAssembly test replays, after 
 
 ```sh
 (cd collector && GOTOOLCHAIN=local go test ./retrieve -run 'TestDemoViews|TestWasmAgreement' -update-demo)
+(cd collector && GOTOOLCHAIN=local go test ./retrieve -run TestWasmAgreementV1 -update-agreement-v1)
 ```
+
+The first rewrites the v0 views and digests, the second only the v1 digests (`agreement-v1.json`), so a change to v1 cannot rewrite a v0 file.
 
 The demo shows real lexical behaviour, including misses: for "Which TypeScript errors were reported?", the manifest and lockfile entries that contain "typescript" rank above the compiler errors, whose codes do not share that word.
 
@@ -94,9 +101,14 @@ The demo shows real lexical behaviour, including misses: for "Which TypeScript e
 Choose "Ask a new question" (`#ask`). Choose the synthetic example, or your own three files: a failed bundle v1, the baseline success artifact captured for it, and a source context supplement made from both. Type a question and rank it. Change the question and rank again as often as you like.
 
 - **Editing the question** clears the cards and the status, and drops a ranking still loading the retriever or waiting to start, so the page does not show one question's cards under another. It clears a refusal too, except one saying that a file or the example could not be read, which stays until the files change or Rank is pressed. The files stay chosen, and Rank ranks the edited question.
-- **The same retriever:** `collector/cmd/aftergreen-wasm` is `retrieve.Build` compiled to WebAssembly. It validates the three files, checks that the baseline names this failed job (its repository, run, attempt, job and start time) and that the supplement checks against both, then ranks. A file is bound to the others by what it states; that is not proof of where it came from.
+- **The same retriever:** `collector/cmd/aftergreen-wasm` is `retrieve.BuildV1` (and `retrieve.Build`, for v0) compiled to WebAssembly; the page asks for a v1 view ([contract v1](../contracts/retrieval-v1.md)). It validates the three files, checks that the baseline names this failed job (its repository, run, attempt, job and start time) and that the supplement checks against both, then ranks. A file is bound to the others by what it states; that is not proof of where it came from.
 - **Refusals:** files that do not belong together, an invalid file, a file past its limit (128 KiB for the bundle and the baseline, 2 MiB for the supplement), and a question with no word to rank by, a control character, more than 64 words or more than 512 bytes get a fixed message and the retriever's codes, never the files' text or the question. Missing files and a question over the limit are refused before the retriever is fetched.
-- **No match:** when no passage shares a word with the question, the page says so and lists no card.
+- **No match:** when no passage shares a word with the question, the page says so, lists no card, and says that this does not mean the question has no answer.
+- **Only common words:** a v1 view also names the question's function words, from a fixed list of 206 English words of closed classes such as "the", "what" and "with". It counts the matched passages that share any other of the question's words.
+  - When some passage matched and that count is 0, no passage of these files shares more than common words with the question. The page says so before the cards, with the words the listed cards share.
+  - The cards stay listed, in their order, each marked "only common words". The page adds that this is not evidence that they bear on the question, and that it does not mean the question has no answer. Among other cards, one that shares only function words is marked the same way.
+  - The ranking is unchanged: nothing is removed or reordered.
+  - The list is English and fixed, so a relevant card is marked when its only shared words are listed, as for a question about a `with:` block, or "What ran out?" against a heap that ran out of memory. Among other cards, the marked one can be the relevant one: in CI logs a function word can be the most specific word a question shares. A coincidental shared word, such as "version" in a question about a website, is not caught ([evaluation](../eval/retrieval/README.md#no-match-labels)).
 - **The file:** the WebAssembly file is 7.4 MiB (2.0 MiB gzipped, 1.5 MiB with brotli) and is fetched on the first question only. Measured in headless Chrome on the Mac it was built on, serving locally: the first question took about 0.1 s, including starting the module; later ones 6 to 18 ms on the synthetic example, and about 0.13 s on a synthetic input set of 2,115 passages (0.4 s with the CPU slowed four times). The ranking holds the page's main thread for that long. Download time depends on the host and was not measured.
 - **Rounding between processors:** Go's `math.Log` can differ in its last bit between native arm64, which fuses multiply-adds, and WebAssembly, which does not. In a check of 8.5 million IDF values, 1.2% differed by one unit in the last place. Scores are rounded to 6 decimals before they are ranked, so a view built in the tab can differ from the command's only where a score lies at a rounding boundary, by 0.000001 ([retrieval contract, section 4](../contracts/retrieval-v0.md#4-ranking-bm25)). None of the views compared differed: the 9 demo views and 177 agreement questions in the tests, and 40 questions on the 2,115-passage set in Chrome.
 - **Your files:** a file dropped on this page is not read; choose each with its own button.
@@ -108,12 +120,13 @@ The synthetic example (`src/lib/examples/`) is the evaluation's inputs for its t
 Make a view with the Go command, then choose "Open a saved view", or drop the file on the page:
 
 ```sh
-(cd collector && go run ./cmd/aftergreen-retrieve -q "QUESTION" -out ../imports/retrieval/NAME.json FAILED_BUNDLE BASELINE SUPPLEMENT)
+(cd collector && go run ./cmd/aftergreen-retrieve -q "QUESTION" -schema aftergreen.retrieval.v1 -out ../imports/retrieval/NAME.json FAILED_BUNDLE BASELINE SUPPLEMENT)
 ```
 
 - **Shape check:** the page checks the file against the contract's shape and bounds (`src/lib/view.ts`), up to 4 MiB. Anything else is refused with a fixed message. The message never repeats the file's content.
 - **Digest:** it shows the file's SHA-256, computed in the tab, where the browser offers a digest (a secure context, such as `127.0.0.1`); otherwise it says that none was computed. Compare it with the `view.sha256` in the command's summary.
 - **Verification:** it stays marked unverified, because the browser cannot run the Go check.
+- **Versions:** the page reads views of contract v0 and v1. A v0 view does not say which of the question's words are common words, so its cards are not marked; the demo views are v0.
 - **Overlapping opens:** reading and hashing take time. Only the latest file opened can change the view or the notice (`src/lib/importer.ts`). Closing the view, or going to another view, supersedes a file still being read or hashed: that work finishes, and its result is dropped. Closing also clears any notice about the view and the file the picker held.
 
 ## Motion, themes and layout

@@ -9,8 +9,10 @@
 .npmrc
 .netrc
 node_modules/
-# The web prototype's WebAssembly retriever and its Go loader, built from source
+# The web prototype's WebAssembly retriever and its Go loader, built from source;
+# collector/retrieve.wasm is what the build command in cmd/aftergreen-wasm writes
 web/wasm/
+collector/retrieve.wasm
 .svelte-kit/
 .wrangler/
 dist/

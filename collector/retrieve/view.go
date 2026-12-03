@@ -17,8 +17,20 @@ import (
 // ErrTooLarge is returned when a view would exceed MaxViewBytes.
 var ErrTooLarge = errors.New("the view would exceed the size limit")
 
-// Build computes the view for one question from the three inputs.
+// Build computes the v0 view for one question from the three inputs.
 func Build(failedRaw, baselineRaw, supplementRaw []byte, question string, k int) (*View, []byte, error) {
+	return build(Schema, failedRaw, baselineRaw, supplementRaw, question, k)
+}
+
+// BuildV1 computes the v1 view (contracts/retrieval-v1.md): the v0 view's
+// passages, scores, ranking and cards, with the question's function words,
+// the number of matched passages that share any other word with it, and v1's
+// statements.
+func BuildV1(failedRaw, baselineRaw, supplementRaw []byte, question string, k int) (*View, []byte, error) {
+	return build(SchemaV1, failedRaw, baselineRaw, supplementRaw, question, k)
+}
+
+func build(schema string, failedRaw, baselineRaw, supplementRaw []byte, question string, k int) (*View, []byte, error) {
 	in, err := source.Bind(failedRaw, baselineRaw)
 	var ref *pair.Refusal
 	if errors.As(err, &ref) {
@@ -37,32 +49,9 @@ func Build(failedRaw, baselineRaw, supplementRaw []byte, question string, k int)
 	if k < 1 || k > MaxK {
 		return nil, nil, &Refusal{Code: "k_invalid"}
 	}
-	fl, err := jobLog(failedRaw)
+	fl, bl, sup, ps, err := indexed(failedRaw, baselineRaw, supplementRaw)
 	if err != nil {
 		return nil, nil, err
-	}
-	bl, err := jobLog(baselineRaw)
-	if err != nil {
-		return nil, nil, err
-	}
-	var sup supplementDoc
-	if err := json.Unmarshal(supplementRaw, &sup); err != nil {
-		return nil, nil, err // unreachable: the supplement was checked
-	}
-	all := append(logPassages(fl, "failed_bundle", "failed"), logPassages(bl, "success_artifact", "baseline")...)
-	src, err := sourcePassages(&sup)
-	if err != nil {
-		return nil, nil, err
-	}
-	all = append(all, src...)
-	var ps []passage
-	for _, p := range all {
-		for _, t := range p.text {
-			p.tokens = append(p.tokens, tokens(t, p.logLines)...)
-		}
-		if len(p.tokens) > 0 {
-			ps = append(ps, p)
-		}
 	}
 	sum := sha256.Sum256(supplementRaw)
 	v := &View{
@@ -74,15 +63,52 @@ func Build(failedRaw, baselineRaw, supplementRaw []byte, question string, k int)
 				EvidenceSHA256: in.Baseline.EvidenceSHA256, HeadSHA: in.Baseline.HeadSHA},
 			Supplement: SupplementDoc{Schema: sup.Schema, SHA256: hex.EncodeToString(sum[:]), Outcome: sup.Outcome, Requests: len(sup.Requests)},
 		},
-		Index: Index{Tokenizer: Tokenizer, PassageLines: PassageLines, K1: K1, B: B, Passages: len(ps), Sources: counts(ps, fl, bl, &sup)},
+		Index: Index{Tokenizer: Tokenizer, PassageLines: PassageLines, K1: K1, B: B, Passages: len(ps), Sources: counts(ps, fl, bl, sup)},
 	}
-	v.Cards, v.Ranking.Matched = rank(ps, q, k)
+	var content int
+	v.Cards, v.Ranking.Matched, content = rank(ps, q, k)
 	v.Ranking.Listed = len(v.Cards)
+	if schema == SchemaV1 {
+		words := questionFunctionWords(q)
+		v.Schema, v.Statements = SchemaV1, StatementsV1
+		v.Question.FunctionWords = &words
+		v.Ranking.ContentMatched = &content
+	}
 	raw, err := Encode(v)
 	if err != nil {
 		return nil, nil, err
 	}
 	return v, raw, nil
+}
+
+// indexed builds the passages of section 2 from inputs that were validated
+// and bound, and tokenizes them; a passage with no token is not indexed.
+func indexed(failedRaw, baselineRaw, supplementRaw []byte) (fl, bl *logSource, sup *supplementDoc, ps []passage, err error) {
+	if fl, err = jobLog(failedRaw); err != nil {
+		return
+	}
+	if bl, err = jobLog(baselineRaw); err != nil {
+		return
+	}
+	sup = &supplementDoc{}
+	if err = json.Unmarshal(supplementRaw, sup); err != nil {
+		return // unreachable: the supplement was checked
+	}
+	all := append(logPassages(fl, "failed_bundle", "failed"), logPassages(bl, "success_artifact", "baseline")...)
+	src, err := sourcePassages(sup)
+	if err != nil {
+		return
+	}
+	all = append(all, src...)
+	for _, p := range all {
+		for _, t := range p.text {
+			p.tokens = append(p.tokens, tokens(t, p.logLines)...)
+		}
+		if len(p.tokens) > 0 {
+			ps = append(ps, p)
+		}
+	}
+	return
 }
 
 // evidenceClass returns a validated input's evidence class.
@@ -128,11 +154,13 @@ func counts(ps []passage, fl, bl *logSource, sup *supplementDoc) []SourceCount {
 }
 
 // rank scores every passage by BM25 (section 4) and returns the first k
-// cards and the number of passages that match.
-func rank(ps []passage, q []string, k int) ([]Card, int) {
+// cards, the number of passages that match, and how many of those hold a
+// question token that is not a function word (contract v1; it has no part in
+// the ranking).
+func rank(ps []passage, q []string, k int) ([]Card, int, int) {
 	cards := []Card{}
 	if len(ps) == 0 {
-		return cards, 0
+		return cards, 0, 0
 	}
 	n := float64(len(ps))
 	df := map[string]int{}
@@ -154,13 +182,16 @@ func rank(ps []passage, q []string, k int) ([]Card, int) {
 		score float64
 	}
 	var matched []scored
+	content := 0
 	for i, p := range ps {
 		s := 0.0
+		other := false
 		for _, t := range q { // q is in byte order
 			tf := float64(tfs[i][t])
 			if tf == 0 {
 				continue
 			}
+			other = other || !functionWords[t]
 			d := float64(df[t])
 			idf := math.Log(1 + (n-d+0.5)/(d+0.5))
 			// The explicit conversion rounds the product, so that no
@@ -171,6 +202,9 @@ func rank(ps []passage, q []string, k int) ([]Card, int) {
 		s = math.Round(s*1e6) / 1e6
 		if s > 0 {
 			matched = append(matched, scored{i, s})
+			if other {
+				content++
+			}
 		}
 	}
 	sort.SliceStable(matched, func(a, b int) bool {
@@ -205,7 +239,7 @@ func rank(ps []passage, q []string, k int) ([]Card, int) {
 		cards = append(cards, Card{Rank: r + 1, Score: m.score, Input: p.input, Side: p.side, Source: p.source, Path: p.path,
 			Span: Span{p.start, p.end}, Lines: p.lines, Entry: p.entry, MatchedTerms: terms, Coverage: p.cov})
 	}
-	return cards, len(matched)
+	return cards, len(matched), content
 }
 
 // Encode is the canonical encoding: two-space indentation and a final
@@ -223,7 +257,8 @@ func Encode(v *View) ([]byte, error) {
 }
 
 // Check recomputes a view from the three inputs and its own question and k,
-// and compares the bytes (section 7).
+// in the contract version its schema names (v0 or v1), and compares the
+// bytes (section 7).
 func Check(viewRaw, failedRaw, baselineRaw, supplementRaw []byte) []Problem {
 	if len(viewRaw) > MaxViewBytes {
 		return []Problem{{Code: "view_too_large"}}
@@ -235,10 +270,14 @@ func Check(viewRaw, failedRaw, baselineRaw, supplementRaw []byte) []Problem {
 		} `json:"question"`
 		K int `json:"k"`
 	}
-	if json.Unmarshal(viewRaw, &v) != nil || v.Schema != Schema {
+	if json.Unmarshal(viewRaw, &v) != nil || (v.Schema != Schema && v.Schema != SchemaV1) {
 		return []Problem{{Code: "view_invalid"}}
 	}
-	_, want, err := Build(failedRaw, baselineRaw, supplementRaw, v.Question.Text, v.K)
+	rebuild := Build
+	if v.Schema == SchemaV1 {
+		rebuild = BuildV1
+	}
+	_, want, err := rebuild(failedRaw, baselineRaw, supplementRaw, v.Question.Text, v.K)
 	var ref *Refusal
 	if errors.As(err, &ref) {
 		if ref.Code == "question_invalid" || ref.Code == "k_invalid" {
@@ -256,6 +295,20 @@ func Check(viewRaw, failedRaw, baselineRaw, supplementRaw []byte) []Problem {
 		return []Problem{{Code: "view_mismatch", Pointer: firstDifference(want, viewRaw)}}
 	}
 	return nil
+}
+
+// CheckedSchema names the contract version that Check rebuilds a view in: v1
+// for a view of at most MaxViewBytes whose schema is v1, and v0 for any
+// other, including one too large to read. It never repeats the view's own
+// string.
+func CheckedSchema(viewRaw []byte) string {
+	var v struct {
+		Schema string `json:"schema"`
+	}
+	if len(viewRaw) <= MaxViewBytes && json.Unmarshal(viewRaw, &v) == nil && v.Schema == SchemaV1 {
+		return SchemaV1
+	}
+	return Schema
 }
 
 var (

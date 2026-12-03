@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { LIMITS, rank, type Retrieve, type Role } from "./ask.ts";
+import { SCHEMA, SCHEMA_V1 } from "./view.ts";
 
 // The Go retriever compiled to WebAssembly (web/wasm, which
 // scripts/build-wasm.mjs builds before the tests), run in Node, whose
@@ -68,10 +69,49 @@ test("the WebAssembly build agrees with native Go on every question of the agree
   const differ: string[] = [];
   for (const q of set.questions) {
     const f = caseFiles(q.case);
-    const r = rank(retrieve, f, q.question);
+    const r = rank(retrieve, f, q.question, SCHEMA);
     if (!r.ok || sha(r.bytes) !== q.view_sha256 || r.view.ranking.matched !== q.matched || r.view.ranking.listed !== q.listed) differ.push(`${q.case} ${JSON.stringify(q.question)}`);
   }
   assert.deepEqual(differ, [], `${differ.length} of ${set.questions.length} differ`);
+});
+
+// The page's own path: rank asks for contract v1, whose views native Go wrote
+// to agreement-v1.json for the same questions.
+test("the WebAssembly build agrees with native Go on every question of the agreement set, in v1", () => {
+  const set = JSON.parse(readFileSync(new URL("agreement-v1.json", examples), "utf8")) as { questions: { case: string; question: string; view_sha256: string; content_matched: number }[] };
+  assert.ok(set.questions.length >= 150);
+  const differ: string[] = [];
+  for (const q of set.questions) {
+    const r = rank(retrieve, caseFiles(q.case), q.question);
+    if (!r.ok || r.view.schema !== SCHEMA_V1 || sha(r.bytes) !== q.view_sha256 || r.view.ranking.content_matched !== q.content_matched) differ.push(`${q.case} ${JSON.stringify(q.question)}`);
+  }
+  assert.deepEqual(differ, [], `${differ.length} of ${set.questions.length} differ`);
+});
+
+// Four arguments mean v0, as before the version argument existed; a fifth
+// that is not one of the two versions, a fifth of the wrong type and a huge
+// fifth are refused, and the huge one is not copied into the module.
+test("the version argument is bounded and must name v0 or v1", () => {
+  const a = caseFiles("case-a");
+  const four = retrieve(a.failed, a.baseline, a.supplement, utf8("npm error"));
+  assert.ok(four.view && JSON.parse(new TextDecoder().decode(four.view)).schema === SCHEMA);
+  const five = retrieve(a.failed, a.baseline, a.supplement, utf8("npm error"), utf8(SCHEMA_V1));
+  assert.ok(five.view && JSON.parse(new TextDecoder().decode(five.view)).schema === SCHEMA_V1);
+  const huge = new Uint8Array(48 << 20);
+  huge.set(utf8(SCHEMA_V1));
+  for (const [name, schema] of [
+    ["another version", utf8("aftergreen.retrieval.v2")],
+    ["an empty version", new Uint8Array(0)],
+    ["a string", SCHEMA_V1 as unknown as Uint8Array],
+    ["a 48 MiB version", huge],
+  ] as const) {
+    const before = memory.buffer.byteLength;
+    const out = retrieve(a.failed, a.baseline, a.supplement, utf8("npm error"), schema);
+    assert.equal(JSON.parse(out.refusal ?? "{}").code, "build_failed", name);
+    assert.ok(!out.view, name);
+    const grown = memory.buffer.byteLength - before;
+    assert.ok(grown < 4 << 20, `${name}: the module's memory grew by ${grown} bytes`);
+  }
 });
 
 test("files that do not belong together, and bad questions, are refused with fixed codes", () => {

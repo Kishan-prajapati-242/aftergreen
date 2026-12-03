@@ -7,6 +7,11 @@
 //
 //	aftergreen-retrieval-eval DIR
 //	aftergreen-retrieval-eval -rankings DIR
+//	aftergreen-retrieval-eval -matches DIR
+//
+// With -matches it reads DIR/matches.json instead and prints what the v0 and
+// v1 views (contracts/retrieval-v1.md) say for each of its questions, with
+// and without useful evidence in the inputs (matches.go).
 //
 // It prints a report: Recall@1, 3, 5 and 10 and MRR@10, the first rank of
 // every relevant span, the spans that the default view (k = 10) misses, the
@@ -44,7 +49,7 @@ import (
 const (
 	labelSchema  = "aftergreen.retrieval-eval-queries.v0"
 	reportSchema = "aftergreen.retrieval-eval-report.v0"
-	usageLine    = "usage: aftergreen-retrieval-eval [-rankings] DIR"
+	usageLine    = "usage: aftergreen-retrieval-eval [-rankings | -matches] DIR"
 )
 
 var cutoffs = []int{1, 3, 5, 10}
@@ -254,7 +259,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fl := flag.NewFlagSet("aftergreen-retrieval-eval", flag.ContinueOnError)
 	fl.SetOutput(io.Discard)
 	rankings := fl.Bool("rankings", false, "")
-	if fl.Parse(args) != nil || fl.NArg() != 1 {
+	matches := fl.Bool("matches", false, "")
+	if fl.Parse(args) != nil || fl.NArg() != 1 || (*rankings && *matches) {
 		fmt.Fprintln(stderr, usageLine)
 		return 2
 	}
@@ -265,6 +271,23 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	enc := json.NewEncoder(stdout)
 	enc.SetIndent("", "  ")
+	if *matches {
+		me, err := loadMatches(fl.Arg(0), ev)
+		if err != nil {
+			fmt.Fprintln(stderr, "aftergreen-retrieval-eval: "+err.Error())
+			return 2
+		}
+		rep, ok, err := me.report()
+		if err != nil {
+			fmt.Fprintln(stderr, "aftergreen-retrieval-eval: "+err.Error())
+			return 2
+		}
+		enc.Encode(rep)
+		if !ok {
+			return 1
+		}
+		return 0
+	}
 	if *rankings {
 		out, err := ev.rankings()
 		if err != nil {
@@ -620,13 +643,21 @@ type built struct {
 // the same bytes when built again, a passing Check, the default view as the
 // first cards of the ranked one, and citations that match the inputs.
 func (ev *evaluation) build(c string, question string, ck *Checks, ok *bool) (*built, error) {
+	return ev.buildWith(retrieve.Build, c, question, ck, ok)
+}
+
+// builder is retrieve.Build or retrieve.BuildV1.
+type builder func(f, b, s []byte, question string, k int) (*retrieve.View, []byte, error)
+
+// buildWith is build, in the contract version of the given builder.
+func (ev *evaluation) buildWith(builder builder, c string, question string, ck *Checks, ok *bool) (*built, error) {
 	f, b, s := ev.caseInputs(c)
-	v, raw, err := retrieve.Build(f, b, s, question, retrieve.MaxK)
+	v, raw, err := builder(f, b, s, question, retrieve.MaxK)
 	if err != nil {
 		return nil, fmt.Errorf("a question of %s gave no view", c)
 	}
-	_, again, _ := retrieve.Build(f, b, s, question, retrieve.MaxK)
-	dv, draw, err := retrieve.Build(f, b, s, question, retrieve.DefaultK)
+	_, again, _ := builder(f, b, s, question, retrieve.MaxK)
+	dv, draw, err := builder(f, b, s, question, retrieve.DefaultK)
 	if err != nil {
 		return nil, fmt.Errorf("a question of %s gave no default view", c)
 	}
