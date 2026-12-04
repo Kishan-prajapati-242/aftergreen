@@ -1,17 +1,18 @@
 # Aftergreen web prototype
 
-A local, interactive prototype of the investigation workspace. It opens with a synthetic demo, can open a retrieval view you saved (contract [v0](../contracts/retrieval-v0.md) or [v1](../contracts/retrieval-v1.md)), and can rank a new question in the tab. It shows the ranked evidence, original-line citations, coverage gaps, and filters by source and side.
+An interactive prototype of the investigation workspace. It runs on your computer; a GitHub Pages workflow for it is [prepared](#github-pages-prepared-not-deployed) but has not been run, so it is not deployed. It opens with a synthetic demo, can open a retrieval view you saved (contract [v0](../contracts/retrieval-v0.md) or [v1](../contracts/retrieval-v1.md)), and can rank a new question in the tab. It shows the ranked evidence, original-line citations, coverage gaps, and filters by source and side.
 
 What it is not:
 
 - **No answers.** A new question is ranked in the tab by the Go retriever itself, compiled to WebAssembly: the code of `aftergreen-retrieve`, with its checks and bounds. It lists cited passages; it does not answer the question.
 - **No diagnosis.** A score is BM25 retrieval relevance, not a probability or a cause.
 - **No verification of saved views.** An imported view is marked unverified: this page checks only the file's shape. Only `aftergreen-retrieve -check VIEW FAILED BASELINE SUPPLEMENT` checks a view against its inputs. A view ranked in the tab follows from the three files by construction, but what the files say, such as their evidence class, is their producers' claim.
-- **This page's code sends and stores nothing of your files or questions.** It keeps a file you open or rank, and a question you type, in the tab's memory; no server receives them.
+- **This page's code sends and stores nothing of your files or questions.** It keeps a file you open or rank, and a question you type, in the tab's memory, and its code sends them to no server.
   - This page does not upload them, store them in the browser, put them in the address or log them, and it renders their text only as text.
   - Each file picker is cleared as soon as it hands over its file, so the page holds no chosen path for the browser to save with its state; in scratch runs, Chrome wrote an uncleared picker's path to its session files. The operating system's file dialog may still remember the folder. The question box has spellcheck and autocomplete off; in one run of the browser test with autocomplete left on, Chrome wrote a typed question to its session files and its autofill database. A view of your own evidence is marked not to be translated, since page translation sends the text to a service.
   - Reloading forgets them. The new-question page also clears them on Forget, when you leave it, and before the browser keeps the page for Back and Forward. Copies stay in the retriever's memory until it reuses that memory or the tab is closed; the page's code sends them nowhere. Extensions, the browser's own services, crash reports and the operating system are outside the page's control, and nothing here promises what they do; in the browser test's network log, Chrome itself tried to query Google's autofill service about the page's forms.
   - The page loads only its own files: its code, fonts, the synthetic example, and the WebAssembly file, on the first question. The dev server's console forwarding is turned off (`forwardConsole: false`), so it never copies the page's console to its own log.
+  - Whoever serves the page sees which of its files a browser fetches, and when: the retriever and its WebAssembly file on the first question, the synthetic example when it is chosen, and a font file when text on screen, a typed question or a file's lines included, needs another alphabet (each font is split into files by alphabet), or a weight or style not shown before. No request carries a file or a question. GitHub Pages also logs and stores each visitor's IP address, as [its documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages#data-collection) says.
 
 ## Run it
 
@@ -32,7 +33,7 @@ npm run build
 npm run preview
 ```
 
-Then open <http://127.0.0.1:4173/>.
+Then open <http://127.0.0.1:4173/aftergreen/>. The build and its preview use the base `/aftergreen/`, the path of the GitHub Pages project site; the dev server stays at `/`.
 
 ## Checks
 
@@ -40,15 +41,17 @@ Then open <http://127.0.0.1:4173/>.
 npm test          # the view reader, file opening, the coverage map, line segments, a source guard, and the WebAssembly retriever against Go (Node's test runner)
 npm run check     # svelte-check: types and accessibility warnings
 npm run test:browser  # builds, then runs the new-question page in a local headless Chrome
+npm run check:pages   # after a build: the checks the Pages workflow makes on dist before it uploads it
 (cd ../collector && GOTOOLCHAIN=local go test ./retrieve ./cmd/aftergreen-wasm)
 ```
 
-- `scripts/ask-browser.test.mjs` (`npm run test:browser`): the production build in headless Chrome, at desktop and phone widths, with the synthetic example only. It serves `dist` on 127.0.0.1 itself and drives Chrome through its DevTools pipe, with a throwaway profile in which no host name but 127.0.0.1 resolves; nothing is installed. Set `CHROME` if Chrome is not found.
+- `scripts/ask-browser.test.mjs` (`npm run test:browser`): the production build in headless Chrome, at desktop and phone widths, with the synthetic example only. It serves `dist` on 127.0.0.1 itself, under `/aftergreen/` as GitHub Pages is expected to serve the project site (a redirect from `/aftergreen`, nothing outside the base; not observed on GitHub), and drives Chrome through its DevTools pipe, with a throwaway profile in which no host name but 127.0.0.1 resolves; nothing is installed. Set `CHROME` if Chrome is not found.
   - A question edited while its ranking loads the retriever (the WebAssembly file held back, or failing) or waits to start, or after its cards are shown, must leave none of the old ranking's cards, status or refusal. A refusal of an example that could not be loaded stays. The files stay chosen, and the edited question is ranked.
   - A question that the example's files share only common words with, such as "what was the project goal?", must be said to, in the status region and before its cards, which stay listed and are each marked "only common words". A question that shares other words must get no such notice, and one that shares no word must be told that this does not mean it has no answer.
   - Every request DevTools reports in the run must be a GET of one of the page's own files, with no query or body. After each width's checks there must be no console output, nothing in local or session storage, cookies, caches or IndexedDB, and none of the questions it searches for in the address, title or history; the failure checks allow only the network errors of the loads they fail.
   - Once Chrome has closed itself, none of the typed questions the test searches for may be in its profile's files, as typed, in UTF-16 or percent-encoded, and the search must find the page's address in Chrome's session files. The search reads files as stored, so it cannot see text that Chrome keeps encrypted or compressed.
   - The question box must keep spellcheck off and autocomplete off (on the box and its form), inside `translate="no"`.
+  - Under the base, at each width: the landing page must show through the redirect, with its favicon and its three fonts from under `/aftergreen/`; a demo route and the new-question route must load directly, through the redirect, and again after a reload, which forgets the question; the retriever must rank when its file is served without the WebAssembly type too; every page response must be 200, nothing may break the Content-Security-Policy, and nothing may be wider than the screen. Typing "Łódź" must fetch a font file for that alphabet, and an ASCII question none: what a host can see.
   - It chooses no file, so it does not cover the files' path through the page; the sentinel runs below do.
   - One run with Chrome's network log (Chrome 158, through a scratch wrapper that is not in the repository) showed Chrome itself trying to reach Google services: autofill queries about the page's forms, sign-in, network time and updates. None resolved, and every byte in that log went to the test's server. The log does not cover Chrome's other processes or the operating system, and the rule does not stop a connection made to an IP address.
 
@@ -77,6 +80,29 @@ npm run test:browser  # builds, then runs the new-question page in a local headl
   - if a stored view differs from the retriever's output;
   - if a demo question is an evaluation question;
   - if a diagnosis name appears in a demo view, or an evaluation question, label note or diagnosis name of 12 characters or more appears whole in a demo view or in the prototype's source. They cannot catch a paraphrase or a shorter phrase.
+
+## GitHub Pages (prepared, not deployed)
+
+`.github/workflows/pages.yml` builds this page and deploys it as the repository's GitHub Pages project site, at the path `/aftergreen/`. It has not been run, and the page is not deployed.
+
+- **When it runs:** only when a person starts it (`workflow_dispatch`); committing or pushing the file starts nothing. It uses a standard GitHub-hosted runner (`ubuntu-24.04`), which is free in public repositories, and only the workflow's own token: the build job may read the repository's contents, and the deploy job may write Pages and ask for an OIDC token, which GitHub's deployment needs. Each action is pinned to the commit of its release tag.
+- **The build:** Go exactly as `collector/go.mod` names it (a step fails otherwise), Node.js 22.23.5, `npm ci --ignore-scripts --no-audit --no-fund` from `package-lock.json`, and `npm run build` with `GOTOOLCHAIN=local` and `GOPROXY=off`, which compiles the retriever with that Go installation and copies its `wasm_exec.js` (`scripts/build-wasm.mjs`).
+- **The artifact:** `scripts/check-pages.mjs` lists every file in `dist` with its size and SHA-256, and fails on anything that should not be published; its rules are at the top of the script. Then `dist` alone is uploaded.
+- **To deploy, a person:**
+  1. sets the repository's Pages source to "GitHub Actions" (Settings, Pages), not "Deploy from a branch", which would publish the repository's own files, and does not add a suggested workflow from that page: `pages.yml` is the workflow;
+  2. creates the `github-pages` environment if it does not exist yet (Settings, Environments), since a run would otherwise create it with no rules; lets only `main` deploy to it; and adds themselves as its required reviewer, so that the deploy job waits for their approval (GitHub Free allows environments in public repositories);
+  3. runs the workflow from `main` (Actions, Pages, "Run workflow");
+  4. before approving the deploy job, tests the same commit locally (`npm test`, then `npm run test:browser`, which builds `dist`), runs `npm run check:pages`, and compares its file list and SHA-256 values with those that the "Check the artifact" step printed. If they differ, the files to be deployed are not the tested ones: reject the deployment, or download the run's `github-pages` artifact, unpack it into `web/dist`, and approve only if `node --test scripts/ask-browser.test.mjs` and `npm run check:pages` pass on it. A Mac build matching the runner's byte for byte is expected, not yet observed. The artifact expires after a day, so a later approval fails and the run must be started again;
+  5. after the deploy, checks the site: `curl -sI` on `https://OWNER.github.io/aftergreen` (a redirect is expected) and on its `.wasm` file (its type and caching), the page in a browser, and each served file's SHA-256 against the list; a site found wrong can be unpublished ("Unpublish site", next to the "Your site is live at" message);
+  6. updates the texts that say the page is not deployed: README.md's web prototype entry and its "Not built yet" line, this file's opening line and this section, and `package.json`'s description.
+- **Stop rather than pay:** the $0 basis is a public repository and a standard runner. If any step asks for a plan, a payment method, a budget or a personal access token, stop; `npm run build` and `npm run preview` still serve the page locally.
+- **Limits of a project site:**
+  - GitHub Pages sends no header that this page chooses, so its Content-Security-Policy is a `<meta>` element, and what only a header can set, such as `frame-ancestors`, is not set.
+  - Everything published at `OWNER.github.io`, the user site and every project site, is one origin. The policy's `'self'` admits all of it, and a page there can open or frame this one and read it, or, from the root, install a service worker that controls it.
+  - GitHub logs and stores visitors' IP addresses, and sees which of the page's files are fetched ([above](#aftergreen-web-prototype)).
+  - The build is tied to `/aftergreen/`: a renamed repository or a custom domain needs another base.
+  - After a redeploy, a tab opened before it may ask for a lazy file that no longer exists; the page then says that the retriever or the example could not be loaded.
+- **Not tested on GitHub:** the workflow, the headers GitHub sends (the `.wasm` type, caching) and the deployed site. The browser test serves `dist` as Pages is expected to serve a project site, and also serves the WebAssembly file without its type.
 
 ## The synthetic demo
 

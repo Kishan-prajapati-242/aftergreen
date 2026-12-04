@@ -19,6 +19,18 @@
 //    writes encrypted copies of its session and compresses some stores; the
 //    search cannot see into either.)
 //
+//  - The build is served under /aftergreen/, as GitHub Pages is expected to
+//    serve the project site (not observed): a redirect from /aftergreen, and
+//    nothing outside the base.
+//    At each width the landing page shows through that redirect, with its
+//    favicon and its three fonts from under the base; a demo route and the
+//    new-question route load directly, through the redirect, and again after
+//    a reload; the retriever is fetched from under the base, and ranks when
+//    its file is served without the WebAssembly type too; no page response is
+//    other than 200, nothing breaks the Content-Security-Policy, and nothing
+//    is wider than the screen. Typing a letter of another alphabet fetches a
+//    font file for it, which the host sees (web/README.md says so).
+//
 // npm run test:browser builds first, then serves dist on 127.0.0.1 and drives
 // Chrome through its DevTools pipe, with a throwaway profile in which no host
 // name but 127.0.0.1 resolves; nothing is installed. Set CHROME to Chrome's
@@ -33,6 +45,8 @@ import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const DIST = fileURLToPath(new URL("../dist", import.meta.url));
+// The production base (vite.config.ts; guard.test.ts checks the config).
+const BASE = "/aftergreen/";
 const CHROME =
   process.env.CHROME ||
   ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find((p) => existsSync(p));
@@ -89,7 +103,9 @@ const within = (p, ms) =>
     );
   });
 
-// dist, served as a static host serves it: GET only, and only its files.
+// dist, served as GitHub Pages is expected to serve a project site (not
+// observed): GET only, only its files and only under the base, a folder's
+// index.html, and a redirect (301) from the base without its slash.
 const TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -99,23 +115,39 @@ const TYPES = {
   ".woff2": "font/woff2",
   ".woff": "font/woff",
 };
+const REDIRECT = BASE.slice(0, -1);
 function fileFor(pathname) {
   try {
     const path = decodeURIComponent(pathname);
-    const file = resolve(DIST, "." + (path.endsWith("/") ? `${path}index.html` : path));
+    if (!path.startsWith(BASE)) return null;
+    const rel = path.slice(BASE.length);
+    const file = resolve(DIST, "./" + (rel === "" || rel.endsWith("/") ? `${rel}index.html` : rel));
     return file.startsWith(DIST + sep) && existsSync(file) && statSync(file).isFile() ? file : null;
   } catch {
     return null;
   }
 }
+// What the server answered: each path, its status and its type. A test can
+// serve the WebAssembly file without its type, as a host might.
+const served = [];
+let wasmType = TYPES[".wasm"];
 function serve() {
   const server = createServer((req, res) => {
-    const file = req.method === "GET" ? fileFor(new URL(req.url ?? "/", "http://host").pathname) : null;
+    const pathname = new URL(req.url ?? "/", "http://host").pathname;
+    if (req.method === "GET" && pathname === REDIRECT) {
+      served.push({ path: pathname, status: 301 });
+      res.writeHead(301, { location: BASE, "cache-control": "no-store" }).end();
+      return;
+    }
+    const file = req.method === "GET" ? fileFor(pathname) : null;
     if (!file) {
+      served.push({ path: pathname, status: 404 });
       res.writeHead(404).end();
       return;
     }
-    res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream", "cache-control": "no-store" }).end(readFileSync(file));
+    const type = extname(file) === ".wasm" ? wasmType : (TYPES[extname(file)] ?? "application/octet-stream");
+    served.push({ path: pathname, status: 200, type });
+    res.writeHead(200, { "content-type": type, "cache-control": "no-store" }).end(readFileSync(file));
   });
   return new Promise((done) => server.listen(0, "127.0.0.1", () => done(server)));
 }
@@ -289,6 +321,8 @@ function holding(dir, texts) {
 
 let server, browser, page, base;
 const requests = [];
+const responses = [];
+const violations = [];
 const consoleOut = [];
 const errors = [];
 
@@ -300,10 +334,17 @@ before(async () => {
   browser = await launch();
   page = browser.page;
   page.on("Network.requestWillBeSent", (p) => requests.push({ url: p.request.url, method: p.request.method, body: !!p.request.hasPostData }));
+  page.on("Network.responseReceived", (p) => responses.push({ url: p.response.url, status: p.response.status, type: p.response.mimeType }));
   page.on("Runtime.consoleAPICalled", (p) => consoleOut.push(p.type));
   page.on("Log.entryAdded", (p) => consoleOut.push(`${p.entry.source} ${p.entry.level}`));
   page.on("Runtime.exceptionThrown", (p) => errors.push(p.exceptionDetails.exception?.description ?? p.exceptionDetails.text));
+  page.on("Runtime.bindingCalled", (p) => p.name === "__aftergreenViolation" && violations.push(p.payload));
   for (const domain of ["Page", "Runtime", "Network", "Log"]) await page.send(`${domain}.enable`);
+  // Every document reports what its Content-Security-Policy blocked.
+  await page.send("Runtime.addBinding", { name: "__aftergreenViolation" });
+  await page.send("Page.addScriptToEvaluateOnNewDocument", {
+    source: `document.addEventListener("securitypolicyviolation", (e) => globalThis.__aftergreenViolation(e.violatedDirective + " " + e.blockedURI));`,
+  });
   // Every load of the WebAssembly file goes to the server, where it can be held.
   await page.send("Network.setCacheDisabled", { cacheDisabled: true });
 });
@@ -335,7 +376,7 @@ async function waitFor(expression, what, ms = 10_000) {
 async function navigate(hash) {
   await page.send("Page.navigate", { url: "about:blank" });
   await waitFor(`location.href === "about:blank"`, "a blank page");
-  await page.send("Page.navigate", { url: `${base}/#${hash}` });
+  await page.send("Page.navigate", { url: `${base}${BASE}#${hash}` });
 }
 // ... on the synthetic example's first case.
 async function open() {
@@ -376,7 +417,8 @@ const settle = () =>
   page.eval(`new Promise((done) => { let n = 0; const f = () => (++n < 5 ? requestAnimationFrame(f) : setTimeout(done, 250)); requestAnimationFrame(f); })`);
 
 // Requests as DevTools reported them: each a GET of one of the page's own
-// files, with no query or body.
+// files, under the base, with no query or body (or of the base without its
+// slash, which the server redirects).
 function checkRequests(made) {
   assert.ok(made.some((r) => r.url.endsWith(".wasm")), "the retriever was never fetched");
   for (const r of made) {
@@ -386,9 +428,13 @@ function checkRequests(made) {
     assert.equal(r.method, "GET");
     assert.equal(r.body, false, "a request with a body");
     assert.equal(u.search, "", "a request with a query");
-    assert.ok(fileFor(u.pathname), "a request for something that is not one of the page's files");
+    assert.ok(u.pathname === REDIRECT || fileFor(u.pathname), "a request for something that is not one of the page's files under the base");
   }
 }
+// Whether anything on the page is wider than its viewport.
+const overflow = () => page.eval(`document.documentElement.scrollWidth - document.documentElement.clientWidth`);
+// Font files the server has sent since a point in its log.
+const fontsSince = (i) => served.slice(i).filter((s) => s.status === 200 && /\.woff2?$/.test(s.path)).map((s) => s.path);
 
 // Holds the page's requests for its WebAssembly file until each is released.
 async function holdWasm() {
@@ -403,9 +449,9 @@ async function holdWasm() {
 
 for (const vp of VIEWPORTS) {
   describe(`${vp.name}, ${vp.width} px wide`, () => {
-    let from = { requests: 0, console: 0, errors: 0 };
+    let from = { requests: 0, responses: 0, violations: 0, console: 0, errors: 0 };
     before(async () => {
-      from = { requests: requests.length, console: consoleOut.length, errors: errors.length };
+      from = { requests: requests.length, responses: responses.length, violations: violations.length, console: consoleOut.length, errors: errors.length };
       await page.send("Emulation.setDeviceMetricsOverride", { width: vp.width, height: vp.height, deviceScaleFactor: vp.mobile ? 2 : 1, mobile: vp.mobile });
       await page.send("Emulation.setTouchEmulationEnabled", { enabled: vp.mobile });
     });
@@ -619,12 +665,113 @@ for (const vp of VIEWPORTS) {
       assert.match(seen.notice, /That does not mean the question has no answer/);
     });
 
+    // Served as GitHub Pages serves the project site.
+    test("through the redirect from /aftergreen, the landing page shows with its favicon and fonts from under the base, nothing outside the base is served, and nothing is wider than the screen", async () => {
+      await page.send("Page.navigate", { url: "about:blank" });
+      await waitFor(`location.href === "about:blank"`, "a blank page");
+      const at = served.length;
+      await page.send("Page.navigate", { url: `${base}${REDIRECT}` });
+      await waitFor(`location.pathname === ${JSON.stringify(BASE)} && !!document.querySelector(".hero h1")`, "the landing page");
+      assert.equal(await page.eval("location.href"), `${base}${BASE}`);
+      assert.deepEqual(served.slice(at, at + 2).map((s) => [s.path, s.status]), [[REDIRECT, 301], [BASE, 200]]);
+      // The favicon, at the address index.html gives it.
+      const icon = await page.eval(`(async () => {
+        const link = document.querySelector('link[rel="icon"]');
+        const loaded = await new Promise((done) => { const i = new Image(); i.onload = () => done(true); i.onerror = () => done(false); i.src = link.href; });
+        return { href: link.href, loaded };
+      })()`);
+      assert.deepEqual(icon, { href: `${base}${BASE}favicon.svg`, loaded: true });
+      await page.eval(`document.fonts.ready.then(() => true)`);
+      const families = await page.eval(`[...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replace(/["']/g, ""))`);
+      for (const family of ["Fraunces Variable", "IBM Plex Sans Variable", "IBM Plex Mono"]) assert.ok(families.includes(family), `${family} did not load`);
+      // Every font file asked for was under the base and served, and no face
+      // failed to load.
+      const asked = served.slice(at).filter((s) => /\.woff2?$/.test(s.path));
+      assert.ok(asked.length >= 3, "fewer font files than families");
+      for (const s of asked) assert.ok(s.status === 200 && s.path.startsWith(`${BASE}assets/`), `a font file answered ${s.status}, or from outside the base`);
+      assert.equal(await page.eval(`[...document.fonts].filter((f) => f.status === "error").length`), 0, "a font face failed to load");
+      assert.ok((await overflow()) <= 0, "the landing page is wider than the screen");
+      // Nothing outside the base, and no missing file, is served.
+      for (const path of ["/", "/favicon.svg", "/assets/", `${BASE}missing`]) assert.equal((await fetch(`${base}${path}`)).status, 404, path);
+    });
+
+    test("a demo route and the new-question route load directly, through the redirect, and again after a reload, which forgets the question", async () => {
+      const demo = `location.hash === "#demo/case-b/2" && document.querySelectorAll(".cards article.card").length > 0`;
+      await navigate("demo/case-b/2");
+      await waitFor(demo, "the demo view");
+      assert.ok((await overflow()) <= 0, "the demo view is wider than the screen");
+      await page.send("Page.reload", { ignoreCache: true });
+      await waitFor(demo, "the demo view after a reload");
+      const example = `[...document.querySelectorAll(".slots .state")].filter((e) => e.textContent.startsWith("from the synthetic example · ")).length === 3`;
+      for (const url of [`${base}${BASE}#ask/case-a`, `${base}${REDIRECT}#ask/case-a`]) {
+        await page.send("Page.navigate", { url: "about:blank" });
+        await waitFor(`location.href === "about:blank"`, "a blank page");
+        await page.send("Page.navigate", { url });
+        await waitFor(`location.href === ${JSON.stringify(`${base}${BASE}#ask/case-a`)} && ${example}`, `the new-question page from ${url}`);
+      }
+      await type(A);
+      await enter();
+      await ranked();
+      assert.ok((await look()).cards > 0);
+      assert.ok((await overflow()) <= 0, "the new-question page is wider than the screen");
+      await page.send("Page.reload", { ignoreCache: true });
+      await waitFor(`${example} && document.querySelector("#ask-q").value === ""`, "the new-question page after a reload");
+      const reloaded = await look();
+      assert.equal(reloaded.cards, 0);
+      assert.deepEqual(reloaded.views, []);
+    });
+
+    test("the retriever ranks when its file is served without the WebAssembly type, as a host might serve it", async () => {
+      wasmType = "application/octet-stream";
+      try {
+        await open();
+        const at = served.length;
+        await type(A);
+        await enter();
+        await ranked();
+        assert.ok((await look()).cards > 0);
+        const wasm = served.slice(at).filter((s) => s.path.endsWith(".wasm"));
+        assert.equal(wasm.length, 1);
+        assert.equal(wasm[0].type, "application/octet-stream");
+        assert.ok(wasm[0].path.startsWith(`${BASE}assets/retrieve-`), wasm[0].path);
+      } finally {
+        wasmType = TYPES[".wasm"];
+      }
+    });
+
+    // What the host sees: a font file is fetched when text on screen needs
+    // another alphabet, the typed question's included.
+    test("typing a letter of another alphabet fetches a font file for it, and an ASCII question none", async () => {
+      await open();
+      await page.eval(`document.fonts.ready.then(() => true)`);
+      const at = served.length;
+      await type(NOWORD);
+      await settle();
+      await page.eval(`document.fonts.ready.then(() => true)`);
+      assert.deepEqual(fontsSince(at), [], "an ASCII question fetched a font file");
+      await type("Łódź");
+      const end = Date.now() + 5000;
+      while (fontsSince(at).length === 0 && Date.now() < end) await sleep(40);
+      const fetched = fontsSince(at);
+      assert.ok(fetched.length > 0 && fetched.every((p) => /^\/aftergreen\/assets\/fraunces-latin-ext-/.test(p)), `fetched for the typed letters: ${fetched.join(", ")}`);
+    });
+
     test("every request DevTools reported for the page was a GET of one of its own files, and none of the searched questions is in storage, the address, title or history", async () => {
       await open();
       await type(SENTINEL);
       await enter();
       await ranked();
       checkRequests(requests.slice(from.requests));
+      // Every response at this width: 200, from under the base; the
+      // retriever with its type when served with it; and nothing blocked.
+      const answered = responses.slice(from.responses).filter((r) => !r.url.startsWith("data:"));
+      assert.ok(answered.length > 0);
+      for (const r of answered) {
+        assert.equal(r.status, 200, `a ${r.status} response`);
+        assert.ok(new URL(r.url).pathname.startsWith(BASE), "a response from outside the base");
+      }
+      assert.ok(answered.some((r) => new URL(r.url).pathname.startsWith(`${BASE}assets/retrieve-`) && r.type === "application/wasm"), "the retriever was not served from under the base");
+      assert.deepEqual(violations.slice(from.violations), [], "a Content-Security-Policy violation");
       assert.deepEqual(consoleOut.slice(from.console), [], "console output");
       assert.deepEqual(errors.slice(from.errors), [], "page errors");
       const kept = await page.eval(`(async () => ({
@@ -634,7 +781,7 @@ for (const vp of VIEWPORTS) {
         policies: [...document.querySelectorAll('meta[http-equiv="Content-Security-Policy"]')].map((m) => m.content),
       }))()`);
       assert.deepEqual({ local: kept.local, session: kept.session, cookie: kept.cookie, databases: kept.databases, caches: kept.caches }, { local: 0, session: 0, cookie: "", databases: 0, caches: 0 });
-      assert.equal(kept.href, `${base}/#ask/case-a`);
+      assert.equal(kept.href, `${base}${BASE}#ask/case-a`);
       assert.equal(kept.name, "");
       assert.deepEqual(kept.policies, [POLICY]);
       const { entries } = await page.send("Page.getNavigationHistory");
@@ -748,7 +895,7 @@ test("every request DevTools reported for the page in the run was one of its own
   assert.ok(await browser.close(), "Chrome did not close itself, so it may not have written its session");
   // The search finds what Chrome does keep: the page's address, in the
   // session files that would hold the box's state.
-  const control = holding(browser.profile, [`${base}/#ask/case-a`]);
+  const control = holding(browser.profile, [`${base}${BASE}#ask/case-a`]);
   t.diagnostic(`the page's address is in ${control.join(", ")}`);
   assert.ok(control.some((p) => p.includes(`${sep}Sessions${sep}`)), "the search did not find the page's address in Chrome's session files");
   assert.deepEqual(holding(browser.profile, traces([SENTINEL, A, C, D, GOAL, COMMON, NOWORD])), [], "a question in Chrome's profile");

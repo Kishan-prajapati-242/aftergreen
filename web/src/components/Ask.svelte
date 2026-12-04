@@ -258,7 +258,8 @@
         supplement checks against both. Then it ranks their passages for your question with BM25: shared words, rarer ones counting more. Common words, from a fixed
         list of English function words such as “the”, “what” and “with”, count too, and the page says when a card shares nothing else with your question. It does not
         answer the question or name a
-        cause. This page's code does not upload or store what you choose and type. Forget or leaving clears it from the form and the cards; the retriever keeps its
+        cause. This page's code does not upload or store what you choose and type. The page's host sees which of its files are fetched, and when: the retriever on
+        the first question, the example when you choose it, and a font file when text on screen, yours included, needs another alphabet. Forget or leaving clears it from the form and the cards; the retriever keeps its
         copies until it reuses that memory, or the tab is reloaded or closed. The browser and its extensions are outside the page's control.
       </p>
     </div>

@@ -30,7 +30,12 @@ const contentSecurityPolicy: Plugin = {
   },
 };
 
-export default defineConfig({
+// The production build, and its preview, are served from the project site's
+// path, /aftergreen/, as GitHub Pages would serve them; the dev server stays
+// at /. Vite writes the base into every asset URL it emits (index.html, CSS
+// url() and JS-imported assets); the page's own links are hash routes.
+export default defineConfig(({ command, isPreview }) => ({
+  base: command === "build" || isPreview === true ? "/aftergreen/" : "/",
   plugins: [svelte(), contentSecurityPolicy],
   // No modulepreload polyfill: every browser this targets preloads modules
   // itself, and the polyfill is a second fetch of the page's own chunks.
@@ -39,4 +44,4 @@ export default defineConfig({
   // errors to its own log, whatever environment it detects.
   server: { host: "127.0.0.1", port: 5173, strictPort: true, forwardConsole: false },
   preview: { host: "127.0.0.1", port: 4173, strictPort: true },
-});
+}));

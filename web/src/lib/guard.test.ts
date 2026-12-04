@@ -73,11 +73,36 @@ test("only the retriever's loader fetches, and only its own WebAssembly file", (
   }
 });
 
+// vite.config.ts exports a function of how Vite runs: these are the objects
+// Vite 8 passes for a build, a preview and the dev server.
+type Run = { command: "build" | "serve"; mode: string; isSsrBuild?: boolean; isPreview?: boolean };
+const RUNS: Record<string, Run> = {
+  build: { command: "build", mode: "production", isSsrBuild: false, isPreview: false },
+  preview: { command: "serve", mode: "production", isSsrBuild: false, isPreview: true },
+  dev: { command: "serve", mode: "development", isSsrBuild: false, isPreview: false },
+  // Some tools leave isPreview out.
+  devWithoutPreviewFlag: { command: "serve", mode: "development" },
+};
+async function configFor(run: Run): Promise<{ base?: string; plugins: unknown[] }> {
+  const fn = (await import(join(root, "..", "vite.config.ts"))).default as (r: Run) => { base?: string; plugins: unknown[] } | Promise<{ base?: string; plugins: unknown[] }>;
+  assert.equal(typeof fn, "function");
+  return await fn(run);
+}
+
+// The build and its preview are served from the project site's path,
+// /aftergreen/; the dev server stays at the root.
+test("the build and its preview use the base /aftergreen/, and the dev server /", async () => {
+  assert.equal((await configFor(RUNS.build)).base, "/aftergreen/");
+  assert.equal((await configFor(RUNS.preview)).base, "/aftergreen/");
+  assert.equal((await configFor(RUNS.dev)).base, "/");
+  assert.equal((await configFor(RUNS.devWithoutPreviewFlag)).base, "/");
+});
+
 // The policy the build writes into the page, exactly: the page's own origin
 // only, and WebAssembly may be compiled. The build's own plugin is run on
 // index.html, so a policy that is not written in fails too.
 test("the built page's Content-Security-Policy allows only the page's own origin and WebAssembly compilation", async () => {
-  const config = (await import(join(root, "..", "vite.config.ts"))).default as { plugins: unknown[] };
+  const config = await configFor(RUNS.build);
   const plugin = config.plugins.flat(Infinity).find((p) => (p as { name?: string })?.name === "aftergreen-content-security-policy") as { transformIndexHtml: (h: string) => string };
   const html = plugin.transformIndexHtml(readFileSync(join(root, "..", "index.html"), "utf8"));
   const metas = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)" \/>/g) ?? [];

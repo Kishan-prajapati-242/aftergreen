@@ -21,7 +21,7 @@
     { h: "Run-head is not checkout", t: "Source files read at a run's head commit do not prove what its job used." },
     { h: "The baseline is provisional", t: "Cards from both runs sit side by side. That does not make the runs comparable." },
     { h: "Imported views are unverified", t: "This page checks a file's shape. Only the Go command checks it against its inputs." },
-    { h: "This page sends nothing you open or ask", t: "Its code does not upload, store or send it, and none of its requests carries it. Reloading forgets it. The browser and its extensions are outside its control." },
+    { h: "The page's code sends nothing you open or ask", t: "Its code does not upload, store or send it. Its host sees which of its files are fetched, and when. Reloading forgets it. The browser and its extensions are outside its control." },
     { h: "New questions are ranked, not answered", t: "The Go retriever, compiled to WebAssembly, ranks passages for your words in this tab. It returns cited passages, never an answer." },
   ];
 </script>
@@ -29,7 +29,7 @@
 <section class="hero" use:progress>
   <div class="wrap hero-grid">
     <div class="copy">
-      <p class="eyebrow on-field">Local prototype · synthetic demo</p>
+      <p class="eyebrow on-field">Prototype · synthetic demo</p>
       <h1>
         <span class="l l1">What changed</span>
         <span class="l l2">since the last</span>
@@ -131,7 +131,7 @@
     </div>
   </div>
   <footer class="wrap foot on-field">
-    <span>Aftergreen · local prototype · ships synthetic demo data only</span>
+    <span>Aftergreen · prototype · ships synthetic demo data only</span>
     <span>Fraunces and IBM Plex, SIL Open Font License</span>
   </footer>
 </section>
