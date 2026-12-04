@@ -76,9 +76,9 @@ jobs:
 
   deploy:
     needs: build
-    # Only from main. The github-pages environment's branch rule, once set
-    # (web/README.md, deploy step 2), is the gate that a copy of this file on
-    # another branch cannot remove.
+    # Only from main. The github-pages environment's branch rule (web/README.md,
+    # "Set up once") is the gate that a copy of this file on another branch
+    # cannot remove.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     # Above deploy-pages' own 10-minute limit, so that it, not the job's clock,

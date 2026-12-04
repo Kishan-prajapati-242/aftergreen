@@ -19,9 +19,9 @@
 //    writes encrypted copies of its session and compresses some stores; the
 //    search cannot see into either.)
 //
-//  - The build is served under /aftergreen/, as GitHub Pages is expected to
-//    serve the project site (not observed): a redirect from /aftergreen, and
-//    nothing outside the base.
+//  - The build is served under /aftergreen/, as GitHub Pages serves the
+//    project site (observed on the live site): a redirect from /aftergreen,
+//    and nothing outside the base.
 //    At each width the landing page shows through that redirect, with its
 //    favicon and its three fonts from under the base; a demo route and the
 //    new-question route load directly, through the redirect, and again after
@@ -103,9 +103,10 @@ const within = (p, ms) =>
     );
   });
 
-// dist, served as GitHub Pages is expected to serve a project site (not
-// observed): GET only, only its files and only under the base, a folder's
-// index.html, and a redirect (301) from the base without its slash.
+// dist, served as GitHub Pages serves a project site, as observed on the
+// live site: a redirect (301) from the base without its slash, a folder's
+// index.html, and nothing outside the base. Unlike GitHub, this server
+// answers GET only, and with its own types and no caching.
 const TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",

@@ -2,6 +2,17 @@
 
 Aftergreen is planned as an evidence workbench for failed GitHub Actions runs. Its question: what changed since the last comparable passing run, and which of those changes could explain the failure? A changed line is something to investigate, not proof of a cause.
 
+## Try it
+
+The web prototype is live at <https://kishan-prajapati-242.github.io/aftergreen/>, a static page on GitHub Pages. Everything it ships is synthetic.
+
+1. **The demo:** "Open the synthetic demo" shows views that the Go retriever made for three invented failures, with each card's original line numbers, the gaps next to it and a coverage map.
+2. **A new question:** on the overview, choose "Ask a new question", then the example "Case A". Type `Which npm error stopped the install?` and press Enter. The retriever, compiled to WebAssembly, ranks the example's passages in the tab: 8 cards, the first of them the failed job's log lines 41–48, with `npm error code EBADENGINE`.
+3. **Only common words:** replace the question with `what was the project goal?` and press Enter. The page says that no passage of these files shares more than common words with it, and marks the 3 cards it still lists.
+4. **Files you choose:** the three slots take a failed bundle v1, its baseline success artifact and a source context supplement. Choose the synthetic [case-a-failed.json](eval/retrieval/inputs/case-a-failed.json), [case-a-baseline.json](eval/retrieval/inputs/case-a-baseline.json) and [case-a-supplement.json](eval/retrieval/inputs/case-a-supplement.json), downloaded from this repository, then type step 2's question again and press Enter: the same 8 cards.
+
+Case A is one of the evaluation's invented cases, so these steps show how the page behaves, not how accurate it is. It ranks passages by the words they share with the question (BM25) and cites their lines. It does not write an answer, diagnose a cause or show that the two runs are comparable, and no model or agent takes part. The page's code sends nothing you choose or type; GitHub, which serves the page, sees which of its files are fetched and logs visitors' IP addresses ([details](web/README.md)).
+
 ## Status
 
 Early. What exists today:
@@ -41,7 +52,7 @@ Early. What exists today:
   - With `-schema aftergreen.retrieval.v1`, the view also names the question's function words, such as "the" and "what", and counts the matched passages that share any other word with it. So it can say when no passage of its inputs shares more than common words with the question. The ranking is v0's, and no card is removed. The default stays v0.
   - The view copies log and source text, so it is written with mode 0600 and only under a directory named `imports`. Stdout gets counts, digests, sources and line spans, with no text. `-check` rebuilds a view from its inputs and reports the first difference. Nothing is requested and no model is called.
 - **A synthetic retrieval evaluation** ([eval/retrieval](eval/retrieval/README.md)): three invented cases, twelve questions and seven negative cases. The relevant spans were labeled by the coding agent that wrote the ranker, not by a person. It reports Recall@k and MRR@10, checks forged views, and has a second implementation of the ranking. It measures how labeled spans rank in invented logs, not diagnosis. A second label set, `matches.json`, holds 47 questions with and without useful evidence in the same cases, to check what v0 and v1 views say; its counts restate the questions the agent chose and are not a measured benefit.
-- **A web prototype** ([web](web/README.md)): a Svelte 5 and Vite workspace that runs on your computer. A GitHub Pages workflow for it is prepared ([details](web/README.md#github-pages-prepared-not-deployed)) but has not been run, so nothing is deployed or hosted. It opens with a synthetic demo, can open a retrieval view you saved, and can rank a new question.
+- **A web prototype** ([web](web/README.md)), live at <https://kishan-prajapati-242.github.io/aftergreen/> ([try it](#try-it)): a Svelte 5 and Vite workspace, served as a static page by GitHub Pages and runnable on your computer. A manual workflow builds it from `main` and deploys it once the owner, as the environment's required reviewer, approves ([details](web/README.md#github-pages)). It opens with a synthetic demo, can open a retrieval view you saved, and can rank a new question.
   - It shows the ranked cards with their original line numbers, the gaps next to them, a coverage map, filters by source and side, and each source's state.
   - The demo views are the Go retriever's output for synthetic inputs, checked by `go test`.
   - **A new question** is ranked in the browser tab by the Go retriever itself, compiled to WebAssembly (`collector/cmd/aftergreen-wasm`). It takes a failed bundle v1, its baseline success artifact and a source context supplement, or the synthetic example. It checks each file, that the baseline names this failed job and that the supplement checks against both, then ranks their passages for the question with BM25. It asks for contract v1: when no passage of the files shares more than common words with the question, the page says so before the cards, which stay listed and are marked. Its views were byte for byte those of `aftergreen-retrieve -schema aftergreen.retrieval.v1` on every synthetic case compared; a score at a rounding boundary can differ by 0.000001 between processors ([details](web/README.md#ask-a-new-question)).
@@ -50,7 +61,7 @@ Early. What exists today:
   - It ranks and cites passages. It does not answer questions or diagnose.
 - **Twelve simulated development cases** ([eval/dev](eval/dev/README.md)) with expected comparison results.
 
-Not built yet: choosing a baseline run, a two-run bundle, workflow and dependency files inside a bundle, establishing what a job checked out, retrieval beyond word matching (embeddings or vectors), model analysis, a web application beyond the local prototype, and any hosted service.
+Not built yet: choosing a baseline run, a two-run bundle, workflow and dependency files inside a bundle, establishing what a job checked out, retrieval beyond word matching (embeddings or vectors), model analysis, a web application beyond this static prototype, and any hosted service such as an API or a model.
 
 ## Requirements
 
@@ -258,4 +269,4 @@ See [docs/collector.md](docs/collector.md) for the network policy, the credentia
 | `eval/dev/` | Simulated development cases and their expected results |
 | `eval/retrieval/` | The synthetic retrieval evaluation: inputs, evaluator-only labels, the report and a second implementation of the ranking |
 | `web/` | The web prototype (Svelte 5, Vite, TypeScript): the synthetic demo and example, the view reader, the new-question page and its tests ([README](web/README.md)) |
-| `.github/workflows/` | `pages.yml`, the prepared GitHub Pages workflow for `web/`, which runs only when a person starts it and has not been run ([details](web/README.md#github-pages-prepared-not-deployed)) |
+| `.github/workflows/` | `pages.yml`, the GitHub Pages workflow for `web/`, which runs only when a person starts it and deploys once the owner, as the required reviewer, approves ([details](web/README.md#github-pages)) |

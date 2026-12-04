@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "Local prototype of the Aftergreen investigation workspace. It shows retrieval views, and ranks a new question in the tab with the Go retriever compiled to WebAssembly. It does not diagnose.",
+  "description": "Prototype of the Aftergreen investigation workspace, served at https://kishan-prajapati-242.github.io/aftergreen/. It shows retrieval views, and ranks a new question in the tab with the Go retriever compiled to WebAssembly. It does not answer questions or diagnose.",
   "scripts": {
     "wasm": "node scripts/build-wasm.mjs",
     "predev": "npm run wasm",
