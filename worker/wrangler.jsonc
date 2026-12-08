@@ -1,0 +1,53 @@
+// Aftergreen's hosted backend, first slice: the web build (web/dist-worker,
+// `npm run assets`) served as static assets, and a Hono API under /api, on
+// one origin. It has only been run locally (wrangler dev and the Workers
+// Vitest integration): no Cloudflare account, D1 database or GitHub App
+// exists for it, and it has not been deployed.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "aftergreen",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-27",
+  // No usage metrics to Cloudflare from this project, whatever the user's
+  // own Wrangler setting, and no list of its npm dependencies attached to a
+  // deployment (Wrangler sends one by default).
+  "send_metrics": false,
+  "dependencies_instrumentation": { "enabled": false },
+  // The job-log diagnostic (src/log-diagnostic.ts) is off in every build from this
+  // file, so the bundler drops it. Only `npm run diagnostic`, a local wrangler dev,
+  // turns it on with --define. scripts/check-bundles.mjs requires "false".
+  "define": { "AFTERGREEN_LOG_DIAGNOSTIC": "false" },
+  "assets": {
+    "directory": "../web/dist-worker",
+    // Only /api/* runs the Worker first. Any other path that names a file is
+    // served from the web build without running it; a path with no file
+    // (a mistyped address, a probe) reaches the Worker, which answers 404,
+    // and counts as a Worker request.
+    "run_worker_first": ["/api/*"],
+    "not_found_handling": "none",
+    "html_handling": "auto-trailing-slash"
+  },
+  // No database_id: locally Wrangler keeps the database under .wrangler/
+  // (ignored). Migrations: migrations/*.sql. A real `wrangler deploy` with
+  // no database_id would create a D1 database without asking, and could
+  // write its ID into this file (worker/README.md, "A real GitHub App").
+  // Nothing here has been deployed.
+  "d1_databases": [{ "binding": "DB", "database_name": "aftergreen", "migrations_dir": "migrations" }],
+  "vars": {
+    // The one origin the site is served from: sign-in's callback address is
+    // built from it, and state-changing requests must come from it.
+    "APP_ORIGIN": "http://localhost:8787",
+    // The GitHub App's client ID, which is public. Empty until an App is
+    // registered; until then the site says sign-in is not set up.
+    "GITHUB_CLIENT_ID": ""
+  },
+  // The App's client secret: never in this file. Locally it goes in
+  // .dev.vars (ignored); deployed, it would be a Worker secret.
+  "secrets": { "required": ["GITHUB_CLIENT_SECRET"] },
+  // Workers Logs would record each request's address, and the sign-in
+  // callback's address holds GitHub's one-time code: logs and Issues stay
+  // off, and query strings are dropped if logs are ever turned on.
+  "observability": { "enabled": false, "redact_query_string": true, "issues": { "enabled": false } },
+  "preview_urls": false,
+  "dev": { "ip": "localhost", "port": 8787, "local_protocol": "http" }
+}

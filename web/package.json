@@ -6,16 +6,21 @@
   "description": "Prototype of the Aftergreen investigation workspace, served at https://kishan-prajapati-242.github.io/aftergreen/. It shows retrieval views, and ranks a new question in the tab with the Go retriever compiled to WebAssembly. It does not answer questions or diagnose.",
   "scripts": {
     "wasm": "node scripts/build-wasm.mjs",
+    "wasm:bundle": "node scripts/build-wasm.mjs bundle",
     "predev": "npm run wasm",
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
     "prebuild": "npm run wasm",
     "build": "vite build",
+    "prebuild:worker": "npm run wasm:bundle",
+    "build:worker": "vite build --mode worker",
     "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "pretest": "npm run wasm",
     "test": "node --test src/lib/*.test.ts",
     "pretest:browser": "npm run build",
     "test:browser": "node --test scripts/ask-browser.test.mjs",
+    "pretest:bundle": "npm run wasm:bundle",
+    "test:bundle": "node --test scripts/bundle-wasm.test.mjs",
     "check:pages": "node scripts/check-pages.mjs dist"
   },
   "devDependencies": {

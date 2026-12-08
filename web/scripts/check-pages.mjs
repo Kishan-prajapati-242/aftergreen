@@ -15,7 +15,10 @@
 //    credential, or an evaluation question, diagnosis, reason, note, about
 //    text or category definition of 12 characters or more from
 //    eval/retrieval, ignoring case, other than one the synthetic example's
-//    inputs hold themselves.
+//    inputs hold themselves;
+//  - no file holds the hosted build's account client: its API paths, its
+//    CSRF header or its cookies' names (the Pages build has no account and
+//    makes no API request).
 // A finding names the file, the rule and where; it never prints the text it
 // found, since the workflow's log is public. On GitHub's runners the home
 // folder is /home/runner, which the synthetic example's simulated logs hold,
@@ -158,6 +161,23 @@ const home = homedir();
 const homeRule = home.length >= 8 && !synthetic.includes(home);
 if (homeRule) machinePaths.push(["the home folder", home]);
 
+// The hosted build's account client and its pages, lowercased
+// (web/src/lib/account.ts, web/src/components/account/,
+// contracts/account-api-v0.md).
+const ACCOUNT_MARKERS = [
+  "/api/me",
+  "/api/auth/",
+  "/api/investigations",
+  "/api/profile",
+  "x-aftergreen-csrf",
+  "aftergreen-session",
+  "aftergreen-sign-in",
+  "x-aftergreen-log-",
+  "/run/authorize",
+  "/log/authorize",
+  "raw text, not an evidence bundle",
+];
+
 let total = 0;
 const listing = [];
 for (const f of files) {
@@ -177,13 +197,14 @@ for (const f of files) {
   }
   const lower = bytes.toString("utf8").toLowerCase();
   for (const l of searched) if (lower.includes(l.text)) problems.push(`${f.rel}: the evaluation text at ${l.where}`);
+  for (const marker of ACCOUNT_MARKERS) if (lower.includes(marker)) problems.push(`${f.rel}: the account client (${marker})`);
 }
 if (total > PAGES_LIMIT) problems.push(`the artifact is ${total} bytes, over the Pages limit of 1 GB`);
 
 console.log(listing.join("\n"));
 console.log(`${files.length} files, ${total} bytes`);
 console.log(
-  `rules: ${machinePaths.length} machine paths${skippedGo.length ? ` (no go on PATH, so not ${skippedGo.join(", ")})` : ""}${homeRule ? "" : " (not the home folder, which the synthetic data holds)"}, ${SHAPES.length} credential shapes, ${searched.length} evaluation texts (${labels.length - searched.length} held by the example's inputs are not searched)`,
+  `rules: ${machinePaths.length} machine paths${skippedGo.length ? ` (no go on PATH, so not ${skippedGo.join(", ")})` : ""}${homeRule ? "" : " (not the home folder, which the synthetic data holds)"}, ${SHAPES.length} credential shapes, ${searched.length} evaluation texts (${labels.length - searched.length} held by the example's inputs are not searched), ${ACCOUNT_MARKERS.length} account client markers`,
 );
 if (problems.length) {
   console.log(`check-pages: ${problems.length} ${problems.length === 1 ? "problem" : "problems"}`);

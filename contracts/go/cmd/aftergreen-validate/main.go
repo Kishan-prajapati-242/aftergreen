@@ -1,10 +1,10 @@
-// Command aftergreen-validate checks one bundle file against contract v0 or
-// v1 and prints one JSON line: the contract checked, whether the bundle was
+// Command aftergreen-validate checks one bundle file against contract v0, v1
+// or v2 and prints one JSON line: the contract checked, whether the bundle was
 // accepted, and either its evidence digest or the error code and JSON Pointer
 // of the first failed check. It prints nothing else from the file; the
 // pointer is shown in printable ASCII, at most 256 bytes.
 //
-//	aftergreen-validate -schema v0|v1 FILE
+//	aftergreen-validate -schema v0|v1|v2 FILE
 //
 // contracts/ts/validate.ts prints the same line for the same file.
 //
@@ -38,14 +38,14 @@ type output struct {
 func run(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("aftergreen-validate", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	schema := fs.String("schema", "", `the contract to check: "v0" or "v1"`)
+	schema := fs.String("schema", "", `the contract to check: "v0", "v1" or "v2"`)
 	fs.Usage = func() {
-		fmt.Fprintln(stderr, "usage: aftergreen-validate -schema v0|v1 FILE")
+		fmt.Fprintln(stderr, "usage: aftergreen-validate -schema v0|v1|v2 FILE")
 	}
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
-	if fs.NArg() != 1 || (*schema != "v0" && *schema != "v1") {
+	if fs.NArg() != 1 || (*schema != "v0" && *schema != "v1" && *schema != "v2") {
 		fs.Usage()
 		return 2
 	}
@@ -63,9 +63,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	o := output{Contract: bundle.SchemaVersion}
 	var r bundle.Result
-	if *schema == "v1" {
+	switch *schema {
+	case "v1":
 		o.Contract, r = bundle.SchemaVersionV1, bundle.ValidateV1(raw)
-	} else {
+	case "v2":
+		o.Contract, r = bundle.SchemaVersionV2, bundle.ValidateV2(raw)
+	default:
 		r = bundle.Validate(raw)
 	}
 	o.Accepted, o.EvidenceSHA256, o.Code, o.Pointer = r.Accepted(), r.EvidenceSHA256, r.Code, printable(r.Pointer)

@@ -30,7 +30,12 @@ const RulesID = "aftergreen.redaction.1"
 // a match's context (a malformed escape sequence can swallow the start of
 // "password="), so the cleaned text's matches cannot be trusted for that
 // line. A reading over 16 KiB is not scanned, and the line is withheld. Every
-// rule match in any reading of a line is therefore replaced or withheld.
+// rule match in any reading of a line is therefore replaced or withheld,
+// except a match whose value starts with a marker's form, "[REDACTED:",
+// which is left as it is so that a later rule does not mark again what an
+// earlier one replaced. A log that prints that form itself keeps what
+// follows it ("password=[REDACTED:x]hunter2" keeps "hunter2"); changing that
+// changes this rule set's output, so it needs a new RulesID.
 //
 // Inline rules:
 //   - private-key: a BEGIN ... PRIVATE KEY marker and the rest of the line, or

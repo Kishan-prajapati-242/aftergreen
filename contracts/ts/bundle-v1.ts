@@ -2,6 +2,8 @@
 // v0's byte limits, strict JSON profile, evaluator-name scan, object
 // procedure, line map, span rules and canonical encoding (./bundle.ts); this
 // module holds what differs. No dependencies; runs on the type stripping of Node 22.18 or later.
+// Contract v2 (./bundle-v2.ts) reuses the exported parts below; their
+// behaviour is v1's.
 
 import {
   CHECKOUT_REASONS,
@@ -49,20 +51,20 @@ export const SCHEMA_VERSION_V1 = "aftergreen.bundle.v1";
 export const REDACTION_RULES_V1 = "aftergreen.redaction.1";
 const DIGEST_TAG_V1 = "aftergreen.bundle.evidence.v1\n";
 
-const EVIDENCE_MEMBERS_V1 = new Set(["schema", "evidence_class", "collection", "redaction", "runs", "sources"]);
-const BUNDLE_MEMBERS_V1 = ["schema", "case_id", "evidence_class", "created_at", "collection", "redaction", "runs", "sources", "evidence_sha256"];
-const COLLECTION_MEMBERS_V1 = ["tool", "api_version", "metadata_authentication"];
+export const EVIDENCE_MEMBERS_V1 = new Set(["schema", "evidence_class", "collection", "redaction", "runs", "sources"]);
+export const BUNDLE_MEMBERS_V1 = ["schema", "case_id", "evidence_class", "created_at", "collection", "redaction", "runs", "sources", "evidence_sha256"];
+export const COLLECTION_MEMBERS_V1 = ["tool", "api_version", "metadata_authentication"];
 const REPOSITORY_MEMBERS_V1 = ["id", "full_name", "visibility"];
 const SOURCE_MEMBERS_V1 = ["id", "kind", "run_role", "status", "path", "revision", "missing_reason", "extent",
   "received_bytes", "received_sha256", "authentication", "line_count", "redactions", "lines", "omitted"];
 const PRESENT_ONLY_V1 = ["extent", "received_bytes", "received_sha256", "authentication", "line_count", "redactions", "lines", "omitted"];
 const CHECKOUT_REASONS_V1 = [...CHECKOUT_REASONS, "workflow_not_collected"];
 const MATRIX_REASONS_V1 = [...MATRIX_REASONS, "workflow_not_collected"];
-const MISSING_REASONS_V1 = [...MISSING_REASONS, "transfer_failed", "redirect_rejected"];
-const OMITTED_REASONS_V1 = ["outside_selected_span", "line_too_long", "line_limit", "redacted"];
+export const MISSING_REASONS_V1 = [...MISSING_REASONS, "transfer_failed", "redirect_rejected"];
+export const OMITTED_REASONS_V1 = ["outside_selected_span", "line_too_long", "line_limit", "redacted"];
 
-type SourceDocV1 = SourceDoc & { pathGiven: boolean };
-type BundleDocV1 = { run: RunDoc; sources: SourceDocV1[]; evidenceClass: string; redactionStatus: string; digest: string };
+export type SourceDocV1 = SourceDoc & { pathGiven: boolean };
+export type BundleDocV1 = { run: RunDoc; sources: SourceDocV1[]; evidenceClass: string; redactionStatus: string; digest: string };
 
 /** Validates raw bytes against contract v1 and reports the first failing check. */
 export async function validateBundleV1(raw: Uint8Array): Promise<ValidationResult> {
@@ -88,7 +90,7 @@ export async function validateBundleV1(raw: Uint8Array): Promise<ValidationResul
 }
 
 /** U+0000-U+001F, U+007F or U+0080-U+009F; tab is allowed when allowTab is set. */
-function hasControlV1(s: string, allowTab: boolean): boolean {
+export function hasControlV1(s: string, allowTab: boolean): boolean {
   for (let i = 0; i < s.length; i++) {
     const c = s.charCodeAt(i);
     if (c === 0x7f || (c >= 0x80 && c <= 0x9f) || (c < 0x20 && !(allowTab && c === 0x09))) return true;
@@ -103,7 +105,7 @@ function displayV1(o: Obj, name: string): string {
   return s;
 }
 
-function date(o: Obj, name: string): string {
+export function date(o: Obj, name: string): string {
   const s = o.str(name);
   if (s.length !== 10 || !validTimestamp(`${s}T00:00:00Z`)) throw schemaErr(o.at(name), `${JSON.stringify(s)} is not a valid YYYY-MM-DD date`);
   return s;
@@ -137,7 +139,7 @@ function checkBundleV1(root: JsonValue): BundleDocV1 {
   return { run, sources, evidenceClass, redactionStatus, digest };
 }
 
-function checkRedaction(bundle: Obj): string {
+export function checkRedaction(bundle: Obj): string {
   const o = bundle.child("redaction", ["status", "rules"], ["status"]);
   const status = o.enum("status", "applied", "none");
   if (status === "none") {
@@ -150,7 +152,7 @@ function checkRedaction(bundle: Obj): string {
   return status;
 }
 
-function checkRunV1(v: JsonValue, ptr: string): RunDoc {
+export function checkRunV1(v: JsonValue, ptr: string): RunDoc {
   const o = object(v, ptr, RUN_MEMBERS, RUN_MEMBERS);
   const role = o.enum("role", "failed");
   const repo = o.child("repository", REPOSITORY_MEMBERS_V1, REPOSITORY_MEMBERS_V1);
@@ -252,7 +254,7 @@ function checkSourceV1(v: JsonValue, ptr: string): SourceDocV1 {
   return s;
 }
 
-function crossCheckV1(b: BundleDocV1): void {
+export function crossCheckV1(b: BundleDocV1): void {
   for (const kind of REQUIRED_KINDS) {
     const found = b.sources.filter((s) => s.kind === kind);
     if (found.length === 0) {

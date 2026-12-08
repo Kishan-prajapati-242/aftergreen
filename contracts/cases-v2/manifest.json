@@ -1,0 +1,424 @@
+{
+  "schema": "aftergreen.bundle-cases.v1",
+  "contract": "aftergreen.bundle.v2",
+  "cases": [
+    {
+      "id": "valid-hosted-relayed",
+      "note": "synthetic data in the hosted shape: metadata and the log's link requested with a GitHub App user access token, the log relayed by a server, the job's labels not obtained; three sources not collected",
+      "input": {
+        "file": "valid-hosted-relayed.json"
+      },
+      "expect": {
+        "result": "accept",
+        "evidence_sha256": "cb50f312b346793e997c4620da14f757c3b4e8d1fe05ceb98e81c5443975908e"
+      }
+    },
+    {
+      "id": "valid-direct-log-missing",
+      "note": "simulated: the job log was refused, nothing else collected, redaction none; a missing source has no transfer",
+      "input": {
+        "file": "valid-direct-log-missing.json"
+      },
+      "expect": {
+        "result": "accept",
+        "evidence_sha256": "e5f8cd8f242d4b0e45ac2dd804a6e1271849db6108ecb2bc4f777863d7d8aa52"
+      }
+    },
+    {
+      "id": "valid-producer-hosted",
+      "note": "simulated: the Go producer's output in the hosted shape for its secret-filled test log (TestProducerGoldenV2 in collector/logbundle/v2_test.go)",
+      "input": {
+        "file": "valid-producer-hosted.json"
+      },
+      "expect": {
+        "result": "accept",
+        "evidence_sha256": "bb3329c0b755fa1cd90446252f67aaef5a940a5770be4fc997be51dce4ca7734"
+      }
+    },
+    {
+      "id": "accept-direct-gh-cli",
+      "note": "v1's values, written as v2: metadata without a credential, the log's link with gh_cli, the log downloaded by the producer",
+      "input": {
+        "base": "valid-hosted-relayed.json",
+        "replace": [
+          {
+            "find": "\"metadata_authentication\": \"github_app_user\"",
+            "with": "\"metadata_authentication\": \"none\""
+          },
+          {
+            "find": "\"authentication\": \"github_app_user\"",
+            "with": "\"authentication\": \"gh_cli\""
+          },
+          {
+            "find": "\"transfer\": \"relayed\"",
+            "with": "\"transfer\": \"direct\""
+          },
+          {
+            "find": "\"evidence_sha256\": \"cb50f312b346793e997c4620da14f757c3b4e8d1fe05ceb98e81c5443975908e\"",
+            "with": "\"evidence_sha256\": \"74bbafff902834a2e3ae53b378c50014b73a7f80faaed4627caa459c1a0dbe83\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "accept",
+        "evidence_sha256": "74bbafff902834a2e3ae53b378c50014b73a7f80faaed4627caa459c1a0dbe83"
+      }
+    },
+    {
+      "id": "accept-relayed-prefix",
+      "note": "a relayed log cut at the server's byte limit",
+      "input": {
+        "base": "valid-hosted-relayed.json",
+        "replace": [
+          {
+            "find": "\"extent\": \"complete\"",
+            "with": "\"extent\": \"prefix\""
+          },
+          {
+            "find": "\"evidence_sha256\": \"cb50f312b346793e997c4620da14f757c3b4e8d1fe05ceb98e81c5443975908e\"",
+            "with": "\"evidence_sha256\": \"ad5eb9380d50cdf1202baac0690b68c24c792465b40833e402e2296482860178\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "accept",
+        "evidence_sha256": "ad5eb9380d50cdf1202baac0690b68c24c792465b40833e402e2296482860178"
+      }
+    },
+    {
+      "id": "accept-relayed-authentication-none",
+      "note": "transfer and authentication are independent: a relayed log whose link was requested without a credential",
+      "input": {
+        "base": "valid-hosted-relayed.json",
+        "replace": [
+          {
+            "find": "\"authentication\": \"github_app_user\"",
+            "with": "\"authentication\": \"none\""
+          },
+          {
+            "find": "\"evidence_sha256\": \"cb50f312b346793e997c4620da14f757c3b4e8d1fe05ceb98e81c5443975908e\"",
+            "with": "\"evidence_sha256\": \"912508921ddc77169f76c84eeff0c4b6d92923ebad063a8c02c9130104bdbb0e\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "accept",
+        "evidence_sha256": "912508921ddc77169f76c84eeff0c4b6d92923ebad063a8c02c9130104bdbb0e"
+      }
+    },
+    {
+      "id": "schema-v1",
+      "note": "a v2 document must name v2",
+      "input": {
+        "base": "valid-hosted-relayed.json",
+        "replace": [
+          {
+            "find": "\"schema\": \"aftergreen.bundle.v2\"",
+            "with": "\"schema\": \"aftergreen.bundle.v1\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/schema"
+      }
+    },
+    {
+      "id": "metadata-authentication-gh-cli",
+      "note": "v2 adds github_app_user for metadata, not gh_cli",
+      "input": {
+        "base": "valid-hosted-relayed.json",
+        "replace": [
+          {
+            "find": "\"metadata_authentication\": \"github_app_user\"",
+            "with": "\"metadata_authentication\": \"gh_cli\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/collection/metadata_authentication"
+      }
+    },
+    {
+      "id": "metadata-authentication-unknown",
+      "note": "an installation token is not a v2 value",
+      "input": {
+        "base": "valid-hosted-relayed.json",
+        "replace": [
+          {
+            "find": "\"metadata_authentication\": \"github_app_user\"",
+            "with": "\"metadata_authentication\": \"github_app_installation\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/collection/metadata_authentication"
+      }
+    },
+    {
+      "id": "authentication-unknown",
+      "note": "a source's authentication outside v2's values",
+      "input": {
+        "base": "valid-hosted-relayed.json",
+        "replace": [
+          {
+            "find": "\"authentication\": \"github_app_user\"",
+            "with": "\"authentication\": \"github_app\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/sources/0/authentication"
+      }
+    },
+    {
+      "id": "transfer-missing",
+      "note": "a present source must say how its bytes arrived",
+      "input": {
+        "base": "valid-hosted-relayed.json",
+        "replace": [
+          {
+            "find": "\n      \"transfer\": \"relayed\",",
+            "with": ""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/sources/0/transfer"
+      }
+    },
+    {
+      "id": "transfer-unknown",
+      "note": "transfer outside its values",
+      "input": {
+        "base": "valid-hosted-relayed.json",
+        "replace": [
+          {
+            "find": "\"transfer\": \"relayed\"",
+            "with": "\"transfer\": \"proxied\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/sources/0/transfer"
+      }
+    },
+    {
+      "id": "transfer-not-a-string",
+      "note": "transfer must be a string",
+      "input": {
+        "base": "valid-hosted-relayed.json",
+        "replace": [
+          {
+            "find": "\"transfer\": \"relayed\"",
+            "with": "\"transfer\": 1"
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/sources/0/transfer"
+      }
+    },
+    {
+      "id": "transfer-on-missing-job-log",
+      "note": "a missing source has no transfer",
+      "input": {
+        "base": "valid-direct-log-missing.json",
+        "replace": [
+          {
+            "find": "\"missing_reason\": \"access_denied\"",
+            "with": "\"missing_reason\": \"access_denied\",\n      \"transfer\": \"relayed\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/sources/0/transfer"
+      }
+    },
+    {
+      "id": "transfer-on-missing-file",
+      "note": "a missing file has no transfer",
+      "input": {
+        "base": "valid-hosted-relayed.json",
+        "replace": [
+          {
+            "find": "{\n      \"id\": \"failed.lockfile\",\n      \"kind\": \"lockfile\",\n      \"run_role\": \"failed\",\n      \"status\": \"missing\",\n      \"missing_reason\": \"not_collected\"\n    }",
+            "with": "{\n      \"id\": \"failed.lockfile\",\n      \"kind\": \"lockfile\",\n      \"run_role\": \"failed\",\n      \"status\": \"missing\",\n      \"missing_reason\": \"not_collected\",\n      \"transfer\": \"direct\"\n    }"
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/sources/1/transfer"
+      }
+    },
+    {
+      "id": "authentication-before-transfer",
+      "note": "authentication is checked before transfer",
+      "input": {
+        "base": "valid-hosted-relayed.json",
+        "replace": [
+          {
+            "find": "\"authentication\": \"github_app_user\"",
+            "with": "\"authentication\": \"github_app\""
+          },
+          {
+            "find": "\"transfer\": \"relayed\"",
+            "with": "\"transfer\": \"proxied\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/sources/0/authentication"
+      }
+    },
+    {
+      "id": "transfer-before-line-count",
+      "note": "transfer is checked before line_count",
+      "input": {
+        "base": "valid-hosted-relayed.json",
+        "replace": [
+          {
+            "find": "\"transfer\": \"relayed\"",
+            "with": "\"transfer\": \"proxied\""
+          },
+          {
+            "find": "\n      \"line_count\": 12,",
+            "with": ""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/sources/0/transfer"
+      }
+    },
+    {
+      "id": "unknown-field-source",
+      "note": "a source member that no version allows",
+      "input": {
+        "base": "valid-hosted-relayed.json",
+        "replace": [
+          {
+            "find": "\"transfer\": \"relayed\",",
+            "with": "\"transfer\": \"relayed\",\n      \"transferred_by\": \"a server\","
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "unknown_field",
+        "pointer": "/sources/0/transferred_by"
+      }
+    },
+    {
+      "id": "event-pull-request",
+      "note": "v2 keeps v1's run rules: push runs only",
+      "input": {
+        "base": "valid-hosted-relayed.json",
+        "replace": [
+          {
+            "find": "\"event\": \"push\"",
+            "with": "\"event\": \"pull_request\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/runs/0/event"
+      }
+    },
+    {
+      "id": "collected-without-redaction",
+      "note": "v1's cross-check: collected evidence must be redacted",
+      "input": {
+        "base": "valid-hosted-relayed.json",
+        "replace": [
+          {
+            "find": "\"status\": \"applied\",\n    \"rules\": \"aftergreen.redaction.1\"",
+            "with": "\"status\": \"none\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "schema_violation",
+        "pointer": "/redaction/status"
+      }
+    },
+    {
+      "id": "missing-source-entry",
+      "note": "v1's required sources: the lockfile entry removed",
+      "input": {
+        "base": "valid-hosted-relayed.json",
+        "replace": [
+          {
+            "find": "{\n      \"id\": \"failed.lockfile\",\n      \"kind\": \"lockfile\",\n      \"run_role\": \"failed\",\n      \"status\": \"missing\",\n      \"missing_reason\": \"not_collected\"\n    },\n    ",
+            "with": ""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "missing_source_entry",
+        "pointer": "/runs/0"
+      }
+    },
+    {
+      "id": "line-count-short",
+      "note": "v1's line map: a count one short",
+      "input": {
+        "base": "valid-hosted-relayed.json",
+        "replace": [
+          {
+            "find": "\"line_count\": 12",
+            "with": "\"line_count\": 11"
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "line_map_invalid",
+        "pointer": "/sources/0/line_count"
+      }
+    },
+    {
+      "id": "digest-mismatch",
+      "note": "a changed digest",
+      "input": {
+        "base": "valid-hosted-relayed.json",
+        "replace": [
+          {
+            "find": "\"evidence_sha256\": \"cb50f312b346793e997c4620da14f757c3b4e8d1fe05ceb98e81c5443975908e\"",
+            "with": "\"evidence_sha256\": \"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\""
+          }
+        ]
+      },
+      "expect": {
+        "result": "reject",
+        "code": "digest_mismatch",
+        "pointer": "/evidence_sha256"
+      }
+    }
+  ]
+}

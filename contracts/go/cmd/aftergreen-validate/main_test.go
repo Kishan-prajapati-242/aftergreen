@@ -35,6 +35,10 @@ func TestValidateCases(t *testing.T) {
 		{"v0", "cases-v1/valid-collected-job-log.json", 1, false, "unknown_field"},
 		{"v0", "cases/valid-simulated-stale-lockfile.json", 0, true, ""},
 		{"v1", "cases/valid-simulated-stale-lockfile.json", 1, false, "schema_violation"},
+		{"v2", "cases-v2/valid-hosted-relayed.json", 0, true, ""},
+		{"v2", "cases-v2/valid-direct-log-missing.json", 0, true, ""},
+		{"v1", "cases-v2/valid-hosted-relayed.json", 1, false, "schema_violation"},
+		{"v2", "cases-v1/valid-collected-job-log.json", 1, false, "schema_violation"},
 	} {
 		code, o, _ := validate(t, "-schema", c.schema, filepath.Join(cases, c.file))
 		if code != c.code || o.Accepted != c.accepted || o.Code != c.errCode || (c.accepted && len(o.EvidenceSHA256) != 64) {
@@ -44,7 +48,7 @@ func TestValidateCases(t *testing.T) {
 }
 
 func TestValidateArguments(t *testing.T) {
-	for _, args := range [][]string{{}, {"x.json"}, {"-schema", "v2", "x.json"}, {"-schema", "v1"}, {"-schema", "v1", "a", "b"}, {"-schema", "v1", "/nonexistent/bundle.json"}} {
+	for _, args := range [][]string{{}, {"x.json"}, {"-schema", "v3", "x.json"}, {"-schema", "v1"}, {"-schema", "v1", "a", "b"}, {"-schema", "v1", "/nonexistent/bundle.json"}} {
 		if code, o, _ := validate(t, args...); code != 2 || o.Contract != "" {
 			t.Errorf("%q: exit %d, output %+v", args, code, o)
 		}

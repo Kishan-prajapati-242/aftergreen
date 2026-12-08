@@ -16,6 +16,10 @@ collector/retrieve.wasm
 .svelte-kit/
 .wrangler/
 dist/
+# The hosted build of web/ (npm run build:worker), which the Worker serves,
+# and the Worker's generated types (npm run types in worker/)
+web/dist-worker/
+worker/worker-configuration.d.ts
 build/
 coverage/
 *.log
@@ -40,22 +44,3 @@ models/
 bin/
 *.zip
 *.orig
-
-# Agent configuration: local only
-CLAUDE.md
-CLAUDE.local.md
-AGENTS.md
-.claude/
-.mcp.json
-
-# Internal planning and review notes, and private working files: local only
-docs/project-design.md
-docs/github-probe-g3a.md
-docs/review-record.md
-docs/sources.md
-private/
-private-notes/
-session-records/
-PRIVATE-JOURNAL.md
-*Private-Journal*
-*private-journal*

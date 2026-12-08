@@ -35,7 +35,14 @@ type Input struct {
 	JobStartedAt     string
 	JobCompletedAt   string
 	JobLabels        []string
-	Log              Log
+	// LabelsNotObtained says the producer was given no labels for the job:
+	// JobLabels is then empty for that reason, and the summary says so.
+	LabelsNotObtained bool
+	// MetadataAuthentication is how the run, attempt and job metadata were
+	// requested: "" or "none" without a credential (bundle v1 holds no
+	// other), "github_app_user" with a GitHub App user access token (v2).
+	MetadataAuthentication string
+	Log                    Log
 }
 
 // Log is the job-log request's outcome. Bytes are the received bytes, before
@@ -44,10 +51,16 @@ type Log struct {
 	Obtained       bool
 	Extent         string // complete, prefix or partial
 	MissingReason  string // when not obtained
-	Authentication string // none or gh_cli
-	Bytes          []byte
-	ReceivedBytes  int64
-	SHA256         string
+	Authentication string // none or gh_cli; v2 also github_app_user
+	// Transfer is "" for bundle v1, which has no such member. For v2:
+	// "direct", the producer received the bytes from the download itself,
+	// or "relayed", a server downloaded them and passed them on; Extent and
+	// ReceivedBytes are then the server's findings, and SHA256 the hash it
+	// reported, which Build checks against the bytes it is given.
+	Transfer      string
+	Bytes         []byte
+	ReceivedBytes int64
+	SHA256        string
 }
 
 // Options sets the producer claims that are not in the evidence.
@@ -82,6 +95,7 @@ type LogSummary struct {
 	MissingReason  string           `json:"missing_reason,omitempty"`
 	Extent         string           `json:"extent,omitempty"`
 	Authentication string           `json:"authentication,omitempty"`
+	Transfer       string           `json:"transfer,omitempty"` // bundle v2 only
 	ReceivedBytes  int64            `json:"received_bytes"`
 	LineCount      int64            `json:"line_count"`
 	IncludedLines  int              `json:"included_lines"`
@@ -124,9 +138,46 @@ func lineBudgets() []int {
 	return append(out, 0)
 }
 
+// version is the bundle contract Build or BuildV2 writes: "v1" or "v2".
+type version string
+
+func (v version) schema() string {
+	if v == "v2" {
+		return bundle.SchemaVersionV2
+	}
+	return bundle.SchemaVersionV1
+}
+
+func (v version) digest(raw []byte) (string, bundle.Result) {
+	if v == "v2" {
+		return bundle.DigestV2(raw)
+	}
+	return bundle.DigestV1(raw)
+}
+
+func (v version) validate(raw []byte) bundle.Result {
+	if v == "v2" {
+		return bundle.ValidateV2(raw)
+	}
+	return bundle.ValidateV1(raw)
+}
+
 // Build returns a validated v1 bundle and its summary. An error wrapping
 // ErrIncomplete means the input cannot be represented; no bundle is returned.
 func Build(in Input, opt Options) ([]byte, *Summary, error) {
+	return build(in, opt, "v1")
+}
+
+// BuildV2 returns a validated v2 bundle (contracts/bundle-v2.md) and its
+// summary, from the same numbering, cleaning, redaction and selection as
+// Build. v2 can say that the metadata and the log's link were requested with
+// a GitHub App user access token, and how the log's bytes reached the
+// producer (Log.Transfer, which v2 requires).
+func BuildV2(in Input, opt Options) ([]byte, *Summary, error) {
+	return build(in, opt, "v2")
+}
+
+func build(in Input, opt Options, ver version) ([]byte, *Summary, error) {
 	switch {
 	case opt.EvidenceClass != "collected_public" && opt.EvidenceClass != "simulated":
 		return nil, nil, errors.New("the evidence class must be collected_public or simulated")
@@ -145,10 +196,17 @@ func Build(in Input, opt Options) ([]byte, *Summary, error) {
 	if dropped := len(in.JobLabels) - len(labels); dropped > 0 {
 		sum.Unresolved = append(sum.Unresolved, fmt.Sprintf("runner.labels: %d of the job's labels did not fit the bundle's label rule and were left out", dropped))
 	}
+	runnerNote := "runner.os and runner.arch: unknown; the labels are the job's labels from the API"
+	if in.LabelsNotObtained {
+		if len(in.JobLabels) > 0 {
+			return nil, nil, errors.New("labels were given for a job whose labels were not obtained")
+		}
+		runnerNote = "runner.os and runner.arch: unknown; runner.labels is empty because the job's labels were not obtained, not because the job had none"
+	}
 	sum.Unresolved = append(sum.Unresolved,
 		"checkout: unresolved (workflow_not_collected); head_sha is run metadata, not a checkout",
 		"matrix: unresolved (workflow_not_collected)",
-		"runner.os and runner.arch: unknown; the labels are the job's labels from the API")
+		runnerNote)
 
 	logSrc, lines, err := prepareLog(in.Log, opt)
 	if err != nil {
@@ -157,7 +215,7 @@ func Build(in Input, opt Options) ([]byte, *Summary, error) {
 	sum.JobLog = LogSummary{Status: "missing", MissingReason: in.Log.MissingReason, OmittedLines: map[string]int64{}, Redactions: map[string]int{}}
 	if in.Log.Obtained {
 		sum.JobLog.Status, sum.JobLog.MissingReason = "present", ""
-		sum.JobLog.Extent, sum.JobLog.Authentication = in.Log.Extent, in.Log.Authentication
+		sum.JobLog.Extent, sum.JobLog.Authentication, sum.JobLog.Transfer = in.Log.Extent, in.Log.Authentication, in.Log.Transfer
 		sum.JobLog.ReceivedBytes, sum.JobLog.LineCount = in.Log.ReceivedBytes, int64(len(lines))
 	} else {
 		sum.MissingSources = append(sum.MissingSources, "failed.job_log (job_log): "+in.Log.MissingReason)
@@ -165,12 +223,16 @@ func Build(in Input, opt Options) ([]byte, *Summary, error) {
 	sum.MissingSources = append(sum.MissingSources,
 		"failed.lockfile (lockfile): not_collected", "failed.manifest (manifest): not_collected", "failed.workflow (workflow_file): not_collected")
 
+	metadataAuth := in.MetadataAuthentication
+	if metadataAuth == "" {
+		metadataAuth = "none"
+	}
 	doc := bundleJSON{
-		Schema:        bundle.SchemaVersionV1,
+		Schema:        ver.schema(),
 		CaseID:        caseID(in),
 		EvidenceClass: opt.EvidenceClass,
 		CreatedAt:     opt.CreatedAt.UTC().Truncate(time.Second).Format("2006-01-02T15:04:05Z"),
-		Collection:    collectionJSON{Tool: opt.Tool, APIVersion: opt.APIVersion, MetadataAuthentication: "none"},
+		Collection:    collectionJSON{Tool: opt.Tool, APIVersion: opt.APIVersion, MetadataAuthentication: metadataAuth},
 		Redaction:     redactionJSON{Status: "applied", Rules: RulesID},
 		Runs: []runJSON{{
 			Role:             "failed",
@@ -215,8 +277,8 @@ func Build(in Input, opt Options) ([]byte, *Summary, error) {
 	probe.Sources = append([]sourceJSON{pjob}, others...)
 	if raw, err := encode(probe); err != nil {
 		return nil, nil, err
-	} else if _, r := bundle.DigestV1(raw); !r.Accepted() {
-		return nil, nil, metadataError(r)
+	} else if _, r := ver.digest(raw); !r.Accepted() {
+		return nil, nil, metadataError(ver, r)
 	}
 
 	var rk ranking
@@ -261,18 +323,18 @@ func Build(in Input, opt Options) ([]byte, *Summary, error) {
 				return nil, nil, fmt.Errorf("the producer's step spans made a bundle of %d bytes, over %d; this is a defect", len(raw), bundle.MaxInputBytes) // addStepSpans bounds the size
 			}
 		}
-		digest, r := bundle.DigestV1(raw)
+		digest, r := ver.digest(raw)
 		if !r.Accepted() {
 			if producerBuilt(r.Pointer) {
 				return nil, nil, fmt.Errorf("the producer built an invalid job log (%s at %s); this is a defect", r.Code, r.Pointer)
 			}
-			return nil, nil, metadataError(r)
+			return nil, nil, metadataError(ver, r)
 		}
 		doc.EvidenceSHA256 = digest
 		if raw, err = encode(doc); err != nil {
 			return nil, nil, err
 		}
-		if v := bundle.ValidateV1(raw); !v.Accepted() || v.EvidenceSHA256 != digest {
+		if v := ver.validate(raw); !v.Accepted() || v.EvidenceSHA256 != digest {
 			return nil, nil, fmt.Errorf("the built bundle failed validation: %s at %s", v.Code, v.Pointer)
 		}
 		sum.Bytes, sum.EvidenceSHA256 = len(raw), digest
@@ -290,12 +352,27 @@ func Build(in Input, opt Options) ([]byte, *Summary, error) {
 
 const zeroDigest = "0000000000000000000000000000000000000000000000000000000000000000"
 
-// metadataError reports collected metadata that bundle v1 cannot hold.
-func metadataError(r bundle.Result) error {
-	if r.Pointer == "" {
-		return fmt.Errorf("%w: the collected metadata cannot be represented in bundle v1 (%s)", ErrIncomplete, r.Code)
+// A MetadataError is collected metadata that the bundle version cannot
+// hold: the version, and the validator's code and JSON Pointer for the first
+// member it refused. It wraps ErrIncomplete, and holds no value from the
+// input.
+type MetadataError struct {
+	Version, Code, Pointer string
+}
+
+func (e *MetadataError) Error() string {
+	if e.Pointer == "" {
+		return fmt.Sprintf("%v: the collected metadata cannot be represented in bundle %s (%s)", ErrIncomplete, e.Version, e.Code)
 	}
-	return fmt.Errorf("%w: the collected metadata cannot be represented in bundle v1 (%s at %s)", ErrIncomplete, r.Code, r.Pointer)
+	return fmt.Sprintf("%v: the collected metadata cannot be represented in bundle %s (%s at %s)", ErrIncomplete, e.Version, e.Code, e.Pointer)
+}
+
+func (e *MetadataError) Unwrap() error { return ErrIncomplete }
+
+// metadataError reports collected metadata that the bundle version cannot
+// hold.
+func metadataError(ver version, r bundle.Result) error {
+	return &MetadataError{Version: string(ver), Code: r.Code, Pointer: r.Pointer}
 }
 
 // producerBuilt reports whether a rejection points at the job log's line
@@ -364,7 +441,7 @@ func prepareLog(lg Log, opt Options) (sourceJSON, []lineDoc, error) {
 	}
 	received := lg.ReceivedBytes
 	src.Status, src.Extent, src.ReceivedBytes, src.ReceivedSHA256 = "present", lg.Extent, &received, lg.SHA256
-	src.Authentication = lg.Authentication
+	src.Authentication, src.Transfer = lg.Authentication, lg.Transfer
 	return src, lines, nil
 }
 
@@ -502,6 +579,7 @@ type sourceJSON struct {
 	ReceivedBytes  *int64         `json:"received_bytes,omitempty"`
 	ReceivedSHA256 string         `json:"received_sha256,omitempty"`
 	Authentication string         `json:"authentication,omitempty"`
+	Transfer       string         `json:"transfer,omitempty"` // v2 only
 	LineCount      *int64         `json:"line_count,omitempty"`
 	Redactions     *int           `json:"redactions,omitempty"`
 	Lines          *[]lineJSON    `json:"lines,omitempty"`

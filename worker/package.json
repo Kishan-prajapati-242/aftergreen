@@ -1,0 +1,34 @@
+{
+  "name": "aftergreen-worker",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Aftergreen's hosted backend: a Cloudflare Worker that serves the hosted web build as static assets and a Hono API under /api on D1 (GitHub App sign-in, sessions, a profile, saved investigations, and reading a saved run's metadata and one failed job's log from GitHub with a new authorization each time). Runs locally only; not deployed.",
+  "scripts": {
+    "assets": "npm --prefix ../web run build:worker",
+    "types": "WRANGLER_SEND_METRICS=false WRANGLER_HIDE_BANNER=true WRANGLER_WRITE_LOGS=false wrangler types --strict-vars=false",
+    "check": "npm run types && tsc -p .",
+    "test": "vitest run",
+    "test:e2e": "node --test test/e2e/run.mjs",
+    "db:migrate": "WRANGLER_SEND_METRICS=false WRANGLER_HIDE_BANNER=true WRANGLER_WRITE_LOGS=false wrangler d1 migrations apply aftergreen --local",
+    "dev": "WRANGLER_SEND_METRICS=false WRANGLER_HIDE_BANNER=true WRANGLER_WRITE_LOGS=false WRANGLER_LOG=log X_LOCAL_EXPLORER=false X_LOCAL_OBSERVABILITY=false CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV=false wrangler dev",
+    "diagnostic": "WRANGLER_SEND_METRICS=false WRANGLER_HIDE_BANNER=true WRANGLER_WRITE_LOGS=false WRANGLER_LOG=log X_LOCAL_EXPLORER=false X_LOCAL_OBSERVABILITY=false CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV=false wrangler dev --define AFTERGREEN_LOG_DIAGNOSTIC:true",
+    "bundle": "WRANGLER_SEND_METRICS=false WRANGLER_HIDE_BANNER=true WRANGLER_WRITE_LOGS=false wrangler deploy --dry-run --outdir .wrangler/bundle",
+    "bundle:diagnostic": "WRANGLER_SEND_METRICS=false WRANGLER_HIDE_BANNER=true WRANGLER_WRITE_LOGS=false wrangler deploy --dry-run --define AFTERGREEN_LOG_DIAGNOSTIC:true --outdir .wrangler/bundle-diagnostic",
+    "check:bundles": "node scripts/check-bundles.mjs --config-only && npm run bundle && npm run bundle:diagnostic && node scripts/check-bundles.mjs"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "dependencies": {
+    "hono": "4.13.23"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.10.1",
+    "@types/node": "22.20.7",
+    "typescript": "6.0.3",
+    "vite": "8.3.8",
+    "vitest": "5.1.2",
+    "wrangler": "4.169.1"
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "schema": "aftergreen.bundle.v2",
+  "case_id": "gh-2e245aa44edbb81f5c5b",
+  "evidence_class": "simulated",
+  "created_at": "2026-12-07T12:00:00Z",
+  "collection": {
+    "tool": "aftergreen-hosted",
+    "api_version": "2026-03-10",
+    "metadata_authentication": "github_app_user"
+  },
+  "redaction": {
+    "status": "applied",
+    "rules": "aftergreen.redaction.1"
+  },
+  "runs": [
+    {
+      "role": "failed",
+      "repository": {
+        "id": 1001,
+        "full_name": "example-org/example-repo",
+        "visibility": "public"
+      },
+      "workflow": {
+        "id": 2001,
+        "path": ".github/workflows/ci.yml"
+      },
+      "run_id": 3001,
+      "run_attempt": 1,
+      "attempt_started_at": "2026-11-09T10:00:00Z",
+      "event": "push",
+      "branch": "main",
+      "head_sha": "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
+      "job": {
+        "id": 4001,
+        "name": "test (ubuntu)",
+        "conclusion": "failure",
+        "started_at": "2026-11-09T10:00:05Z",
+        "completed_at": "2026-11-09T10:03:00Z"
+      },
+      "checkout": {
+        "status": "unresolved",
+        "reason": "workflow_not_collected",
+        "evidence": []
+      },
+      "matrix": {
+        "status": "unresolved",
+        "reason": "workflow_not_collected",
+        "evidence": []
+      },
+      "runner": {
+        "os": "unknown",
+        "arch": "unknown",
+        "labels": [],
+        "evidence": []
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "failed.job_log",
+      "kind": "job_log",
+      "run_role": "failed",
+      "status": "present",
+      "extent": "complete",
+      "received_bytes": 988,
+      "received_sha256": "a64f8210d8e919a868b78e08362edd936120ea7ce0728147b793c92f184fae91",
+      "authentication": "github_app_user",
+      "transfer": "relayed",
+      "line_count": 17,
+      "redactions": 13,
+      "lines": [
+        {
+          "n": 1,
+          "text": "Error: setup failed with token [REDACTED:github-token]"
+        },
+        {
+          "n": 2,
+          "text": "PAT=[REDACTED:github-token]"
+        },
+        {
+          "n": 3,
+          "text": "Authorization: Bearer [REDACTED:authorization]"
+        },
+        {
+          "n": 4,
+          "text": "git clone https://[REDACTED:url-userinfo]@github.com/o/r.git"
+        },
+        {
+          "n": 5,
+          "text": "Downloading https://productionresultssa7.blob.core.windows.net/actions-results/0000/job-logs.txt?[REDACTED:url-query]"
+        },
+        {
+          "n": 6,
+          "text": "aws_access_key_id = [REDACTED:aws-key-id]"
+        },
+        {
+          "n": 7,
+          "text": "webhook [REDACTED:slack-token]"
+        },
+        {
+          "n": 8,
+          "text": "//registry.npmjs.org/:_authToken=[REDACTED:npm-token]"
+        },
+        {
+          "n": 9,
+          "text": "id_token: [REDACTED:jwt]"
+        },
+        {
+          "n": 10,
+          "text": "DB_PASSWORD=[REDACTED:assignment]"
+        },
+        {
+          "n": 11,
+          "text": "{\"client_secret\": [REDACTED:assignment]}"
+        },
+        {
+          "n": 12,
+          "text": "Author: [REDACTED:email]"
+        },
+        {
+          "n": 13,
+          "text": "authorization=Basic [REDACTED:authorization]"
+        },
+        {
+          "n": 17,
+          "text": "##[error]Process completed with exit code 1."
+        }
+      ],
+      "omitted": [
+        {
+          "start": 14,
+          "end": 16,
+          "reason": "redacted"
+        }
+      ]
+    },
+    {
+      "id": "failed.lockfile",
+      "kind": "lockfile",
+      "run_role": "failed",
+      "status": "missing",
+      "missing_reason": "not_collected"
+    },
+    {
+      "id": "failed.manifest",
+      "kind": "manifest",
+      "run_role": "failed",
+      "status": "missing",
+      "missing_reason": "not_collected"
+    },
+    {
+      "id": "failed.workflow",
+      "kind": "workflow_file",
+      "run_role": "failed",
+      "status": "missing",
+      "path": ".github/workflows/ci.yml",
+      "missing_reason": "not_collected"
+    }
+  ],
+  "evidence_sha256": "bb3329c0b755fa1cd90446252f67aaef5a940a5770be4fc997be51dce4ca7734"
+}
+

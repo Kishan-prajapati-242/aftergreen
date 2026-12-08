@@ -146,6 +146,30 @@ export function magnet(node: HTMLElement, strength = 0.18) {
   };
 }
 
+// light moves a highlight (--gx, --gy) with a mouse pointer over the node,
+// which itself does not move, and returns it to the middle when the pointer
+// leaves: for cards of text, which should not lean while they are read.
+export function light(node: HTMLElement) {
+  const move = (e: PointerEvent) => {
+    if (motion.still || motion.coarse || e.pointerType !== "mouse") return;
+    const r = node.getBoundingClientRect();
+    node.style.setProperty("--gx", `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
+    node.style.setProperty("--gy", `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+  };
+  const leave = () => {
+    node.style.setProperty("--gx", "50%");
+    node.style.setProperty("--gy", "50%");
+  };
+  node.addEventListener("pointermove", move);
+  node.addEventListener("pointerleave", leave);
+  return {
+    destroy() {
+      node.removeEventListener("pointermove", move);
+      node.removeEventListener("pointerleave", leave);
+    },
+  };
+}
+
 // tilt turns the node toward the pointer, up to a few degrees, and moves a
 // highlight with it; both return when the pointer leaves.
 export function tilt(node: HTMLElement, degrees = 7) {
