@@ -47,9 +47,9 @@ export const OLLAMA_DEFAULTS: OllamaSettings = {
   think: true,
   temperature: 0,
   seed: 42,
-  num_ctx: 32768,
-  num_predict: 8192,
-  timeout_ms: 10 * 60 * 1000,
+  num_ctx: 49152,
+  num_predict: 16384,
+  timeout_ms: 20 * 60 * 1000,
 };
 
 // The /api/chat request body for these settings.
@@ -64,13 +64,27 @@ export function ollamaRequest(s: OllamaSettings, messages: ChatMessage[]): objec
   };
 }
 
+// A provider error from a request that never got a model reply: the
+// connection failed, the server answered with an HTTP error, or the reply
+// was not a chat response. Truncated output, a full context window and a
+// timeout are outcomes of the settings, not of the transport.
+export function isTransportError(error: string | null): boolean {
+  return error !== null && /^(?:request_failed|http_\d|invalid_response)/.test(error);
+}
+
 function failed(error: string, wall_ms: number): ModelResponse {
   return { content: "", thinking: "", prompt_eval_count: 0, eval_count: 0, done_reason: "", wall_ms, provider_error: error };
 }
 
+// Prompt and output tokens within this many of num_ctx mean the context
+// window was full.
+export const CONTEXT_MARGIN = 64;
+
 // Reads an /api/chat reply. done_reason "length" means the output hit
-// num_predict: the reply is kept, as provider error output_truncated.
-export function readOllamaReply(status: number, text: string, wall_ms: number): ModelResponse {
+// num_predict: the reply is kept, as provider error output_truncated. Given
+// num_ctx, a reply whose prompt and output tokens reach num_ctx -
+// CONTEXT_MARGIN is kept as provider error context_overflow instead.
+export function readOllamaReply(status: number, text: string, wall_ms: number, num_ctx?: number): ModelResponse {
   let body: any;
   try {
     body = JSON.parse(text);
@@ -92,7 +106,8 @@ export function readOllamaReply(status: number, text: string, wall_ms: number): 
     wall_ms,
     provider_error: null,
   };
-  if (r.done_reason === "length") r.provider_error = "output_truncated";
+  if (num_ctx !== undefined && r.prompt_eval_count + r.eval_count >= num_ctx - CONTEXT_MARGIN) r.provider_error = "context_overflow";
+  else if (r.done_reason === "length") r.provider_error = "output_truncated";
   return r;
 }
 
@@ -111,7 +126,7 @@ export function ollamaClient(settings: OllamaSettings, post: Post = fetchPost, n
         if (signal.aborted) return failed(`timeout: no reply within ${settings.timeout_ms} ms`, wall);
         return failed(`request_failed: ${e instanceof Error ? e.message : String(e)}`, wall);
       }
-      return readOllamaReply(res.status, res.text, Math.round(now() - start));
+      return readOllamaReply(res.status, res.text, Math.round(now() - start), settings.num_ctx);
     },
   };
 }

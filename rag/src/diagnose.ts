@@ -16,7 +16,7 @@ export type DiagnoseResult = {
   provider_error: string | null;
   provider: string;
   model: string;
-  usage: { prompt_eval_count: number; eval_count: number; attempts: number }; // summed over attempts
+  usage: { prompt_eval_count: number; eval_count: number; thinking_chars: number; attempts: number }; // summed over attempts
   timings: { total_ms: number; model_ms: number };
   prompt_sha256: string;
   context: ContextStats;
@@ -39,7 +39,12 @@ export async function diagnose(ctx: LogContext, client: ModelClient, opts: Diagn
     provider_error: outcome.provider_error,
     provider: client.provider,
     model: client.model,
-    usage: { prompt_eval_count: sum((a) => a.prompt_eval_count), eval_count: sum((a) => a.eval_count), attempts: outcome.attempts.length },
+    usage: {
+      prompt_eval_count: sum((a) => a.prompt_eval_count),
+      eval_count: sum((a) => a.eval_count),
+      thinking_chars: sum((a) => a.thinking.length),
+      attempts: outcome.attempts.length,
+    },
     timings: { total_ms: Math.round(now() - start), model_ms: sum((a) => a.wall_ms) },
     prompt_sha256: await promptSha256(),
     context: contextStats(ctx),

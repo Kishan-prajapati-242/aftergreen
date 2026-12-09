@@ -3,17 +3,20 @@
 
 import type { DroppedEvidence } from "./citations.ts";
 import type { DiagnoseResult } from "./diagnose.ts";
+import type { MethodName } from "./select.ts";
 import type { Category, Evidence } from "./types.ts";
 
 export const DIAGNOSER = "aftergreen-gemma4-26b";
-export const RAW_METHOD = "aftergreen-select-v1-raw";
-export const VERIFIED_METHOD = "aftergreen-select-v1";
-export const METHODS = [RAW_METHOD, VERIFIED_METHOD] as const;
-export type Method = (typeof METHODS)[number];
+
+// The two LogDx-CI context_method names of a method's rows: "<method>-raw"
+// (evidence as the model gave it) and "<method>" (verified evidence only).
+export function rowMethods(method: MethodName): { raw: string; verified: string } {
+  return { raw: `${method}-raw`, verified: method };
+}
 
 export type LogdxRow = {
   case_id: string;
-  context_method: Method;
+  context_method: string;
   diagnoser: string;
   mode: "root_cause_diagnosis";
   summary: string;
@@ -51,11 +54,12 @@ export function rowError(r: DiagnoseResult): string | null {
   return null;
 }
 
-export function logdxRows(caseId: string, r: DiagnoseResult, ctx: { contextPath: string; contextText: string }): [LogdxRow, LogdxRow] {
+export function logdxRows(method: MethodName, caseId: string, r: DiagnoseResult, ctx: { contextPath: string; contextText: string }): [LogdxRow, LogdxRow] {
   const d = r.diagnosis;
-  const row = (method: Method, evidence: Evidence[]): LogdxRow => ({
+  const names = rowMethods(method);
+  const row = (contextMethod: string, evidence: Evidence[]): LogdxRow => ({
     case_id: caseId,
-    context_method: method,
+    context_method: contextMethod,
     diagnoser: DIAGNOSER,
     mode: "root_cause_diagnosis",
     summary: d?.summary ?? "",
@@ -78,5 +82,5 @@ export function logdxRows(caseId: string, r: DiagnoseResult, ctx: { contextPath:
       dropped_citations: r.dropped_evidence,
     },
   });
-  return [row(RAW_METHOD, d?.evidence ?? []), row(VERIFIED_METHOD, r.verified_evidence)];
+  return [row(names.raw, d?.evidence ?? []), row(names.verified, r.verified_evidence)];
 }

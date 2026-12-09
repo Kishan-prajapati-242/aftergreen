@@ -39,7 +39,8 @@ func Prepare(raw []byte, budget int) (*Prepared, error) {
 		}
 		if !l.withheld && !l.tooLong {
 			text := l.text
-			pl.Text = &text
+			cost := lineCost(pl.N, text)
+			pl.Text, pl.Cost = &text, &cost
 			for rule, n := range l.counts {
 				p.Redactions[rule] += n
 			}
@@ -64,11 +65,13 @@ type Prepared struct {
 }
 
 // PreparedLine is one original line. Text is the cleaned and redacted text,
-// absent for a line withheld by redaction or too long. Reason is the omission
-// reason a bundle would give a line that is not selected.
+// absent for a line withheld by redaction or too long. Cost is what the line
+// takes of the budget (lineCost), present exactly when Text is. Reason is the
+// omission reason a bundle would give a line that is not selected.
 type PreparedLine struct {
 	N        int64   `json:"n"`
 	Selected bool    `json:"selected"`
 	Text     *string `json:"text,omitempty"`
+	Cost     *int    `json:"cost,omitempty"`
 	Reason   string  `json:"reason,omitempty"`
 }

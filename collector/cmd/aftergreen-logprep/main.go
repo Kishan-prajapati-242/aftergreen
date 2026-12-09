@@ -2,8 +2,8 @@
 // of one log file as a bundle's job log is prepared (logbundle.Prepare), with
 // no run metadata and no bundle limits, and writes every line's fate to FILE
 // as JSON: its number, whether it was selected, its cleaned and redacted text
-// unless it was withheld or too long, and the omission reason of a line not
-// selected.
+// and that text's cost in the budget's unit unless it was withheld or too
+// long, and the omission reason of a line not selected.
 //
 //	aftergreen-logprep [-budget BYTES] -out FILE LOGFILE
 //

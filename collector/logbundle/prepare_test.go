@@ -65,6 +65,12 @@ func TestPrepare(t *testing.T) {
 		if l.Text != nil && n != 20 && n != 30 && *l.Text != lines[i] {
 			t.Errorf("line %d: text %q, want %q", n, *l.Text, lines[i])
 		}
+		if (l.Cost != nil) != hasText {
+			t.Errorf("line %d: cost present %v, want %v", n, l.Cost != nil, hasText)
+		}
+		if l.Cost != nil && *l.Cost != lineCost(l.N, *l.Text) {
+			t.Errorf("line %d: cost %d, want %d", n, *l.Cost, lineCost(l.N, *l.Text))
+		}
 	}
 	if p.SelectedLines != selected || selected != 5+4+5+20 {
 		t.Errorf("selected_lines %d, counted %d", p.SelectedLines, selected)

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { evidenceLines, mean, pipelineTable, scorerTable, selectionCoverage, summarizePipeline, summarizeScorer, type ScorerCase } from "../cli/score.ts";
+import { fromPrepared, shownLines } from "../src/context.ts";
 import { samplePrepared } from "../testdata/fixtures.ts";
 
 test("ground-truth evidence lines come from spans and required signals, once each", () => {
@@ -10,9 +11,10 @@ test("ground-truth evidence lines come from spans and required signals, once eac
   };
   assert.deepEqual(evidenceLines(gt), [1, 3, 4, 5, 6]);
   // Selected in the sample: 3, 4 and 6.
-  assert.equal(selectionCoverage(gt, samplePrepared()), 3 / 5);
-  assert.equal(selectionCoverage({ evidence_spans: [{ start_line: 6, end_line: 9 }] }, samplePrepared()), 1 / 4); // 9 is past the end
-  assert.equal(selectionCoverage({}, samplePrepared()), null);
+  const shown = shownLines(fromPrepared(samplePrepared()));
+  assert.equal(selectionCoverage(gt, shown), 3 / 5);
+  assert.equal(selectionCoverage({ evidence_spans: [{ start_line: 6, end_line: 9 }] }, shown), 1 / 4); // 9 is past the end
+  assert.equal(selectionCoverage({}, shown), null);
 });
 
 test("means skip missing values and report their n", () => {
@@ -49,8 +51,11 @@ test("scorer metrics become per-split means; flags become fractions of cases", (
 });
 
 test("pipeline numbers are counted and averaged", () => {
-  const base = { selection_coverage: 1, parse_failure: false, provider_error: false, evidence_given: 3, evidence_dropped: 1, wall_ms: 1000, prompt_tokens: 100, output_tokens: 10 };
-  const s = summarizePipeline([base, { ...base, selection_coverage: null, parse_failure: true, evidence_given: 0, evidence_dropped: 0, wall_ms: 3000, prompt_tokens: 300, output_tokens: 30 }]);
+  const base = { selection_coverage: 1, parse_failure: false, provider_error: false, evidence_given: 3, evidence_dropped: 1, wall_ms: 1000, prompt_tokens: 100, output_tokens: 10, thinking_chars: 40, context_chars: 500 };
+  const s = summarizePipeline([
+    base,
+    { ...base, selection_coverage: null, parse_failure: true, evidence_given: 0, evidence_dropped: 0, wall_ms: 3000, prompt_tokens: 300, output_tokens: 30, thinking_chars: 0, context_chars: 700 },
+  ]);
   assert.deepEqual(s, {
     cases: 2,
     selection_coverage: { mean: 1, n: 1 },
@@ -61,6 +66,8 @@ test("pipeline numbers are counted and averaged", () => {
     wall_ms: { mean: 2000, max: 3000 },
     prompt_tokens: { mean: 200, n: 2 },
     output_tokens: { mean: 20, n: 2 },
+    thinking_chars: { mean: 20, n: 2 },
+    context_chars: { mean: 600, n: 2 },
   });
-  assert.match(pipelineTable([["all", [base]]]), /\| all \| 1 \| 1\.000 \(1\) \| 0 \| 0 \| 3 \| 1 \| 1\.0 \| 1\.0 \| 100 \| 10 \|/);
+  assert.match(pipelineTable([["all", [base]]]), /\| all \| 1 \| 1\.000 \(1\) \| 500 \| 0 \| 0 \| 3 \| 1 \| 1\.0 \| 1\.0 \| 100 \| 10 \| 40 \|/);
 });

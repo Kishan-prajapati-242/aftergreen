@@ -2,7 +2,6 @@
 // ground truth, means with their n, and the summary tables. Ground truth is
 // read only here, after every diagnosis is made.
 
-import type { PreparedLog } from "../src/types.ts";
 
 export type GroundTruth = {
   root_cause?: { category?: string };
@@ -23,13 +22,12 @@ export function evidenceLines(gt: GroundTruth): number[] {
   return [...lines].sort((x, y) => x - y);
 }
 
-// The fraction of ground-truth evidence lines that the selection kept; null
-// when ground truth cites no line.
-export function selectionCoverage(gt: GroundTruth, p: PreparedLog): number | null {
+// The fraction of ground-truth evidence lines that a context kept, given the
+// line numbers it shows; null when ground truth cites no line.
+export function selectionCoverage(gt: GroundTruth, shown: { has(n: number): boolean }): number | null {
   const lines = evidenceLines(gt);
   if (lines.length === 0) return null;
-  const kept = lines.filter((n) => n >= 1 && n <= p.lines.length && p.lines[n - 1].selected).length;
-  return kept / lines.length;
+  return lines.filter((n) => shown.has(n)).length / lines.length;
 }
 
 export type Mean = { mean: number | null; n: number };
@@ -74,6 +72,8 @@ export type PipelineCase = {
   wall_ms: number;
   prompt_tokens: number;
   output_tokens: number;
+  thinking_chars: number;
+  context_chars: number;
 };
 
 export type PipelineSummary = {
@@ -86,6 +86,8 @@ export type PipelineSummary = {
   wall_ms: { mean: number | null; max: number | null };
   prompt_tokens: Mean;
   output_tokens: Mean;
+  thinking_chars: Mean;
+  context_chars: Mean;
 };
 
 export function summarizePipeline(cases: PipelineCase[]): PipelineSummary {
@@ -101,6 +103,8 @@ export function summarizePipeline(cases: PipelineCase[]): PipelineSummary {
     wall_ms: { mean: mean(cases.map((c) => c.wall_ms)).mean, max: cases.length ? Math.max(...cases.map((c) => c.wall_ms)) : null },
     prompt_tokens: mean(cases.map((c) => c.prompt_tokens)),
     output_tokens: mean(cases.map((c) => c.output_tokens)),
+    thinking_chars: mean(cases.map((c) => c.thinking_chars)),
+    context_chars: mean(cases.map((c) => c.context_chars)),
   };
 }
 
@@ -108,8 +112,8 @@ export function summarizeScorer(cases: ScorerCase[]): Record<string, Mean> {
   return Object.fromEntries(SCORER_METRICS.map(([name, f]) => [name, mean(cases.map(f))]));
 }
 
-const fmt = (v: number | null, digits = 3) => (v === null ? "n/a" : v.toFixed(digits));
-const cell = (m: Mean) => `${fmt(m.mean)} (${m.n})`;
+export const fmt = (v: number | null, digits = 3) => (v === null ? "n/a" : v.toFixed(digits));
+export const cell = (m: Mean) => `${fmt(m.mean)} (${m.n})`;
 
 export function scorerTable(groups: [string, ScorerCase[]][]): string {
   const head = ["split", "cases", ...SCORER_METRICS.map(([name]) => name)];
@@ -121,11 +125,25 @@ export function scorerTable(groups: [string, ScorerCase[]][]): string {
 }
 
 export function pipelineTable(groups: [string, PipelineCase[]][]): string {
-  const head = ["split", "cases", "selection coverage", "parse failures", "provider errors", "evidence given", "evidence dropped", "mean wall s", "max wall s", "mean prompt tokens", "mean output tokens"];
+  const head = ["split", "cases", "selection coverage", "mean context chars", "parse failures", "provider errors", "evidence given", "evidence dropped", "mean wall s", "max wall s", "mean prompt tokens", "mean output tokens", "mean thinking chars"];
   const rows = groups.map(([label, cases]) => {
     const s = summarizePipeline(cases);
     const secs = (ms: number | null) => (ms === null ? "n/a" : (ms / 1000).toFixed(1));
-    return [label, String(s.cases), cell(s.selection_coverage), String(s.parse_failures), String(s.provider_errors), String(s.evidence_given), String(s.evidence_dropped), secs(s.wall_ms.mean), secs(s.wall_ms.max), fmt(s.prompt_tokens.mean, 0), fmt(s.output_tokens.mean, 0)];
+    return [
+      label,
+      String(s.cases),
+      cell(s.selection_coverage),
+      fmt(s.context_chars.mean, 0),
+      String(s.parse_failures),
+      String(s.provider_errors),
+      String(s.evidence_given),
+      String(s.evidence_dropped),
+      secs(s.wall_ms.mean),
+      secs(s.wall_ms.max),
+      fmt(s.prompt_tokens.mean, 0),
+      fmt(s.output_tokens.mean, 0),
+      fmt(s.thinking_chars.mean, 0),
+    ];
   });
   return table(head, rows);
 }

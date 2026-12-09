@@ -1,101 +1,50 @@
-// Runs every LogDx-CI case through the diagnosis pipeline and scores the
-// results with LogDx-CI's own scorer, tools/evaluate_diagnosis.py.
+// Runs LogDx-CI cases through the diagnosis pipeline with one context method
+// and scores the results with LogDx-CI's own scorer,
+// tools/evaluate_diagnosis.py.
 //
-//   node cli/run-logdx.ts [--run NAME] [--case CASE_ID] [--think true|false] [--budget BYTES] [--logdx DIR]
+//   node cli/run-logdx.ts --method aftergreen-tail|aftergreen-select-v1|aftergreen-select-v2
+//     [--run NAME] [--split tuning|test|all] [--case CASE_ID] [--think true|false] [--budget BYTES] [--logdx DIR]
 //
 // Only a case's raw.log reaches the model, after collector/cmd/aftergreen-logprep
-// has cleaned, redacted and selected its lines. case.json is read for its
-// case_id and line_count only; ground_truth.json only when scoring, after every
-// diagnosis is made. Case IDs, folder names and paths never enter a prompt.
+// has cleaned and redacted its lines and the method has chosen some of them
+// (src/select.ts). case.json is read for its case_id and line_count only;
+// ground_truth.json only when scoring, after every diagnosis is made. Case
+// IDs, folder names and paths never enter a prompt.
 //
 // Prepared logs go to imports/prepared/<case_id>.json and are reused. A run
-// lives in imports/runs/<NAME>/: results/<case_id>.json (the full result,
-// written as each case finishes), contexts/<case_id>.txt (the scorer's
-// context text), scores/, summary.md and summary.json. Rerunning with the same
-// --run skips cases whose result has no provider error and redoes the rest;
-// the scorer's input is rebuilt from results/ every time.
+// lives in imports/runs/<NAME>/: settings.json, results/<case_id>.json (the
+// full result, written as each case finishes), contexts/<case_id>.txt (the
+// scorer's context text), ollama-ps.txt (ollama ps after the run's first
+// case), scores/, summary.md and summary.json. Rerunning with the same --run
+// skips every case that has a result, and redoes those whose request never
+// got a model reply (isTransportError) and those with no result; a run whose
+// settings.json differs from the current settings is refused. The scorer's
+// input is rebuilt from results/ every time.
 
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { fromPrepared, scorerText } from "../src/context.ts";
+import { scorerText, shownLines } from "../src/context.ts";
 import { diagnose, type DiagnoseResult } from "../src/diagnose.ts";
-import { DIAGNOSER, logdxRows, METHODS, type LogdxRow, type Method } from "../src/logdx.ts";
-import { OLLAMA_DEFAULTS, ollamaClient, type OllamaSettings } from "../src/model.ts";
-import { promptSha256 } from "../src/prompt.ts";
+import { DIAGNOSER, logdxRows, rowMethods, type LogdxRow } from "../src/logdx.ts";
+import { isTransportError, OLLAMA_DEFAULTS, ollamaClient, type OllamaSettings } from "../src/model.ts";
+import { promptSha256, sha256Hex } from "../src/prompt.ts";
+import { isMethod, METHODS, methodContext, type MethodName } from "../src/select.ts";
 import type { PreparedLog } from "../src/types.ts";
+import { buildLogprep, discoverCases, inGroup, LOGPREP, NAME_RE, prepare, PREPARED, readJson, REPO, RUNS, SPLITS, writeAtomic, type Case, type Group } from "./cases.ts";
 import { httpPost } from "./http.ts";
 import { pipelineTable, scorerTable, selectionCoverage, summarizePipeline, summarizeScorer, table, type GroundTruth, type PipelineCase, type ScorerCase } from "./score.ts";
 
-const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const COLLECTOR = join(REPO, "collector");
-const LOGPREP = join(COLLECTOR, "bin", "aftergreen-logprep");
-const PREPARED = join(REPO, "imports", "prepared");
-const RUNS = join(REPO, "imports", "runs");
-const NAME_RE = /^[a-z0-9][a-z0-9._-]*$/i;
-
-type Split = { label: string; folder: string; root: "logdx" | "logdx-v2"; split: string; casesDir: string };
-
-const SPLITS: Split[] = [
-  { label: "dev", folder: "dev", root: "logdx", split: "dev", casesDir: "cases" },
-  { label: "holdout", folder: "holdout", root: "logdx", split: "holdout", casesDir: "cases" },
-  { label: "stress", folder: "stress", root: "logdx", split: "stress", casesDir: "cases" },
-  { label: "v2/dev", folder: "v2/dev", root: "logdx-v2", split: "dev", casesDir: "cases/v2" },
-  { label: "v2/holdout", folder: "v2/holdout", root: "logdx-v2", split: "holdout", casesDir: "cases/v2" },
-  { label: "v2/stress", folder: "v2/stress", root: "logdx-v2", split: "stress", casesDir: "cases/v2" },
-];
-
-type Case = { id: string; split: Split; dir: string; lineCount: number };
-
-type ResultFile = {
+export type ResultFile = {
   case_id: string;
   split: string;
+  method: MethodName;
   finished_at: string;
   prepared: { line_count: number; selected_lines: number; budget: number; redactions: Record<string, number> };
   result: DiagnoseResult;
 };
-
-const readJson = (path: string): any => JSON.parse(readFileSync(path, "utf8"));
-
-function writeAtomic(path: string, text: string): void {
-  const tmp = `${path}.tmp-${process.pid}`;
-  writeFileSync(tmp, text, { mode: 0o600 });
-  renameSync(tmp, path);
-}
-
-function discoverCases(logdx: string): Case[] {
-  const cases: Case[] = [];
-  for (const split of SPLITS) {
-    const dir = join(logdx, "cases", split.folder);
-    for (const name of readdirSync(dir).sort()) {
-      const caseDir = join(dir, name);
-      if (name.startsWith("_") || name.startsWith(".") || !statSync(caseDir).isDirectory()) continue;
-      if (!NAME_RE.test(name)) throw new Error(`unexpected case folder name in ${split.label}`);
-      for (const f of ["raw.log", "case.json", "ground_truth.json"]) {
-        if (!existsSync(join(caseDir, f))) throw new Error(`${split.label}/${name}: ${f} is missing`);
-      }
-      const meta = readJson(join(caseDir, "case.json"));
-      if (meta.case_id !== name || !Number.isInteger(meta.line_count)) throw new Error(`${split.label}/${name}: case.json does not match its folder`);
-      cases.push({ id: name, split, dir: caseDir, lineCount: meta.line_count });
-    }
-  }
-  const ids = new Set(cases.map((c) => c.id));
-  if (ids.size !== cases.length) throw new Error("two splits hold cases with the same ID");
-  return cases;
-}
-
-function prepare(c: Case, budget: number): PreparedLog {
-  const path = join(PREPARED, `${c.id}.json`);
-  if (!existsSync(path)) {
-    execFileSync(LOGPREP, ["-budget", String(budget), "-out", path, join(c.dir, "raw.log")], { stdio: ["ignore", "ignore", "inherit"] });
-  }
-  const p: PreparedLog = readJson(path);
-  if (p.budget !== budget) throw new Error(`imports/prepared/${c.id}.json was made with budget ${p.budget}, not ${budget}; remove it to prepare again`);
-  return p;
-}
 
 async function getJson(url: string): Promise<any> {
   const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
@@ -115,28 +64,34 @@ function localStamp(d: Date): string {
 async function main(): Promise<void> {
   const { values } = parseArgs({
     options: {
+      method: { type: "string" },
       run: { type: "string" },
+      split: { type: "string", default: "all" },
       case: { type: "string" },
       think: { type: "string", default: "true" },
       budget: { type: "string", default: "48000" },
       logdx: { type: "string", default: join(homedir(), "aftergreen-data", "LogDx") },
     },
   });
-  const runName = values.run ?? `phase1-${localStamp(new Date())}`;
+  if (values.method === undefined || !isMethod(values.method)) throw new Error(`--method must be one of: ${METHODS.join(", ")}`);
+  const method: MethodName = values.method;
+  const runName = values.run ?? `${method}-${localStamp(new Date())}`;
   const budget = Number(values.budget);
   if (!NAME_RE.test(runName)) throw new Error("--run: use letters, digits, dot, dash and underscore");
   if (!Number.isInteger(budget) || budget < 0) throw new Error("--budget must be a non-negative integer");
   if (values.think !== "true" && values.think !== "false") throw new Error("--think must be true or false");
+  const group = values.split as Group | "all";
+  if (!["tuning", "test", "all"].includes(group)) throw new Error("--split must be tuning, test or all");
   const logdx = resolve(values.logdx);
   const settings: OllamaSettings = { ...OLLAMA_DEFAULTS, think: values.think === "true" };
 
   console.log(`building ${LOGPREP}`);
-  execFileSync("go", ["build", "-o", LOGPREP, "./cmd/aftergreen-logprep"], { cwd: COLLECTOR, env: { ...process.env, GOTOOLCHAIN: "local" }, stdio: "inherit" });
+  buildLogprep();
 
   const all = discoverCases(logdx);
   console.log(`${all.length} cases: ${SPLITS.map((s) => `${s.label} ${all.filter((c) => c.split === s).length}`).join(", ")}`);
-  const selected = values.case === undefined ? all : all.filter((c) => c.id === values.case);
-  if (selected.length === 0) throw new Error(`no case ${values.case}`);
+  const selected = all.filter((c) => inGroup(c, group) && (values.case === undefined || c.id === values.case));
+  if (selected.length === 0) throw new Error(`no case ${values.case} in ${group}`);
 
   mkdirSync(PREPARED, { recursive: true });
   const prepared = new Map<string, PreparedLog>();
@@ -152,6 +107,8 @@ async function main(): Promise<void> {
   const tags = await getJson(`${settings.baseUrl}/api/tags`);
   const digest = (tags.models ?? []).find((m: any) => m.name === settings.model || m.model === settings.model)?.digest ?? null;
   const config = {
+    method,
+    cases: values.case === undefined ? group : `${group}: ${values.case}`,
     ollama_version: version,
     model: settings.model,
     model_digest: digest,
@@ -164,6 +121,7 @@ async function main(): Promise<void> {
     budget,
     logdx_commit: git(logdx, "rev-parse", "HEAD"),
     prompt_sha256: await promptSha256(),
+    select_sha256: await sha256Hex(readFileSync(join(REPO, "rag", "src", "select.ts"), "utf8")),
   };
 
   const runDir = join(RUNS, runName);
@@ -175,19 +133,26 @@ async function main(): Promise<void> {
   console.log(`run ${runName}: ${JSON.stringify(config)}`);
 
   const client = ollamaClient(settings, httpPost);
+  let diagnosed = 0;
   for (const [i, c] of selected.entries()) {
     const p = prepared.get(c.id)!;
-    const ctx = fromPrepared(p);
+    const ctx = methodContext(method, p, budget);
     writeAtomic(join(runDir, "contexts", `${c.id}.txt`), scorerText(ctx));
     const resultPath = join(runDir, "results", `${c.id}.json`);
-    if (existsSync(resultPath) && readJson(resultPath).result.provider_error === null) {
+    if (existsSync(resultPath) && !isTransportError(readJson(resultPath).result.provider_error)) {
       console.log(`[${i + 1}/${selected.length}] ${c.id}: done before, skipped`);
       continue;
     }
     const result = await diagnose(ctx, client);
+    if (diagnosed++ === 0) {
+      const ps = ollamaPs();
+      if (!existsSync(join(runDir, "ollama-ps.txt"))) writeAtomic(join(runDir, "ollama-ps.txt"), ps);
+      console.log(`ollama ps after the first case:\n${ps}`);
+    }
     const record: ResultFile = {
       case_id: c.id,
       split: c.split.label,
+      method,
       finished_at: new Date().toISOString(),
       prepared: { line_count: p.line_count, selected_lines: p.selected_lines, budget: p.budget, redactions: p.redactions },
       result,
@@ -197,22 +162,36 @@ async function main(): Promise<void> {
     const status = result.provider_error ?? (d ? `${d.category} ${d.confidence}` : `parse failed: ${result.parse_error}`);
     console.log(
       `[${i + 1}/${selected.length}] ${c.id}: ${status} | evidence ${result.verified_evidence.length}/${d?.evidence.length ?? 0} verified | ` +
-        `${(result.timings.total_ms / 1000).toFixed(1)} s | tokens ${result.usage.prompt_eval_count} in, ${result.usage.eval_count} out | attempts ${result.usage.attempts}`,
+        `${(result.timings.total_ms / 1000).toFixed(1)} s | tokens ${result.usage.prompt_eval_count} in, ${result.usage.eval_count} out | ` +
+        `thinking ${result.usage.thinking_chars} chars | attempts ${result.usage.attempts}`,
     );
   }
 
-  score(logdx, runName, runDir, selected, prepared, config, mismatches);
+  score(logdx, method, runName, runDir, selected, prepared, budget, config, mismatches);
+}
+
+// ollama ps, which shows the loaded model's context size and where it runs.
+function ollamaPs(): string {
+  try {
+    return execFileSync("ollama", ["ps"], { encoding: "utf8", timeout: 30_000 });
+  } catch (e) {
+    return `ollama ps failed: ${e instanceof Error ? e.message : String(e)}\n`;
+  }
 }
 
 function score(
   logdx: string,
+  method: MethodName,
   runName: string,
   runDir: string,
   cases: Case[],
   prepared: Map<string, PreparedLog>,
+  budget: number,
   config: Record<string, unknown>,
   mismatches: { case_id: string; logprep: number; case_json: number }[],
 ): void {
+  const names = rowMethods(method);
+  const rowNames = [names.raw, names.verified];
   const done = cases.filter((c) => existsSync(join(runDir, "results", `${c.id}.json`)));
   const results = new Map<string, ResultFile>(done.map((c) => [c.id, readJson(join(runDir, "results", `${c.id}.json`))]));
 
@@ -224,7 +203,7 @@ function score(
   const files = new Map<string, LogdxRow[]>();
   for (const c of done) {
     const contextPath = join(runDir, "contexts", `${c.id}.txt`);
-    const rows = logdxRows(c.id, results.get(c.id)!.result, { contextPath, contextText: readFileSync(contextPath, "utf8") });
+    const rows = logdxRows(method, c.id, results.get(c.id)!.result, { contextPath, contextText: readFileSync(contextPath, "utf8") });
     for (const row of rows) {
       const path = join(base, c.split.root, c.split.split, "diagnoses", DIAGNOSER, `${row.context_method}.jsonl`);
       files.set(path, [...(files.get(path) ?? []), row]);
@@ -236,7 +215,7 @@ function score(
   }
 
   const scorer = join(logdx, "tools", "evaluate_diagnosis.py");
-  const scored = new Map<Method, Map<string, ScorerCase>>(METHODS.map((m) => [m, new Map()]));
+  const scored = new Map<string, Map<string, ScorerCase>>(rowNames.map((m) => [m, new Map()]));
   for (const split of SPLITS) {
     if (!done.some((c) => c.split === split)) continue;
     const resultsDir = join(base, split.root);
@@ -256,8 +235,9 @@ function score(
   const perCase = done.map((c) => {
     const gt: GroundTruth = readJson(join(c.dir, "ground_truth.json"));
     const r = results.get(c.id)!.result;
+    const ctx = methodContext(method, prepared.get(c.id)!, budget);
     const pc: PipelineCase = {
-      selection_coverage: selectionCoverage(gt, prepared.get(c.id)!),
+      selection_coverage: selectionCoverage(gt, shownLines(ctx)),
       parse_failure: r.diagnosis === null && r.provider_error === null,
       provider_error: r.provider_error !== null,
       evidence_given: r.diagnosis?.evidence.length ?? 0,
@@ -265,9 +245,11 @@ function score(
       wall_ms: r.timings.total_ms,
       prompt_tokens: r.usage.prompt_eval_count,
       output_tokens: r.usage.eval_count,
+      thinking_chars: r.usage.thinking_chars,
+      context_chars: r.context.model_chars,
     };
     pipeline.set(c.id, pc);
-    const sc = (m: Method) => {
+    const sc = (m: string) => {
       const s = scored.get(m)!.get(c.id);
       if (!s) throw new Error(`the scorer did not score ${c.id} for ${m}`);
       return s;
@@ -284,27 +266,32 @@ function score(
       parse_error: r.parse_error,
       provider_error_message: r.provider_error,
       attempts: r.usage.attempts,
-      scores: Object.fromEntries(METHODS.map((m) => [m, pick(sc(m))])),
+      scores: Object.fromEntries(rowNames.map((m) => [m, pick(sc(m))])),
     };
   });
 
   const groups = <T>(get: (c: Case) => T): [string, T[]][] => {
     const out: [string, T[]][] = SPLITS.filter((s) => done.some((c) => c.split === s)).map((s) => [s.label, done.filter((c) => c.split === s).map(get)]);
+    for (const g of ["test", "tuning"] as Group[]) {
+      const inG = done.filter((c) => c.split.group === g);
+      if (inG.length > 0) out.push([g, inG.map(get)]);
+    }
     out.push(["all", done.map(get)]);
     return out;
   };
-  const scorerGroups = (m: Method) => groups((c) => scored.get(m)!.get(c.id)!);
+  const scorerGroups = (m: string) => groups((c) => scored.get(m)!.get(c.id)!);
   const pipelineGroups = groups((c) => pipeline.get(c.id)!);
 
   const summary = {
     run: runName,
+    method,
     written_at: new Date().toISOString(),
     diagnoser: DIAGNOSER,
     settings: { ...config, python: execFileSync("python3", ["-I", "--version"], { encoding: "utf8" }).trim() },
     cases: done.length,
-    notes: NOTES,
+    notes: notes(method),
     line_count_mismatches: mismatches,
-    methods: Object.fromEntries(METHODS.map((m) => [m, Object.fromEntries(scorerGroups(m).map(([label, cs]) => [label, { cases: cs.length, ...summarizeScorer(cs) }]))])),
+    methods: Object.fromEntries(rowNames.map((m) => [m, Object.fromEntries(scorerGroups(m).map(([label, cs]) => [label, { cases: cs.length, ...summarizeScorer(cs) }]))])),
     pipeline: Object.fromEntries(pipelineGroups.map(([label, cs]) => [label, summarizePipeline(cs)])),
     per_case: perCase,
   };
@@ -314,11 +301,11 @@ function score(
   const md = [
     `# LogDx-CI run ${runName}`,
     "",
-    `Diagnoser ${DIAGNOSER}: ${s.model} (digest ${s.model_digest}) on Ollama ${s.ollama_version}; think ${s.think}, temperature ${s.temperature}, seed ${s.seed}, num_ctx ${s.num_ctx}, num_predict ${s.num_predict}. Selection budget ${s.budget}. LogDx-CI commit ${s.logdx_commit}. prompt_sha256 ${s.prompt_sha256}. ${done.length} cases scored.`,
+    `Context method ${method}. Diagnoser ${DIAGNOSER}: ${s.model} (digest ${s.model_digest}) on Ollama ${s.ollama_version}; think ${s.think}, temperature ${s.temperature}, seed ${s.seed}, num_ctx ${s.num_ctx}, num_predict ${s.num_predict}, timeout ${s.timeout_ms} ms. Context budget ${s.budget}. LogDx-CI commit ${s.logdx_commit}. prompt_sha256 ${s.prompt_sha256}, select_sha256 ${s.select_sha256}. ${done.length} cases scored (${s.cases}).`,
     "",
-    ...NOTES.map((n) => `- ${n}`),
+    ...notes(method).map((n) => `- ${n}`),
     "",
-    ...METHODS.flatMap((m) => [`## ${m}`, "", scorerTable(scorerGroups(m)), ""]),
+    ...rowNames.flatMap((m) => [`## ${m}`, "", scorerTable(scorerGroups(m)), ""]),
     "## Pipeline",
     "",
     pipelineTable(pipelineGroups),
@@ -330,7 +317,7 @@ function score(
     "## Per case",
     "",
     table(
-      ["case", "split", "expected", "category", "confidence", "selection coverage", "score raw", "score verified", "evidence verified/given", "wall s", "error"],
+      ["case", "split", "expected", "category", "confidence", "selection coverage", "score raw", "score verified", "evidence verified/given", "wall s", "thinking chars", "error"],
       perCase.map((c) => [
         c.case_id,
         c.split,
@@ -338,10 +325,11 @@ function score(
         String(c.category),
         c.confidence === null ? "n/a" : String(c.confidence),
         c.selection_coverage === null ? "n/a" : c.selection_coverage.toFixed(3),
-        String(c.scores[METHODS[0]].diagnosis_score_v1_1),
-        String(c.scores[METHODS[1]].diagnosis_score_v1_1),
+        String(c.scores[names.raw].diagnosis_score_v1_1),
+        String(c.scores[names.verified].diagnosis_score_v1_1),
         `${c.evidence_verified}/${c.evidence_given}`,
         (c.wall_ms / 1000).toFixed(1),
+        String(c.thinking_chars),
         c.provider_error_message ?? (c.parse_error ? `parse failed: ${c.parse_error}` : ""),
       ]),
     ),
@@ -365,14 +353,19 @@ function pick(c: ScorerCase) {
   };
 }
 
-const NOTES = [
-  "The diagnoser sees raw.log only: its lines after cleaning, redaction and selection, with their original numbers. case.json, ground_truth.json, tags.json, case IDs and paths never reach the model.",
-  "Quote validity is judged on the raw method, aftergreen-select-v1-raw, whose evidence is exactly what the model gave. aftergreen-select-v1 keeps only citations that passed the citation check, so its quote rate is not an independent measure.",
-  "Each scorer cell is the mean of the scorer's per-case values, with the number of cases that had a value in parentheses. Forbidden-claim violations, abstention rate and confident error rate are fractions of cases; confident error uses the scorer's v1 rule.",
-  "Selection coverage is the fraction of ground-truth evidence lines (evidence_spans and required_signals' evidence_lines) that the selection kept. It is computed when scoring and never shown to the model.",
-  "Wall time is per case and includes a retry when the first reply did not parse. Tokens are Ollama's prompt_eval_count and eval_count summed over attempts; output tokens include thinking.",
-  "A reply that never parsed is scored as a failed diagnosis: its rows carry provider_error \"parse_failed: ...\".",
-];
+function notes(method: MethodName): string[] {
+  const names = rowMethods(method);
+  return [
+    "The diagnoser sees raw.log only: its lines after cleaning and redaction, as the context method chose them, with their original numbers. case.json, ground_truth.json, tags.json, case IDs and paths never reach the model.",
+    "Tuning cases are cases/dev and cases/v2/dev; every other case is a test case.",
+    `Quote validity is judged on the raw method, ${names.raw}, whose evidence is exactly what the model gave. ${names.verified} keeps only citations that passed the citation check, so its quote rate is not an independent measure.`,
+    "Each scorer cell is the mean of the scorer's per-case values, with the number of cases that had a value in parentheses. Forbidden-claim violations, abstention rate and confident error rate are fractions of cases; confident error uses the scorer's v1 rule.",
+    "Selection coverage is the fraction of ground-truth evidence lines (evidence_spans and required_signals' evidence_lines) that the context kept. It is computed when scoring and never shown to the model.",
+    "Wall time is per case and includes a retry when the first reply did not parse. Tokens are Ollama's prompt_eval_count and eval_count summed over attempts; output tokens include thinking. Thinking chars is the length of the thinking text, summed over attempts. Context chars is the length of the log text the model was given, line numbers included.",
+    "Provider error context_overflow: prompt and output tokens reached num_ctx - 64. output_truncated: the output reached num_predict.",
+    "A reply that never parsed is scored as a failed diagnosis: its rows carry provider_error \"parse_failed: ...\".",
+  ];
+}
 
 main().catch((e) => {
   console.error(e instanceof Error ? e.message : e);

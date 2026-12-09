@@ -48,7 +48,7 @@ test("a line with no number is shown but cannot be cited", () => {
 test("a malformed prepared log is refused", () => {
   const noText = samplePrepared();
   delete noText.lines[2].text;
-  assert.throws(() => fromPrepared(noText), /selected line 3 has no text/);
+  assert.throws(() => fromPrepared(noText), /chosen line 3 has no text/);
   const short = samplePrepared();
   short.line_count = 9;
   assert.throws(() => fromPrepared(short), /line_count/);

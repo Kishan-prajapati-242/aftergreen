@@ -69,12 +69,14 @@ export const DIAGNOSIS_SCHEMA = {
 } as const;
 
 // One original line of a prepared log (Go: logbundle.PreparedLine). text is
-// absent for a line withheld by redaction or too long; reason is set for a
-// line not selected.
+// absent for a line withheld by redaction or too long; cost, the line's share
+// of the budget in Go's unit (bytes of its encoded line object), is present
+// exactly when text is; reason is set for a line not selected.
 export type PreparedLine = {
   n: number;
   selected: boolean;
   text?: string;
+  cost?: number;
   reason?: "outside_selected_span" | "line_too_long" | "line_limit" | "redacted";
 };
 

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fromPrepared, scorerText } from "../src/context.ts";
 import { diagnose } from "../src/diagnose.ts";
-import { logdxRows, RAW_METHOD, VERIFIED_METHOD } from "../src/logdx.ts";
+import { logdxRows, rowMethods } from "../src/logdx.ts";
 import { fakeClient } from "../src/model.ts";
 import { promptSha256 } from "../src/prompt.ts";
 import { sampleDiagnosis, samplePrepared } from "../testdata/fixtures.ts";
@@ -24,7 +24,7 @@ test("diagnose checks citations and sums usage over attempts", async () => {
   assert.equal(r.diagnosis?.evidence.length, 2);
   assert.deepEqual(r.verified_evidence, [good]);
   assert.deepEqual(r.dropped_evidence, [{ ...omitted, drop_reason: "line_not_shown" }]);
-  assert.deepEqual(r.usage, { prompt_eval_count: 220, eval_count: 30, attempts: 2 });
+  assert.deepEqual(r.usage, { prompt_eval_count: 220, eval_count: 30, thinking_chars: "considering".length, attempts: 2 });
   assert.deepEqual(r.timings, { total_ms: 50, model_ms: 7 });
   assert.equal(r.attempts[1].thinking, "considering");
   assert.equal(r.prompt_sha256, await promptSha256());
@@ -34,7 +34,7 @@ test("diagnose checks citations and sums usage over attempts", async () => {
 test("two rows per case: evidence as given, and verified evidence only", async () => {
   const r = await diagnose(ctx, fakeClient([{ content: JSON.stringify(sampleDiagnosis({ evidence: [good, omitted] })), prompt_eval_count: 120, eval_count: 20 }]));
   const text = scorerText(ctx);
-  const [raw, verified] = logdxRows("case-1", r, { contextPath: "/abs/contexts/case-1.txt", contextText: text });
+  const [raw, verified] = logdxRows("aftergreen-select-v2", "case-1", r, { contextPath: "/abs/contexts/case-1.txt", contextText: text });
   for (const row of [raw, verified]) {
     for (const k of REQUIRED) assert.ok(k in row, k);
     assert.equal(row.diagnoser, "aftergreen-gemma4-26b");
@@ -46,8 +46,9 @@ test("two rows per case: evidence as given, and verified evidence only", async (
     assert.equal(row.metadata.cache_hit, false);
     assert.equal(row.metadata.dropped_citations.length, 1);
   }
-  assert.equal(raw.context_method, RAW_METHOD);
-  assert.equal(verified.context_method, VERIFIED_METHOD);
+  assert.equal(raw.context_method, "aftergreen-select-v2-raw");
+  assert.equal(verified.context_method, "aftergreen-select-v2");
+  assert.deepEqual(rowMethods("aftergreen-tail"), { raw: "aftergreen-tail-raw", verified: "aftergreen-tail" });
   assert.deepEqual(raw.evidence, [
     { quote: good.quote, reason: good.reason },
     { quote: omitted.quote, reason: omitted.reason },
@@ -57,12 +58,12 @@ test("two rows per case: evidence as given, and verified evidence only", async (
 
 test("a failed diagnosis gives unknown rows with the error", async () => {
   const parse = await diagnose(ctx, fakeClient([{ content: "x" }, { content: "y" }]));
-  const [row] = logdxRows("case-2", parse, { contextPath: "/p", contextText: "" });
+  const [row] = logdxRows("aftergreen-select-v1", "case-2", parse, { contextPath: "/p", contextText: "" });
   assert.equal(row.root_cause_category, "unknown");
   assert.equal(row.confidence, 0);
   assert.deepEqual(row.evidence, []);
   assert.equal(row.metadata.provider_error, "parse_failed: the reply holds no JSON object");
 
   const cut = await diagnose(ctx, fakeClient([{ provider_error: "output_truncated" }]));
-  assert.equal(logdxRows("case-3", cut, { contextPath: "/p", contextText: "" })[1].metadata.provider_error, "output_truncated");
+  assert.equal(logdxRows("aftergreen-select-v1", "case-3", cut, { contextPath: "/p", contextText: "" })[1].metadata.provider_error, "output_truncated");
 });

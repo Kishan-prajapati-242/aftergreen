@@ -43,6 +43,7 @@ func TestWritesPreparedLog(t *testing.T) {
 			N        int     `json:"n"`
 			Selected bool    `json:"selected"`
 			Text     *string `json:"text"`
+			Cost     *int    `json:"cost"`
 		} `json:"lines"`
 	}
 	if err := json.Unmarshal(raw, &p); err != nil {
@@ -50,6 +51,10 @@ func TestWritesPreparedLog(t *testing.T) {
 	}
 	if p.LineCount != 3 || p.Budget != 48000 || len(p.Lines) != 3 || *p.Lines[1].Text != "Error: boom" {
 		t.Errorf("prepared log %+v", p)
+	}
+	// {"n":2,"text":"Error: boom"}, is 29 bytes.
+	if p.Lines[1].Cost == nil || *p.Lines[1].Cost != 29 {
+		t.Errorf("line 2 cost %v, want 29", p.Lines[1].Cost)
 	}
 	if st, _ := os.Stat(target); st.Mode().Perm() != 0o600 {
 		t.Errorf("mode %v", st.Mode().Perm())

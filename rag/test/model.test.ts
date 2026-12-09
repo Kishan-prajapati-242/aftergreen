@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { OLLAMA_DEFAULTS, ollamaClient, ollamaRequest, readOllamaReply, type Post } from "../src/model.ts";
+import { isTransportError, OLLAMA_DEFAULTS, ollamaClient, ollamaRequest, readOllamaReply, type Post } from "../src/model.ts";
 import { DIAGNOSIS_SCHEMA } from "../src/types.ts";
 
 const msgs = [{ role: "user" as const, content: "hi" }];
@@ -12,7 +12,7 @@ test("the request asks for the diagnosis schema with the fixed options", () => {
     stream: false,
     format: DIAGNOSIS_SCHEMA,
     think: true,
-    options: { temperature: 0, seed: 42, num_ctx: 32768, num_predict: 8192 },
+    options: { temperature: 0, seed: 42, num_ctx: 49152, num_predict: 16384 },
   });
   assert.equal((ollamaRequest({ ...OLLAMA_DEFAULTS, think: false }, msgs) as { think: boolean }).think, false);
 });
@@ -32,6 +32,13 @@ test("replies are read, and a truncated one is a provider error", () => {
   assert.equal(cut.provider_error, "output_truncated");
   assert.equal(cut.content, '{"a"');
   assert.equal(readOllamaReply(500, JSON.stringify({ error: "model not found" }), 1).provider_error, "http_500: model not found");
+  // A full context window is an overflow, whatever the done reason.
+  const full = (p: number, e: number, done = "stop") => JSON.stringify({ message: { content: "{}" }, done_reason: done, prompt_eval_count: p, eval_count: e });
+  assert.equal(readOllamaReply(200, full(1000, 935), 1, 2000).provider_error, null);
+  assert.equal(readOllamaReply(200, full(1000, 936), 1, 2000).provider_error, "context_overflow");
+  assert.equal(readOllamaReply(200, full(1000, 1000, "length"), 1, 2000).provider_error, "context_overflow");
+  assert.equal(readOllamaReply(200, full(1000, 900, "length"), 1, 2000).provider_error, "output_truncated");
+  assert.equal(readOllamaReply(200, full(1000, 1000), 1).provider_error, null);
   assert.equal(readOllamaReply(502, "<html>", 1).provider_error, "http_502");
   assert.equal(readOllamaReply(200, "<html>", 1).provider_error, "invalid_response: the reply is not JSON");
   assert.equal(readOllamaReply(200, "{}", 1).provider_error, "invalid_response: no message content");
@@ -64,4 +71,11 @@ test("the client posts to /api/chat and reports failures", async () => {
       });
     });
   assert.equal((await ollamaClient({ ...OLLAMA_DEFAULTS, timeout_ms: 5 }, slow).chat(msgs)).provider_error, "timeout: no reply within 5 ms");
+});
+
+test("only failures that never got a model reply are transport errors", () => {
+  for (const e of ["request_failed: connect ECONNREFUSED", "http_500: model not found", "http_502", "invalid_response: the reply is not JSON"]) {
+    assert.equal(isTransportError(e), true, e);
+  }
+  for (const e of [null, "output_truncated", "context_overflow", "timeout: no reply within 5 ms"]) assert.equal(isTransportError(e), false, String(e));
 });
