@@ -55,6 +55,14 @@ test("the client posts to /api/chat and reports failures", async () => {
   assert.equal(sent[0].url, "http://127.0.0.1:11434/api/chat");
   assert.deepEqual(JSON.parse(sent[0].body), JSON.parse(JSON.stringify(ollamaRequest(OLLAMA_DEFAULTS, msgs))));
 
+  // A request can turn thinking off for itself; the next one is back to the setting.
+  await ollamaClient(OLLAMA_DEFAULTS, post).chat(msgs, { think: false });
+  await ollamaClient(OLLAMA_DEFAULTS, post).chat(msgs);
+  assert.deepEqual(
+    sent.slice(1).map((s) => JSON.parse(s.body).think),
+    [false, true],
+  );
+
   const refused: Post = async () => {
     throw new Error("connect ECONNREFUSED");
   };

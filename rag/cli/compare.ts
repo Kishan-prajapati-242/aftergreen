@@ -1,10 +1,15 @@
 // Compares the context methods' LogDx-CI runs, and LogDx-CI's own published
 // runs, on the test split, the tuning split and all cases.
 //
-//   node cli/compare.ts --tail RUN --v1 RUN --v2 RUN --noise RUN [--runs DIR] [--logdx DIR] [--note TEXT ...]
+//   node cli/compare.ts --tail RUN --v1 RUN --v2 RUN --noise RUN
+//     [--tail-fallback RUN] [--v1-fallback RUN] [--v2-fallback RUN] [--runs DIR] [--logdx DIR] [--note TEXT ...]
 //
 // RUN names a folder under DIR (imports/runs by default) written by
-// run-logdx.ts; --noise is a second select-v2 run on the tuning split. Writes
+// run-logdx.ts; --noise is a second select-v2 run on the tuning split. A
+// --<method>-fallback run reruns, with the fallback for cut-off replies, the
+// cases that ended with a provider error in that method's run, and nothing
+// else; it adds a "<method> + fallback" row: the method's run with those
+// cases' results replaced. Writes
 // DIR/compare/summary.md and summary.json. Per-case values are listed for
 // tuning cases only; test cases appear in counts and means. Each --note is
 // added to the Provenance section.
@@ -29,6 +34,8 @@ export type RunCase = {
   selection_coverage: number | null;
   parse_failure: boolean;
   provider_error: boolean;
+  provider_error_message?: string | null;
+  fallback_fired?: boolean; // absent in runs made before the fallback
   evidence_given: number;
   evidence_dropped: number;
   wall_ms: number;
@@ -52,6 +59,7 @@ export type MethodSummary = {
   context_chars: Mean | null;
   parse_failures: number | null;
   provider_errors: number | null;
+  fallbacks_fired: number | null;
   citations_given: number | null;
   citations_dropped: number | null;
   wall_s: { mean: number | null; max: number | null } | null;
@@ -90,6 +98,7 @@ export function methodSummary(method: MethodName, cases: RunCase[]): MethodSumma
     context_chars: mean(cases.map((c) => c.context_chars)),
     parse_failures: cases.filter((c) => c.parse_failure).length,
     provider_errors: cases.filter((c) => c.provider_error).length,
+    fallbacks_fired: cases.filter((c) => c.fallback_fired === true).length,
     citations_given: total((c) => c.evidence_given),
     citations_dropped: total((c) => c.evidence_dropped),
     wall_s: { mean: cases.length ? total((c) => c.wall_ms) / cases.length / 1000 : null, max: cases.length ? Math.max(...cases.map((c) => c.wall_ms)) / 1000 : null },
@@ -106,6 +115,7 @@ export function referenceSummary(cases: ScorerCase[]): MethodSummary {
     context_chars: null,
     parse_failures: null,
     provider_errors: null,
+    fallbacks_fired: null,
     citations_given: null,
     citations_dropped: null,
     wall_s: null,
@@ -113,6 +123,18 @@ export function referenceSummary(cases: ScorerCase[]): MethodSummary {
     output_tokens: null,
     thinking_chars: null,
   };
+}
+
+// A method's cases with the fallback run's results in place of the cases
+// that ended with a provider error. The fallback run must hold exactly those
+// cases.
+export function mergeFallback(base: RunCase[], fallback: RunCase[]): RunCase[] {
+  const redo = new Set(base.filter((c) => c.provider_error).map((c) => c.case_id));
+  const got = new Map(fallback.map((c) => [c.case_id, c]));
+  if (got.size !== fallback.length || got.size !== redo.size || [...redo].some((id) => !got.has(id))) {
+    throw new Error(`the fallback run must hold exactly the ${redo.size} cases that ended with a provider error`);
+  }
+  return base.map((c) => got.get(c.case_id) ?? c);
 }
 
 // How many cases A scores higher than, equal to and lower than B; cases
@@ -195,13 +217,14 @@ function scoreTable(rows: [string, MethodSummary][]): string {
 
 function pipelineTable(rows: [string, MethodSummary][]): string {
   return table(
-    ["method", "cases", "mean context chars", "parse failures", "provider errors", "citations given", "citations dropped", "mean wall s", "max wall s", "mean prompt tokens", "mean output tokens", "mean thinking chars"],
+    ["method", "cases", "mean context chars", "parse failures", "provider errors", "fallbacks fired", "citations given", "citations dropped", "mean wall s", "max wall s", "mean prompt tokens", "mean output tokens", "mean thinking chars"],
     rows.map(([name, s]) => [
       name,
       String(s.cases),
       opt(s.context_chars, 0),
       num(s.parse_failures),
       num(s.provider_errors),
+      num(s.fallbacks_fired),
       num(s.citations_given),
       num(s.citations_dropped),
       sec(s.wall_s?.mean ?? null),
@@ -220,6 +243,9 @@ function main(): void {
       v1: { type: "string" },
       v2: { type: "string" },
       noise: { type: "string" },
+      "tail-fallback": { type: "string" },
+      "v1-fallback": { type: "string" },
+      "v2-fallback": { type: "string" },
       runs: { type: "string", default: RUNS },
       note: { type: "string", multiple: true, default: [] },
       logdx: { type: "string", default: join(homedir(), "aftergreen-data", "LogDx") },
@@ -248,8 +274,26 @@ function main(): void {
   }
   if (noiseRun.settings.cases !== "tuning" || noiseRun.cases.length !== ids("tuning").length) throw new Error(`run ${noiseRun.name} is not a run of the tuning split`);
 
+  // Fallback runs: the same settings as the method's run, with the fallback on.
+  const fallbacks = runs.flatMap((r) => {
+    const name = values[`${r.flag}-fallback`];
+    if (!name) return [];
+    const f = { ...loadRun(runsDir, name), name };
+    if (f.settings.method !== r.method) throw new Error(`run ${name} used method ${f.settings.method}, not ${r.method}`);
+    if (f.settings.fallback !== true) throw new Error(`run ${name} was not made with the fallback`);
+    for (const k of SHARED) {
+      if (JSON.stringify(f.settings[k]) !== JSON.stringify(r.settings[k])) throw new Error(`run ${name} differs from ${r.name} in ${k}`);
+    }
+    return [{ method: r.method, label: `${r.method} + fallback`, name, cases: mergeFallback(r.cases, f.cases), rerun: f.cases }];
+  });
+
   const byGroup = (cases: RunCase[], g: GroupName) => cases.filter((c) => g === "all" || groupOf.get(c.case_id) === g);
-  const ours = Object.fromEntries(GROUP_NAMES.map((g) => [g, Object.fromEntries(runs.map((r) => [r.method, methodSummary(r.method, byGroup(r.cases, g))]))]));
+  const rowsOf = (g: GroupName): [string, MethodSummary][] =>
+    runs.flatMap((r) => [
+      [r.method, methodSummary(r.method, byGroup(r.cases, g))] as [string, MethodSummary],
+      ...fallbacks.filter((f) => f.method === r.method).map((f) => [f.label, methodSummary(f.method, byGroup(f.cases, g))] as [string, MethodSummary]),
+    ]);
+  const ours = Object.fromEntries(GROUP_NAMES.map((g) => [g, Object.fromEntries(rowsOf(g))]));
 
   const scoreOf = (r: { cases: RunCase[] }, method: MethodName) =>
     new Map(r.cases.map((c) => [c.case_id, c.scores[rowMethods(method).verified].diagnosis_score_v1_1]));
@@ -292,6 +336,11 @@ function main(): void {
     "Scores are from LogDx-CI's scorer, tools/evaluate_diagnosis.py, on the verified rows (<method>: evidence that passed the citation check), except the valid evidence quote rate, which is from the raw rows (<method>-raw: evidence as the model gave it). Confident error uses the scorer's v1 rule. Each cell is a mean over the cases that had a value, with that number in parentheses.",
     "Selection coverage: the share of ground-truth evidence lines the context kept. Context chars: the log text the model was given, line numbers included. Tokens are Ollama's counts summed over attempts; output tokens include thinking. Thinking chars: the length of the thinking text.",
     "aftergreen-select-v1 is Go's selection, which also caps a context at 500 lines; aftergreen-tail and aftergreen-select-v2 are bounded by the budget alone.",
+    ...(fallbacks.length > 0
+      ? [
+          `<method> + fallback: the method's run with each case that ended with a provider error run again with the fallback (a reply cut off at num_predict is followed by the same request with thinking off), all other cases as they were. Reruns: ${fallbacks.map((f) => `${f.name} (${f.rerun.length} cases, fallback fired in ${f.rerun.filter((c) => c.fallback_fired).length})`).join("; ")}. A rerun starts again from the first request, which can differ from the first run's.`,
+        ]
+      : []),
   ];
   const provenance = [
     "aftergreen-select-v2's signal list was written after the test cases' names and an earlier per-case selection coverage (which covered test cases too) had been seen, so its test-split selection coverage may be optimistic.",
@@ -302,10 +351,17 @@ function main(): void {
 
   const summary = {
     written_at: new Date().toISOString(),
-    runs: Object.fromEntries([...runs.map((r) => [r.method, r.name]), ["aftergreen-select-v2 noise", noiseRun.name]]),
+    runs: Object.fromEntries([...runs.map((r) => [r.method, r.name]), ...fallbacks.map((f) => [f.label, f.name]), ["aftergreen-select-v2 noise", noiseRun.name]]),
     settings: Object.fromEntries(SHARED.map((k) => [k, s[k]])),
     notes,
     groups: ours,
+    fallback: fallbacks.map((f) => ({
+      method: f.method,
+      run: f.name,
+      cases: f.rerun.map((c) => c.case_id),
+      fallback_fired: f.rerun.filter((c) => c.fallback_fired).length,
+      provider_errors_after: f.rerun.filter((c) => c.provider_error).length,
+    })),
     pairs_on_test: pairs,
     noise_on_tuning: noiseResult,
     reference: {
@@ -321,7 +377,7 @@ function main(): void {
   const groupTitle: Record<GroupName, string> = { test: "Test split", tuning: "Tuning split", all: "All cases" };
   const md: string[] = ["# Context methods compared on LogDx-CI", "", ...notes.map((n) => `- ${n}`), ""];
   for (const g of GROUP_NAMES) {
-    const rows = runs.map((r) => [r.method, ours[g][r.method]] as [string, MethodSummary]);
+    const rows = rowsOf(g);
     md.push(`## ${groupTitle[g]} (${ids(g).length} cases)`, "", scoreTable(rows), "", pipelineTable(rows), "");
   }
   md.push(

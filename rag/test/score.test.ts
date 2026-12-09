@@ -51,16 +51,17 @@ test("scorer metrics become per-split means; flags become fractions of cases", (
 });
 
 test("pipeline numbers are counted and averaged", () => {
-  const base = { selection_coverage: 1, parse_failure: false, provider_error: false, evidence_given: 3, evidence_dropped: 1, wall_ms: 1000, prompt_tokens: 100, output_tokens: 10, thinking_chars: 40, context_chars: 500 };
+  const base = { selection_coverage: 1, parse_failure: false, provider_error: false, fallback_fired: false, evidence_given: 3, evidence_dropped: 1, wall_ms: 1000, prompt_tokens: 100, output_tokens: 10, thinking_chars: 40, context_chars: 500 };
   const s = summarizePipeline([
     base,
-    { ...base, selection_coverage: null, parse_failure: true, evidence_given: 0, evidence_dropped: 0, wall_ms: 3000, prompt_tokens: 300, output_tokens: 30, thinking_chars: 0, context_chars: 700 },
+    { ...base, selection_coverage: null, parse_failure: true, fallback_fired: true, evidence_given: 0, evidence_dropped: 0, wall_ms: 3000, prompt_tokens: 300, output_tokens: 30, thinking_chars: 0, context_chars: 700 },
   ]);
   assert.deepEqual(s, {
     cases: 2,
     selection_coverage: { mean: 1, n: 1 },
     parse_failures: 1,
     provider_errors: 0,
+    fallbacks_fired: 1,
     evidence_given: 3,
     evidence_dropped: 1,
     wall_ms: { mean: 2000, max: 3000 },
@@ -69,5 +70,5 @@ test("pipeline numbers are counted and averaged", () => {
     thinking_chars: { mean: 20, n: 2 },
     context_chars: { mean: 600, n: 2 },
   });
-  assert.match(pipelineTable([["all", [base]]]), /\| all \| 1 \| 1\.000 \(1\) \| 500 \| 0 \| 0 \| 3 \| 1 \| 1\.0 \| 1\.0 \| 100 \| 10 \| 40 \|/);
+  assert.match(pipelineTable([["all", [base]]]), /\| all \| 1 \| 1\.000 \(1\) \| 500 \| 0 \| 0 \| 0 \| 3 \| 1 \| 1\.0 \| 1\.0 \| 100 \| 10 \| 40 \|/);
 });

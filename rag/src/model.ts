@@ -15,10 +15,14 @@ export type ModelResponse = {
   provider_error: string | null;
 };
 
+// Per-request options. think, when given, overrides the client's own
+// thinking setting for this request.
+export type ChatOptions = { think?: boolean };
+
 export interface ModelClient {
   readonly provider: string;
   readonly model: string;
-  chat(messages: ChatMessage[]): Promise<ModelResponse>;
+  chat(messages: ChatMessage[], options?: ChatOptions): Promise<ModelResponse>;
 }
 
 // An HTTP POST of a JSON body. The default uses fetch; a caller that needs
@@ -115,12 +119,13 @@ export function ollamaClient(settings: OllamaSettings, post: Post = fetchPost, n
   return {
     provider: "ollama",
     model: settings.model,
-    async chat(messages) {
+    async chat(messages, options = {}) {
       const start = now();
       const signal = AbortSignal.timeout(settings.timeout_ms);
+      const s = options.think === undefined ? settings : { ...settings, think: options.think };
       let res: { status: number; text: string };
       try {
-        res = await post(`${settings.baseUrl}/api/chat`, JSON.stringify(ollamaRequest(settings, messages)), signal);
+        res = await post(`${settings.baseUrl}/api/chat`, JSON.stringify(ollamaRequest(s, messages)), signal);
       } catch (e) {
         const wall = Math.round(now() - start);
         if (signal.aborted) return failed(`timeout: no reply within ${settings.timeout_ms} ms`, wall);
@@ -131,16 +136,19 @@ export function ollamaClient(settings: OllamaSettings, post: Post = fetchPost, n
   };
 }
 
-// A client that returns the given replies in order and records each request,
-// for tests.
-export function fakeClient(replies: Partial<ModelResponse>[]): ModelClient & { calls: ChatMessage[][] } {
+// A client that returns the given replies in order and records each
+// request's messages and options, for tests.
+export function fakeClient(replies: Partial<ModelResponse>[]): ModelClient & { calls: ChatMessage[][]; options: ChatOptions[] } {
   const calls: ChatMessage[][] = [];
+  const options: ChatOptions[] = [];
   return {
     provider: "fake",
     model: "fake-model",
     calls,
-    async chat(messages) {
+    options,
+    async chat(messages, opts = {}) {
       calls.push(messages.map((m) => ({ ...m })));
+      options.push({ ...opts });
       const r = replies[calls.length - 1];
       if (!r) throw new Error(`fake client: no reply ${calls.length}`);
       return { content: "", thinking: "", prompt_eval_count: 0, eval_count: 0, done_reason: "stop", wall_ms: 0, provider_error: null, ...r };

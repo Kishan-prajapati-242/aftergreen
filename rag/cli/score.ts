@@ -67,6 +67,7 @@ export type PipelineCase = {
   selection_coverage: number | null;
   parse_failure: boolean;
   provider_error: boolean;
+  fallback_fired: boolean;
   evidence_given: number;
   evidence_dropped: number;
   wall_ms: number;
@@ -81,6 +82,7 @@ export type PipelineSummary = {
   selection_coverage: Mean;
   parse_failures: number;
   provider_errors: number;
+  fallbacks_fired: number;
   evidence_given: number;
   evidence_dropped: number;
   wall_ms: { mean: number | null; max: number | null };
@@ -98,6 +100,7 @@ export function summarizePipeline(cases: PipelineCase[]): PipelineSummary {
     selection_coverage: mean(cases.map((c) => c.selection_coverage)),
     parse_failures: count((c) => c.parse_failure),
     provider_errors: count((c) => c.provider_error),
+    fallbacks_fired: count((c) => c.fallback_fired),
     evidence_given: total((c) => c.evidence_given),
     evidence_dropped: total((c) => c.evidence_dropped),
     wall_ms: { mean: mean(cases.map((c) => c.wall_ms)).mean, max: cases.length ? Math.max(...cases.map((c) => c.wall_ms)) : null },
@@ -125,7 +128,7 @@ export function scorerTable(groups: [string, ScorerCase[]][]): string {
 }
 
 export function pipelineTable(groups: [string, PipelineCase[]][]): string {
-  const head = ["split", "cases", "selection coverage", "mean context chars", "parse failures", "provider errors", "evidence given", "evidence dropped", "mean wall s", "max wall s", "mean prompt tokens", "mean output tokens", "mean thinking chars"];
+  const head = ["split", "cases", "selection coverage", "mean context chars", "parse failures", "provider errors", "fallbacks fired", "evidence given", "evidence dropped", "mean wall s", "max wall s", "mean prompt tokens", "mean output tokens", "mean thinking chars"];
   const rows = groups.map(([label, cases]) => {
     const s = summarizePipeline(cases);
     const secs = (ms: number | null) => (ms === null ? "n/a" : (ms / 1000).toFixed(1));
@@ -136,6 +139,7 @@ export function pipelineTable(groups: [string, PipelineCase[]][]): string {
       fmt(s.context_chars.mean, 0),
       String(s.parse_failures),
       String(s.provider_errors),
+      String(s.fallbacks_fired),
       String(s.evidence_given),
       String(s.evidence_dropped),
       secs(s.wall_ms.mean),

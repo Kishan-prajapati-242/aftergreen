@@ -1,7 +1,7 @@
 // Parsing and validating the model's reply into a Diagnosis, with one retry
 // that tells the model what was wrong.
 
-import type { ModelClient, ModelResponse } from "./model.ts";
+import type { ChatOptions, ModelClient, ModelResponse } from "./model.ts";
 import { retryMessage, type ChatMessage } from "./prompt.ts";
 import { CATEGORIES, type Category, type Diagnosis, type Evidence } from "./types.ts";
 
@@ -102,12 +102,12 @@ export type DiagnosisOutcome = {
 };
 
 // Asks for a diagnosis; when the reply does not parse or validate, asks once
-// more with the reason.
-export async function requestDiagnosis(client: ModelClient, messages: ChatMessage[]): Promise<DiagnosisOutcome> {
+// more with the reason. Both requests are sent with the same options.
+export async function requestDiagnosis(client: ModelClient, messages: ChatMessage[], options: ChatOptions = {}): Promise<DiagnosisOutcome> {
   const attempts: Attempt[] = [];
   let sent = messages;
   for (let i = 0; i < 2; i++) {
-    const r = await client.chat(sent);
+    const r = await client.chat(sent, options);
     if (r.provider_error !== null) {
       attempts.push({ ...r, parse_error: null });
       return { diagnosis: null, attempts, parse_error: null, provider_error: r.provider_error };

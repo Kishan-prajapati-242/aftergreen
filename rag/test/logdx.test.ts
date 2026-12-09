@@ -64,6 +64,7 @@ test("a failed diagnosis gives unknown rows with the error", async () => {
   assert.deepEqual(row.evidence, []);
   assert.equal(row.metadata.provider_error, "parse_failed: the reply holds no JSON object");
 
-  const cut = await diagnose(ctx, fakeClient([{ provider_error: "output_truncated" }]));
+  // Cut off, and cut off again with thinking off.
+  const cut = await diagnose(ctx, fakeClient([{ provider_error: "output_truncated" }, { provider_error: "output_truncated" }]));
   assert.equal(logdxRows("aftergreen-select-v1", "case-3", cut, { contextPath: "/p", contextText: "" })[1].metadata.provider_error, "output_truncated");
 });

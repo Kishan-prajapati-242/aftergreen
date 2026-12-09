@@ -101,3 +101,69 @@ func TestRefusals(t *testing.T) {
 		t.Errorf("files were written: %v", entries)
 	}
 }
+
+func TestRedactsTexts(t *testing.T) {
+	root, outDir := dirs(t)
+	token := "ghp_" + strings.Repeat("a", 36)
+	in := []string{
+		"feature/api_key=abc123",
+		"Fix the build with " + token,
+		"+line one\n-----BEGIN RSA PRIVATE KEY-----\n+MIIBOg\n-----END RSA PRIVATE KEY-----\n+line five\n",
+		"short\n" + strings.Repeat("x", 3000),
+		"plain\r\ntext",
+		"",
+	}
+	raw, _ := json.Marshal(in)
+	inPath := filepath.Join(root, "texts.json")
+	if err := os.WriteFile(inPath, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(outDir, "redacted.json")
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"-texts", "-out", target, inPath}, &stdout, &stderr); code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr.String())
+	}
+	if got := stdout.String(); got != "{\"texts\":6}\n" {
+		t.Errorf("stdout %q", got)
+	}
+	var out RedactedTexts
+	b, err := os.ReadFile(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(b, &out); err != nil {
+		t.Fatal(err)
+	}
+	want := []RedactedText{
+		{Text: "feature/api_key=[REDACTED:assignment]", Lines: 1, RedactedLines: 1},
+		{Text: "Fix the build with [REDACTED:github-token]", Lines: 1, RedactedLines: 1},
+		{Text: "+line one\n[REDACTED:line]\n[REDACTED:line]\n[REDACTED:line]\n+line five\n", Lines: 5, WithheldLines: 3},
+		{Text: "short\n[OMITTED:long line]", Lines: 2, TooLongLines: 1},
+		{Text: "plain\ntext", Lines: 2},
+		{Text: "", Lines: 0},
+	}
+	if out.Rules != "aftergreen.redaction.1" || len(out.Texts) != len(want) {
+		t.Fatalf("got %+v", out)
+	}
+	for i := range want {
+		if out.Texts[i] != want[i] {
+			t.Errorf("text %d: got %+v, want %+v", i, out.Texts[i], want[i])
+		}
+	}
+	if strings.Contains(string(b), token) || strings.Contains(string(b), "MIIBOg") || strings.Contains(string(b), "abc123") {
+		t.Error("a secret survived")
+	}
+
+	// Anything but a JSON array of strings is refused, and nothing is written.
+	for name, body := range map[string]string{"object": `{"a":"b"}`, "numbers": `[1,2]`, "null": `null`, "not json": `nope`} {
+		bad := filepath.Join(root, name+".json")
+		os.WriteFile(bad, []byte(body), 0o600)
+		out := filepath.Join(outDir, name+"-out.json")
+		if code := run([]string{"-texts", "-out", out, bad}, &stdout, &stderr); code != 2 {
+			t.Errorf("%s: exit %d", name, code)
+		}
+		if _, err := os.Stat(out); err == nil {
+			t.Errorf("%s: a file was written", name)
+		}
+	}
+}

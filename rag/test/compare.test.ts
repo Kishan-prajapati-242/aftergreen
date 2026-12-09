@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { methodSummary, noise, pairCounts, referenceSummary, type RunCase } from "../cli/compare.ts";
+import { mergeFallback, methodSummary, noise, pairCounts, referenceSummary, type RunCase } from "../cli/compare.ts";
 import type { ScorerCase } from "../cli/score.ts";
 
 const sc = (over: Partial<ScorerCase>): ScorerCase => ({
@@ -66,4 +66,19 @@ test("noise is the per-case difference between two runs", () => {
   assert.equal(n.per_case[2].difference, null);
   assert.equal(n.max_absolute_difference!.toFixed(3), "0.200");
   assert.equal(n.mean_absolute_difference.n, 2);
+});
+
+test("a fallback run replaces exactly the cases that ended with a provider error", () => {
+  const base = [rc("a", {}, { diagnosis_score_v1_1: 0.7 }), rc("b", {}, { diagnosis_score_v1_1: 0 }, { provider_error: true }), rc("c", {}, { diagnosis_score_v1_1: 0 }, { provider_error: true })];
+  const rerun = [rc("b", {}, { diagnosis_score_v1_1: 0.5 }, { fallback_fired: true }), rc("c", {}, { diagnosis_score_v1_1: 0 }, { provider_error: true, fallback_fired: true })];
+  const merged = mergeFallback(base, rerun);
+  assert.deepEqual(merged.map((c) => c.case_id), ["a", "b", "c"]);
+  const s = methodSummary("aftergreen-tail", merged);
+  assert.equal(s.diagnosis_score_v1_1.mean!.toFixed(3), "0.400");
+  assert.equal(s.provider_errors, 1);
+  assert.equal(s.fallbacks_fired, 2);
+  assert.equal(methodSummary("aftergreen-tail", base).fallbacks_fired, 0, "runs from before the fallback count none");
+  assert.throws(() => mergeFallback(base, rerun.slice(0, 1)), /exactly the 2 cases/);
+  assert.throws(() => mergeFallback(base, [...rerun, rc("a", {}, {})]), /exactly the 2 cases/);
+  assert.throws(() => mergeFallback(base, [rerun[0], rerun[0]]), /exactly the 2 cases/);
 });
