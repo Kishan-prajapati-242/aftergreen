@@ -114,6 +114,61 @@ export function rerunAttempts(runs: RunRow[]): RunRow[] {
   return runs.filter((r) => r.run_attempt > 1 && r.conclusion === "success");
 }
 
+// ---- Runs older than the cached lists (cli/mine.ts --created-before) ----
+
+// GitHub returns at most 1,000 runs for a list filtered by event and status,
+// so older runs are listed window by window: each window lists the runs
+// created at or before ("<=") a bound, the oldest cached run's created_at, so
+// that runs created in the same second as that run and cut from the earlier
+// list are not lost; repeats are dropped by ID. A window that did not move
+// the oldest run is followed by one strictly before ("<") the same bound.
+export type RunWindow = { before: string; op: "<=" | "<"; pages: number; total_count: number; done: boolean };
+
+export const OLDER_LIMITS = { maxAgeDays: 90, logGoneInRow: 10 };
+
+// The created filter of a window, as a query parameter.
+export function createdParam(w: { before: string; op: "<=" | "<" }): string {
+  return `created=${encodeURIComponent(w.op + w.before)}`;
+}
+
+// The window after `last`, given the oldest cached run's created_at.
+export function nextWindow(oldest: string, last: RunWindow | null): { before: string; op: "<=" | "<" } {
+  if (last !== null && last.before === oldest && last.op === "<=") return { before: oldest, op: "<" };
+  return { before: oldest, op: "<=" };
+}
+
+// Why an event needs no further window after `w`, or null: its oldest run is
+// older than the cutoff (the logs of older runs are gone), the window held
+// every run before its bound (perWindow runs or fewer), or a "<" window did
+// not move the oldest run.
+export function windowStop(w: RunWindow, oldestAfter: string, cutoffMs: number, perWindow: number): string | null {
+  if (Date.parse(oldestAfter) < cutoffMs) return `reached runs older than ${OLDER_LIMITS.maxAgeDays} days`;
+  if (w.total_count <= perWindow) return "no older runs";
+  if (w.op === "<" && oldestAfter === w.before) return "no older runs";
+  return null;
+}
+
+// The event to list next: of those not done, the one whose oldest cached run
+// is the most recent, so that the events go back in time together. null
+// when every event is done.
+export function laggingEvent(oldest: Record<string, string | null>, done: Record<string, boolean>): string | null {
+  let pick: string | null = null;
+  for (const [event, at] of Object.entries(oldest)) {
+    if (done[event] || at === null) continue;
+    if (pick === null || Date.parse(at) > Date.parse(oldest[pick]!)) pick = event;
+  }
+  return pick;
+}
+
+// Pairs in a row whose log was gone, after one more outcome: a gone log adds
+// one, a log that was there (kept or unpreparable) resets the count, and a
+// pair turned down before its log was asked for leaves it.
+export function logGoneStreak(streak: number, outcome: string): number {
+  if (outcome === "log_gone") return streak + 1;
+  if (outcome === "kept" || outcome === "log_unpreparable") return 0;
+  return streak;
+}
+
 export type JobRow = { id: number; name: string; conclusion: string | null };
 
 // The failed job: the first job, in the API's order, that concluded failure.

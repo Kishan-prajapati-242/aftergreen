@@ -3,17 +3,23 @@ import assert from "node:assert/strict";
 import {
   commitLine,
   compareRejection,
+  createdParam,
   ghStatus,
   cutText,
   findCandidates,
   firstFailedJob,
   groupRuns,
+  laggingEvent,
+  logGoneStreak,
+  nextWindow,
   patchText,
   rerunAttempts,
   runRow,
   samePassingJob,
   sample,
+  windowStop,
   type RunRow,
+  type RunWindow,
 } from "../src/mining.ts";
 
 let nextId = 1;
@@ -169,4 +175,40 @@ test("gh's error line gives the HTTP status, with or without a message", () => {
   assert.equal(ghStatus("gh: Gone (HTTP 410)"), 410);
   assert.equal(ghStatus("error connecting to api.github.com"), 0);
   assert.equal(ghStatus("the response contains terminal escape sequences"), 0);
+});
+
+test("an older window starts at the oldest cached run, at or before it, then strictly before it if the oldest did not move", () => {
+  const oldest = "2026-11-07T08:42:10Z";
+  assert.deepEqual(nextWindow(oldest, null), { before: oldest, op: "<=" });
+  const w: RunWindow = { before: oldest, op: "<=", pages: 10, total_count: 2500, done: true };
+  assert.deepEqual(nextWindow(oldest, w), { before: oldest, op: "<" });
+  assert.deepEqual(nextWindow("2026-11-01T00:00:00Z", w), { before: "2026-11-01T00:00:00Z", op: "<=" });
+  assert.equal(createdParam({ before: oldest, op: "<=" }), "created=%3C%3D2026-11-07T08%3A42%3A10Z");
+  assert.equal(createdParam({ before: oldest, op: "<" }), "created=%3C2026-11-07T08%3A42%3A10Z");
+});
+
+test("an event's older windows stop at the age cutoff, when a window held every older run, or when a strict window did not move", () => {
+  const cutoff = Date.parse("2026-09-10T00:00:00Z");
+  const w = (over: Partial<RunWindow>): RunWindow => ({ before: "2026-11-07T08:42:10Z", op: "<=", pages: 10, total_count: 2500, done: true, ...over });
+  assert.equal(windowStop(w({}), "2026-10-01T00:00:00Z", cutoff, 1000), null);
+  assert.equal(windowStop(w({}), "2026-09-09T23:59:59Z", cutoff, 1000), "reached runs older than 90 days");
+  assert.equal(windowStop(w({ total_count: 1000 }), "2026-10-01T00:00:00Z", cutoff, 1000), "no older runs");
+  assert.equal(windowStop(w({ op: "<" }), "2026-11-07T08:42:10Z", cutoff, 1000), "no older runs");
+  assert.equal(windowStop(w({ op: "<=" }), "2026-11-07T08:42:10Z", cutoff, 1000), null, "a window at or before the bound gets a strict one next");
+});
+
+test("the next event to list is the one whose oldest cached run is the most recent", () => {
+  const oldest = { push: "2026-10-23T06:36:05Z", pull_request: "2026-12-01T22:58:52Z" };
+  assert.equal(laggingEvent(oldest, {}), "pull_request");
+  assert.equal(laggingEvent(oldest, { pull_request: true }), "push");
+  assert.equal(laggingEvent(oldest, { pull_request: true, push: true }), null);
+  assert.equal(laggingEvent({ push: null, pull_request: "2026-12-01T22:58:52Z" }, {}), "pull_request", "an event with no cached run has nothing to go back from");
+});
+
+test("gone logs count in a row; a log that was there resets the count, and a pair turned down earlier leaves it", () => {
+  let n = 0;
+  for (const o of ["log_gone", "log_gone", "compare_rejected", "no_failed_job", "log_gone"]) n = logGoneStreak(n, o);
+  assert.equal(n, 3);
+  assert.equal(logGoneStreak(n, "kept"), 0);
+  assert.equal(logGoneStreak(n, "log_unpreparable"), 0);
 });

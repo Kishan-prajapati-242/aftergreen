@@ -2,7 +2,7 @@
 // raw material of the failure memory.
 //
 //   node cli/mine.ts [--repo OWNER/REPO ...] [--max-pairs N] [--max-per-repo N] [--max-requests N]
-//     [--max-hidden-checks N] [--survey-only] [--stats-only] [--logdx DIR]
+//     [--max-hidden-checks N] [--created-before] [--survey-only] [--stats-only] [--logdx DIR]
 //
 // GitHub is read through the GitHub CLI's login: `gh api --method GET PATH`,
 // every parameter in PATH's query string, each response streamed to a file.
@@ -32,6 +32,18 @@
 // conclusion tells a hidden rerun (attempt 1 failed). Pairs stop short of the
 // requests those checks need, up to --max-hidden-checks. --survey-only lists
 // runs and stops before pairs.
+//
+// --created-before goes further back than the cached lists. When a
+// repository's pairs run out before it has --max-per-repo, the miner lists
+// one more window of older runs for the event whose oldest cached run is the
+// most recent: up to 1,000 runs created at or before that oldest run
+// (created=<=DATE; repeats are dropped, and a window that does not move the
+// oldest run is followed by one with created=<DATE), then pairs over all the
+// runs and goes on. An event stops when its oldest run is more than 90 days
+// old or a window held every older run; pairs whose failed run is more than
+// 90 days old are not examined, and a repository stops after 10 pairs in a
+// row whose log was gone (pairs turned down before the log was asked for
+// leave that count as it is).
 //
 // Everything is written under imports/mining (ignored by git), mode 0600:
 //   <owner>__<repo>/state.json        repository facts, list progress, examined pairs, request counts
@@ -65,15 +77,22 @@ import {
   firstFailedJob,
   patchText,
   PATCH_BYTES,
+  createdParam,
+  laggingEvent,
+  logGoneStreak,
+  nextWindow,
+  OLDER_LIMITS,
   rerunAttempts,
   runRow,
   samePassingJob,
+  windowStop,
   type Candidate,
   type CompareFile,
   type CompareRecord,
   type JobRow,
   type MinedPair,
   type RunRow,
+  type RunWindow,
 } from "../src/mining.ts";
 import { selectV2 } from "../src/select.ts";
 import type { PreparedLog } from "../src/types.ts";
@@ -125,7 +144,12 @@ type RepoState = {
   requests: Record<Purpose, number>;
   examined: Examined[];
   attempt1: Record<string, string | null>; // run ID: attempt 1's conclusion, for runs that succeeded on a later attempt
+  older?: OlderState; // --created-before
 };
+
+// The windows of older runs listed per event, and why each event or the
+// repository stopped.
+type OlderState = { events: Record<string, { windows: RunWindow[]; done: string | null }>; log_gone_streak: number; stopped: string | null };
 
 // manual_requests: requests sent by hand while the miner was set up.
 type GlobalState = { rate_limit_checks: number; manual_requests?: number; sessions: { started_at: string; ended_at: string | null; requests: number; stopped: string | null; core_at_start: unknown; core_at_end: unknown }[] };
@@ -372,6 +396,66 @@ function allRuns(repo: string): RunRow[] {
   return EVENTS.flatMap((e) => readRuns(repo, e));
 }
 
+function olderState(s: RepoState): OlderState {
+  return (s.older ??= { events: {}, log_gone_streak: 0, stopped: null });
+}
+
+function oldestRun(runs: RunRow[]): string | null {
+  let at: string | null = null;
+  for (const r of runs) if (at === null || Date.parse(r.created_at) < Date.parse(at)) at = r.created_at;
+  return at;
+}
+
+// Lists one window of runs older than those cached, for the event whose
+// oldest cached run is the most recent; false when every event is done.
+async function listOlderWindow(m: Miner, state: RepoState, cutoffMs: number): Promise<boolean> {
+  const repo = state.repo;
+  const older = olderState(state);
+  const oldest: Record<string, string | null> = {};
+  const done: Record<string, boolean> = {};
+  for (const event of EVENTS) {
+    const ev = (older.events[event] ??= { windows: [], done: null });
+    const runs = readRuns(repo, event);
+    oldest[event] = oldestRun(runs);
+    const first = state.lists[event];
+    if (ev.done === null && ev.windows.length === 0 && first?.done && first.total_count <= runs.length) ev.done = "no older runs";
+    if (ev.done === null && oldest[event] !== null && Date.parse(oldest[event]!) < cutoffMs) ev.done = `reached runs older than ${OLDER_LIMITS.maxAgeDays} days`;
+    done[event] = ev.done !== null;
+  }
+  saveState(state);
+  const event = laggingEvent(oldest, done);
+  if (event === null) return false;
+  const ev = older.events[event];
+  const runs = readRuns(repo, event);
+  const seen = new Set(runs.map((r) => r.id));
+  let w = ev.windows.at(-1);
+  if (w === undefined || w.done) {
+    w = { ...nextWindow(oldest[event]!, w ?? null), pages: 0, total_count: 0, done: false };
+    ev.windows.push(w);
+    saveState(state);
+  }
+  while (!w.done) {
+    const page = w.pages + 1;
+    const r = await m.getJson(state, "lists", `repos/${repo}/actions/runs?event=${event}&status=completed&exclude_pull_requests=true&${createdParam(w)}&per_page=${PER_PAGE}&page=${page}`);
+    if (r.status !== 200) throw new Error(`${repo}: ${event} runs ${w.op}${w.before} page ${page}: HTTP ${r.status} ${r.message}`);
+    for (const run of r.body.workflow_runs) {
+      if (!seen.has(run.id)) {
+        seen.add(run.id);
+        runs.push(runRow(run, state.info!.id));
+      }
+    }
+    w.pages = page;
+    w.total_count = r.body.total_count;
+    w.done = r.body.workflow_runs.length < PER_PAGE || page * PER_PAGE >= Math.min(r.body.total_count, RUNS_PER_EVENT);
+    writeAtomic(join(repoDir(repo), `runs-${event}.json`), JSON.stringify(runs) + "\n");
+    saveState(state);
+    console.log(`[${repo}] ${event} runs created ${w.op}${w.before}: page ${page}, ${runs.length} runs`);
+  }
+  ev.done = windowStop(w, oldestRun(runs)!, cutoffMs, RUNS_PER_EVENT);
+  saveState(state);
+  return true;
+}
+
 // A job list, page by page, until pick finds a job or the pages end.
 async function findJob(m: Miner, state: RepoState, path: string, pick: (jobs: JobRow[]) => JobRow | null, count: () => void): Promise<{ job: JobRow | null; error: string | null }> {
   for (let page = 1; ; page++) {
@@ -543,18 +627,23 @@ function keptPairs(repo: string): MinedPair[] {
 }
 
 // Examines pairs until the caps are reached; returns why it stopped early, if
-// it did to leave requests for the hidden-rerun checks.
-async function minePairs(m: Miner, repos: typeof PILOT, maxPairs: number, maxPerRepo: number, reserve: number): Promise<string | null> {
+// it did to leave requests for the hidden-rerun checks. With cutoffMs
+// (--created-before), a repository whose pairs run out lists older runs, and
+// pairs whose failed run is older than the cutoff are passed over.
+async function minePairs(m: Miner, repos: typeof PILOT, maxPairs: number, maxPerRepo: number, reserve: number, cutoffMs: number | null): Promise<string | null> {
   const queues = new Map<string, Candidate[]>();
   const kept = new Map<string, number>();
+  const candidates = (repo: string): Candidate[] => {
+    const s = m.states.get(repo)!;
+    const done = new Set(s.examined.map((e) => e.failed_run_id));
+    for (const p of keptPairs(repo)) done.add(p.failed_run.id);
+    return findCandidates(allRuns(repo)).filter((c) => !done.has(c.failed.id) && (cutoffMs === null || Date.parse(c.failed.created_at) >= cutoffMs));
+  };
   for (const r of repos) {
     const s = m.states.get(r.repo)!;
     if (s.skip) continue;
-    const done = new Set(s.examined.map((e) => e.failed_run_id));
-    const have = keptPairs(r.repo);
-    for (const p of have) done.add(p.failed_run.id);
-    kept.set(r.repo, have.length);
-    queues.set(r.repo, findCandidates(allRuns(r.repo)).filter((c) => !done.has(c.failed.id)));
+    kept.set(r.repo, keptPairs(r.repo).length);
+    queues.set(r.repo, candidates(r.repo));
   }
   const total = () => [...kept.values()].reduce((a, b) => a + b, 0);
   for (let progress = true; progress && total() < maxPairs; ) {
@@ -564,14 +653,29 @@ async function minePairs(m: Miner, repos: typeof PILOT, maxPairs: number, maxPer
       if (!q || total() >= maxPairs) continue;
       const s = m.states.get(r.repo)!;
       const workflows = readWorkflows(r.repo);
-      while (q.length > 0 && (kept.get(r.repo) ?? 0) < maxPerRepo) {
+      while ((kept.get(r.repo) ?? 0) < maxPerRepo) {
+        if (q.length === 0) {
+          if (cutoffMs === null || s.older?.stopped || !(await listOlderWindow(m, s, cutoffMs))) break;
+          q.push(...candidates(r.repo));
+          continue;
+        }
         // A pair takes a handful of requests; 20 more stay free for it.
         if (m.sent() + reserve + 20 >= m.maxRequests) return `pairs stopped with ${m.maxRequests - m.sent()} requests left, kept for the hidden-rerun checks`;
         const c = q.shift()!;
         const rec = await examine(m, s, c, r.split, workflows);
         s.examined.push(rec);
+        if (cutoffMs !== null) {
+          const o = olderState(s);
+          o.log_gone_streak = logGoneStreak(o.log_gone_streak, rec.outcome);
+          if (o.log_gone_streak >= OLDER_LIMITS.logGoneInRow) o.stopped = `${OLDER_LIMITS.logGoneInRow} pairs in a row had gone logs`;
+        }
         saveState(s);
         console.log(`[${r.repo}] run ${c.failed.id} (${c.kind}, ${c.failed.event}): ${rec.outcome}${rec.reason ? ` (${rec.reason})` : ""} | ${rec.requests} requests | ${m.sent()} sent`);
+        if (s.older?.stopped && cutoffMs !== null) {
+          console.log(`[${r.repo}] stopped: ${s.older.stopped}`);
+          q.length = 0;
+          break;
+        }
         if (rec.outcome === "kept") {
           kept.set(r.repo, (kept.get(r.repo) ?? 0) + 1);
           progress = true;
@@ -652,6 +756,15 @@ export function writeStats(repos: typeof PILOT, global: GlobalState): void {
       compare_statuses: compareStatuses,
       hidden_reruns: { runs_succeeded_after_attempt_1: reruns.length, attempt_1_checked: Object.values(attempt1).reduce((a, b) => a + b, 0), attempt_1_conclusions: attempt1, hidden_reruns: attempt1.failure ?? 0 },
       requests: { ...s.requests, total: Object.values(s.requests).reduce((a, b) => a + b, 0) },
+      older: s.older
+        ? {
+            windows: Object.fromEntries(EVENTS.map((e) => [e, s.older!.events[e]?.windows.length ?? 0])),
+            oldest_run: Object.fromEntries(EVENTS.map((e) => [e, oldestRun(readRuns(r.repo, e))])),
+            events_done: Object.fromEntries(EVENTS.map((e) => [e, s.older!.events[e]?.done ?? null])),
+            log_gone_streak: s.older.log_gone_streak,
+            stopped: s.older.stopped,
+          }
+        : null,
     };
   });
   const by = (f: (p: (typeof pairs)[number]) => string) => {
@@ -752,6 +865,24 @@ export function writeStats(repos: typeof PILOT, global: GlobalState): void {
       ]),
     ),
     "",
+    ...(perRepo.some((r) => r.older)
+      ? [
+          "## Older runs (--created-before)",
+          "",
+          `Windows of up to ${RUNS_PER_EVENT} runs created at or before the oldest cached run; pairs whose failed run is more than ${OLDER_LIMITS.maxAgeDays} days old are not examined.`,
+          "",
+          table(
+            ["repo", "windows (push/pull_request)", "oldest push run", "oldest pull_request run", "push stopped", "pull_request stopped", "gone logs in a row", "repository stopped"],
+            perRepo
+              .filter((r) => r.older)
+              .map((r) => {
+                const o = r.older!;
+                return [r.repo, `${o.windows.push}/${o.windows.pull_request}`, o.oldest_run.push ?? "", o.oldest_run.pull_request ?? "", o.events_done.push ?? "", o.events_done.pull_request ?? "", String(o.log_gone_streak), o.stopped ?? ""];
+              }),
+          ),
+          "",
+        ]
+      : []),
     "## Sessions",
     "",
     table(
@@ -774,6 +905,7 @@ async function main(): Promise<void> {
       "max-hidden-checks": { type: "string", default: "1000000" },
       "survey-only": { type: "boolean", default: false },
       "stats-only": { type: "boolean", default: false },
+      "created-before": { type: "boolean", default: false },
       logdx: { type: "string", default: join(homedir(), "aftergreen-data", "LogDx") },
     },
   });
@@ -811,7 +943,9 @@ async function main(): Promise<void> {
     }, 0);
     const reserve = Math.min(unchecked, maxHidden);
     console.log(`${unchecked} runs succeeded after attempt 1 and are not checked yet; ${reserve} requests are kept for them`);
-    const early = await minePairs(m, repos, maxPairs, maxPerRepo, reserve);
+    const cutoffMs = values["created-before"] ? Date.now() - OLDER_LIMITS.maxAgeDays * 86_400_000 : null;
+    if (cutoffMs !== null) console.log(`older runs: back to ${new Date(cutoffMs).toISOString()}`);
+    const early = await minePairs(m, repos, maxPairs, maxPerRepo, reserve, cutoffMs);
     if (early) console.log(early);
     await checkHiddenReruns(m, repos, maxHidden);
     await m.checkRateLimit();

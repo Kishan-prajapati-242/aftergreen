@@ -208,6 +208,10 @@ function score(
   const names = rowMethods(method);
   const rowNames = [names.raw, names.verified];
   const done = cases.filter((c) => existsSync(join(runDir, "results", `${c.id}.json`)));
+  // The scorer scores a case with no ground_truth.json against an empty
+  // one, so no row is written for such a case.
+  const unlabeled = done.filter((c) => !existsSync(join(c.dir, "ground_truth.json")));
+  if (unlabeled.length > 0) throw new Error(`no ground_truth.json for ${unlabeled.map((c) => c.id).join(", ")}; refusing to write diagnosis rows`);
   const results = new Map<string, ResultFile>(done.map((c) => [c.id, readJson(join(runDir, "results", `${c.id}.json`))]));
 
   // The scorer's input, rebuilt from results/.
