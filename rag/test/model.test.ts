@@ -15,6 +15,8 @@ test("the request asks for the diagnosis schema with the fixed options", () => {
     options: { temperature: 0, seed: 42, num_ctx: 49152, num_predict: 16384 },
   });
   assert.equal((ollamaRequest({ ...OLLAMA_DEFAULTS, think: false }, msgs) as { think: boolean }).think, false);
+  const schema = { type: "object" };
+  assert.equal((ollamaRequest({ ...OLLAMA_DEFAULTS, format: schema }, msgs) as { format: object }).format, schema, "a client may ask for another reply schema");
 });
 
 test("replies are read, and a truncated one is a provider error", () => {

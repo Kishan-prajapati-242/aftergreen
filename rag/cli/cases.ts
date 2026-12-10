@@ -5,9 +5,10 @@
 // or tuned.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { RedactedTexts } from "../src/mining.ts";
 import type { PreparedLog } from "../src/types.ts";
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -35,9 +36,9 @@ export type Case = { id: string; split: Split; dir: string; lineCount: number };
 
 export const readJson = (path: string): any => JSON.parse(readFileSync(path, "utf8"));
 
-export function writeAtomic(path: string, text: string): void {
+export function writeAtomic(path: string, data: string | Uint8Array): void {
   const tmp = `${path}.tmp-${process.pid}`;
-  writeFileSync(tmp, text, { mode: 0o600 });
+  writeFileSync(tmp, data, { mode: 0o600 });
   renameSync(tmp, path);
 }
 
@@ -82,4 +83,22 @@ export function prepare(c: Case, budget: number): PreparedLog {
     throw new Error(`imports/prepared/${c.id}.json has no line costs; remove it to prepare again`);
   }
   return p;
+}
+
+// aftergreen-logprep -texts on the given strings, through files in dir (under
+// imports/): each string cleaned and redacted with the log rules.
+export function redact(dir: string, texts: string[]): { rules: string; texts: string[] } {
+  const inPath = join(dir, ".texts-in.json");
+  const outPath = join(dir, ".texts-out.json");
+  rmSync(outPath, { force: true });
+  writeAtomic(inPath, JSON.stringify(texts));
+  try {
+    execFileSync(LOGPREP, ["-texts", "-out", outPath, inPath], { stdio: ["ignore", "ignore", "inherit"] });
+    const r: RedactedTexts = readJson(outPath);
+    if (r.texts.length !== texts.length) throw new Error("aftergreen-logprep -texts returned another number of texts");
+    return { rules: r.rules, texts: r.texts.map((t) => t.text) };
+  } finally {
+    rmSync(inPath, { force: true });
+    rmSync(outPath, { force: true });
+  }
 }

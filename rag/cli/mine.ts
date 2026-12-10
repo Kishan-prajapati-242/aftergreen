@@ -73,12 +73,11 @@ import {
   type CompareRecord,
   type JobRow,
   type MinedPair,
-  type RedactedTexts,
   type RunRow,
 } from "../src/mining.ts";
 import { selectV2 } from "../src/select.ts";
 import type { PreparedLog } from "../src/types.ts";
-import { buildLogprep, discoverCases, LOGPREP, readJson, REPO, writeAtomic } from "./cases.ts";
+import { buildLogprep, discoverCases, LOGPREP, readJson, redact, REPO, writeAtomic } from "./cases.ts";
 import { table } from "./score.ts";
 
 export const MINING = join(REPO, "imports", "mining");
@@ -427,23 +426,6 @@ function compareRecord(body: any, base: string, head: string, messages: string[]
   };
 }
 
-// aftergreen-logprep -texts on the given strings, through files in dir.
-function redact(dir: string, texts: string[]): string[] {
-  const inPath = join(dir, ".texts-in.json");
-  const outPath = join(dir, ".texts-out.json");
-  rmSync(outPath, { force: true });
-  writeAtomic(inPath, JSON.stringify(texts));
-  try {
-    execFileSync(LOGPREP, ["-texts", "-out", outPath, inPath], { stdio: ["ignore", "ignore", "inherit"] });
-    const r: RedactedTexts = readJson(outPath);
-    if (r.texts.length !== texts.length) throw new Error("aftergreen-logprep -texts returned another number of texts");
-    return r.texts.map((t) => t.text);
-  } finally {
-    rmSync(inPath, { force: true });
-    rmSync(outPath, { force: true });
-  }
-}
-
 async function examine(m: Miner, state: RepoState, c: Candidate, split: "memory" | "eval", workflows: Map<number, { name: string; path: string }>): Promise<Examined> {
   const repo = state.repo;
   const rec: Examined = { failed_run_id: c.failed.id, passing_run_id: c.passing.id, kind: c.kind, event: c.failed.event, outcome: "error", reason: null, compare_status: null, compare: null, requests: 0 };
@@ -519,7 +501,7 @@ async function examine(m: Miner, state: RepoState, c: Candidate, split: "memory"
   const fixTexts = fix ? compareTexts(fix) : null;
   const priorTexts = prior ? compareTexts(prior) : null;
   const texts = [c.failed.head_branch ?? "", ...(fixTexts?.messages ?? []), fixTexts?.patch.text ?? "", ...(priorTexts?.messages ?? []), priorTexts?.patch.text ?? ""];
-  const red = redact(dir, texts);
+  const red = redact(dir, texts).texts;
   let at = 1;
   const take = (n: number) => red.slice(at, (at += n));
   const fixMessages = take(fixTexts?.messages.length ?? 0);

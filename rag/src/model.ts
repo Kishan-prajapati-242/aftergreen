@@ -43,6 +43,7 @@ export type OllamaSettings = {
   num_ctx: number;
   num_predict: number;
   timeout_ms: number;
+  format?: object; // the reply's JSON schema; DIAGNOSIS_SCHEMA when absent
 };
 
 export const OLLAMA_DEFAULTS: OllamaSettings = {
@@ -62,7 +63,7 @@ export function ollamaRequest(s: OllamaSettings, messages: ChatMessage[]): objec
     model: s.model,
     messages,
     stream: false,
-    format: DIAGNOSIS_SCHEMA,
+    format: s.format ?? DIAGNOSIS_SCHEMA,
     think: s.think,
     options: { temperature: s.temperature, seed: s.seed, num_ctx: s.num_ctx, num_predict: s.num_predict },
   };

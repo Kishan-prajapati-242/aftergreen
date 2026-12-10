@@ -6,7 +6,7 @@ import { modelText, type LogContext } from "./context.ts";
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
 // Category definitions adapted from LogDx-CI's prompts/debugger_v1.md (Apache-2.0).
-const CATEGORY_GUIDE = `- test_assertion: a test ran and failed because the behavior differed from what it expected.
+export const CATEGORY_GUIDE = `- test_assertion: a test ran and failed because the behavior differed from what it expected.
 - compile_error: source code failed to compile.
 - type_error: a static type checker reported errors that stopped the job.
 - lint_failure: a linter or static analysis check reported problems.
@@ -54,7 +54,7 @@ const USER_TEMPLATE = `Diagnose this failed job. The job log is between <log> an
 {log}
 </log>`;
 
-const RETRY_TEMPLATE = `Your reply could not be used: {error}. Reply again with one JSON object only, following the rules and fields above.`;
+export const RETRY_TEMPLATE = `Your reply could not be used: {error}. Reply again with one JSON object only, following the rules and fields above.`;
 
 // The prompt's fixed text, which prompt_sha256 identifies.
 export const PROMPT_TEXT = [SYSTEM_PROMPT, USER_TEMPLATE, RETRY_TEMPLATE].join("\n\n---\n\n");

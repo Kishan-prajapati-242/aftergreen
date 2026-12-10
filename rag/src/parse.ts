@@ -1,5 +1,6 @@
-// Parsing and validating the model's reply into a Diagnosis, with one retry
-// that tells the model what was wrong.
+// Parsing and validating a model's JSON reply, with one retry that tells the
+// model what was wrong, and the fallback for a reply cut off at the output
+// limit.
 
 import type { ChatOptions, ModelClient, ModelResponse } from "./model.ts";
 import { retryMessage, type ChatMessage } from "./prompt.ts";
@@ -31,21 +32,29 @@ function stripFences(text: string): string {
   return m ? m[1] : text;
 }
 
-export function parseDiagnosis(text: string): Parsed {
+// A reply checked into a value of type T, or the reason it could not be.
+export type Validated<T> = { ok: true; value: T } | { ok: false; error: string };
+
+// The JSON value of a reply: the whole reply, the inside of one code fence,
+// or else the first {...} in it.
+export function parseJsonReply(text: string): Validated<unknown> {
   const body = stripFences(text).trim();
-  let value: unknown;
   try {
-    value = JSON.parse(body);
+    return { ok: true, value: JSON.parse(body) };
   } catch {
     const obj = firstJsonObject(body);
     if (obj === null) return { ok: false, error: "the reply holds no JSON object" };
     try {
-      value = JSON.parse(obj);
+      return { ok: true, value: JSON.parse(obj) };
     } catch {
       return { ok: false, error: "the reply's JSON object does not parse" };
     }
   }
-  return validateDiagnosis(value);
+}
+
+export function parseDiagnosis(text: string): Parsed {
+  const j = parseJsonReply(text);
+  return j.ok ? validateDiagnosis(j.value) : j;
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -94,6 +103,59 @@ export function validateDiagnosis(v: unknown): Parsed {
 
 export type Attempt = ModelResponse & { parse_error: string | null };
 
+export type JsonOutcome<T> = {
+  value: T | null;
+  attempts: Attempt[];
+  parse_error: string | null; // set when both attempts gave no usable value
+  provider_error: string | null; // set when the provider failed; no retry follows
+};
+
+// Asks for a reply that parse accepts; when it does not, asks once more with
+// the reason. Both requests are sent with the same options.
+export async function requestJson<T>(client: ModelClient, messages: ChatMessage[], parse: (text: string) => Validated<T>, options: ChatOptions = {}): Promise<JsonOutcome<T>> {
+  const attempts: Attempt[] = [];
+  let sent = messages;
+  for (let i = 0; i < 2; i++) {
+    const r = await client.chat(sent, options);
+    if (r.provider_error !== null) {
+      attempts.push({ ...r, parse_error: null });
+      return { value: null, attempts, parse_error: null, provider_error: r.provider_error };
+    }
+    const p = parse(r.content);
+    attempts.push({ ...r, parse_error: p.ok ? null : p.error });
+    if (p.ok) return { value: p.value, attempts, parse_error: null, provider_error: null };
+    sent = [...messages, { role: "assistant", content: r.content }, retryMessage(p.error)];
+  }
+  return { value: null, attempts, parse_error: attempts[attempts.length - 1].parse_error, provider_error: null };
+}
+
+// An attempt, and whether it was sent by the fallback.
+export type FallbackAttempt = Attempt & { fallback: boolean };
+
+export type FallbackOutcome<T> = Omit<JsonOutcome<T>, "attempts"> & { fallback_fired: boolean; attempts: FallbackAttempt[] };
+
+// requestJson, and when fallback is on and its reply was cut off at the
+// output limit (provider error output_truncated), the same request once more
+// with thinking off, whose outcome is kept.
+export async function requestWithFallback<T>(client: ModelClient, messages: ChatMessage[], parse: (text: string) => Validated<T>, fallback: boolean): Promise<FallbackOutcome<T>> {
+  const first = await requestJson(client, messages, parse);
+  const fired = fallback && first.provider_error === "output_truncated";
+  const outcome = fired ? await requestJson(client, messages, parse, { think: false }) : first;
+  return {
+    value: outcome.value,
+    parse_error: outcome.parse_error,
+    provider_error: outcome.provider_error,
+    fallback_fired: fired,
+    attempts: [...first.attempts.map((a) => ({ ...a, fallback: false })), ...(fired ? outcome.attempts.map((a) => ({ ...a, fallback: true })) : [])],
+  };
+}
+
+// parseDiagnosis as requestJson takes it.
+export function diagnosisReply(text: string): Validated<Diagnosis> {
+  const p = parseDiagnosis(text);
+  return p.ok ? { ok: true, value: p.diagnosis } : p;
+}
+
 export type DiagnosisOutcome = {
   diagnosis: Diagnosis | null;
   attempts: Attempt[];
@@ -104,18 +166,6 @@ export type DiagnosisOutcome = {
 // Asks for a diagnosis; when the reply does not parse or validate, asks once
 // more with the reason. Both requests are sent with the same options.
 export async function requestDiagnosis(client: ModelClient, messages: ChatMessage[], options: ChatOptions = {}): Promise<DiagnosisOutcome> {
-  const attempts: Attempt[] = [];
-  let sent = messages;
-  for (let i = 0; i < 2; i++) {
-    const r = await client.chat(sent, options);
-    if (r.provider_error !== null) {
-      attempts.push({ ...r, parse_error: null });
-      return { diagnosis: null, attempts, parse_error: null, provider_error: r.provider_error };
-    }
-    const p = parseDiagnosis(r.content);
-    attempts.push({ ...r, parse_error: p.ok ? null : p.error });
-    if (p.ok) return { diagnosis: p.diagnosis, attempts, parse_error: null, provider_error: null };
-    sent = [...messages, { role: "assistant", content: r.content }, retryMessage(p.error)];
-  }
-  return { diagnosis: null, attempts, parse_error: attempts[attempts.length - 1].parse_error, provider_error: null };
+  const o = await requestJson(client, messages, diagnosisReply, options);
+  return { diagnosis: o.value, attempts: o.attempts, parse_error: o.parse_error, provider_error: o.provider_error };
 }

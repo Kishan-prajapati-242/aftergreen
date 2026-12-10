@@ -4,12 +4,11 @@
 import { checkCitations, type DroppedEvidence } from "./citations.ts";
 import { contextStats, shownLines, type ContextStats, type LogContext } from "./context.ts";
 import type { ModelClient } from "./model.ts";
-import { requestDiagnosis, type Attempt } from "./parse.ts";
+import { diagnosisReply, requestWithFallback, type Attempt, type FallbackAttempt } from "./parse.ts";
 import { buildMessages, promptSha256 } from "./prompt.ts";
 import type { Diagnosis, Evidence } from "./types.ts";
 
-// An attempt, and whether it was sent by the fallback.
-export type DiagnoseAttempt = Attempt & { fallback: boolean };
+export type DiagnoseAttempt = FallbackAttempt;
 
 export type DiagnoseResult = {
   diagnosis: Diagnosis | null; // as the model gave it
@@ -36,22 +35,17 @@ export async function diagnose(ctx: LogContext, client: ModelClient, opts: Diagn
   const now = opts.now ?? (() => performance.now());
   const start = now();
   const messages = buildMessages(ctx);
-  const first = await requestDiagnosis(client, messages);
-  const fallbackFired = first.provider_error === "output_truncated" && opts.fallback !== false;
-  const outcome = fallbackFired ? await requestDiagnosis(client, messages, { think: false }) : first;
-  const attempts: DiagnoseAttempt[] = [
-    ...first.attempts.map((a) => ({ ...a, fallback: false })),
-    ...(fallbackFired ? outcome.attempts.map((a) => ({ ...a, fallback: true })) : []),
-  ];
-  const check = outcome.diagnosis ? checkCitations(outcome.diagnosis.evidence, shownLines(ctx)) : { verified: [], dropped: [] };
+  const outcome = await requestWithFallback(client, messages, diagnosisReply, opts.fallback !== false);
+  const attempts = outcome.attempts;
+  const check = outcome.value ? checkCitations(outcome.value.evidence, shownLines(ctx)) : { verified: [], dropped: [] };
   const sum = (f: (a: Attempt) => number) => attempts.reduce((t, a) => t + f(a), 0);
   return {
-    diagnosis: outcome.diagnosis,
+    diagnosis: outcome.value,
     verified_evidence: check.verified,
     dropped_evidence: check.dropped,
     parse_error: outcome.parse_error,
     provider_error: outcome.provider_error,
-    fallback_fired: fallbackFired,
+    fallback_fired: outcome.fallback_fired,
     provider: client.provider,
     model: client.model,
     usage: {
