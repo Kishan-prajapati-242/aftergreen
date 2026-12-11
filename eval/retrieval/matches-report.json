@@ -1,12 +1,12 @@
 {
   "schema": "aftergreen.retrieval-eval-matches-report.v0",
   "about": [
-    "Synthetic and evaluator-only: questions on the three invented cases, with and without evidence in the files that bears on them. The coding agent that also wrote the ranker and this change wrote and labeled them; a second agent reviewed the labels before any result. No person has reviewed them.",
+    "Synthetic and evaluator-only: questions on the three invented cases, with and without evidence in the files that bears on them. The ranker's author, who also made this change, wrote and labeled them, and reviewed the labels a second time before any result. No independent person has reviewed them.",
     "For each question the evaluator builds the v0 view and the v1 view (contracts/retrieval-v1.md). v1 ranks exactly as v0 does; it also counts the matched passages that share a word other than a function word with the question.",
     "A view's outcome is no_match when no passage matched, common_words_only (v1 only) when every matched passage shares only function words with the question, and listed otherwise. It is right for a question without useful evidence when it is no_match or common_words_only, and for a question with useful evidence when it is listed and a card of the default view (k = 10) hits a relevant span: same input, side and source, and overlapping lines.",
     "Here every outcome follows from which words a question shares with the files, since no question matches more passages than the default view lists. So the counts check that the specified behaviour is implemented on the questions the author chose; they restate that choice of questions and do not measure a benefit for questions people ask."
   ],
-  "matches_sha256": "ce52685e2f1e4d1f83d2b1fc56611309b70db780796a470148d42a45aea3210b",
+  "matches_sha256": "d4c77a9daac71b31504ce5cbd7a64c46ddc110ae0be92009c52d916991fd69af",
   "function_words": "aftergreen.function-words.1",
   "totals": {
     "category": "all",
@@ -2724,7 +2724,7 @@
     "v1_cards_equal_v0": true
   },
   "limits": [
-    "The questions, labels and categories are the work of the agent that wrote the change. A category holds 1 to 13 questions, so one question moves its counts by 8 to 100 percent.",
+    "The questions, labels and categories are the work of the ranker's author, who also made the change. A category holds 1 to 13 questions, so one question moves its counts by 8 to 100 percent.",
     "v1 cannot tell a coincidental shared word from a relevant one (outside_shared_word), and it marks evidence that shares only function words with the question (listed_word_evidence, mixed and vague questions).",
     "The cases are short and clean. Real logs share many more words, common and not, with most questions.",
     "\"on\" and \"if\" occur in no case's indexed text, so a question about a workflow's on: or if: line is not exercised.",

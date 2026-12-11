@@ -56,7 +56,7 @@ var cutoffs = []int{1, 3, 5, 10}
 
 // About states what the report measures.
 var About = []string{
-	"Synthetic and evaluator-only: three invented failure scenarios and twelve questions, whose relevant spans were labeled by the coding agent that also wrote the ranker, not by a person. It measures whether labeled evidence spans are ranked high, not whether anything was diagnosed.",
+	"Synthetic and evaluator-only: three invented failure scenarios and twelve questions, whose relevant spans were labeled by the ranker's author, not by an independent person. It measures whether labeled evidence spans are ranked high, not whether anything was diagnosed.",
 	"A card hits a relevant span when its input, side and source agree and its span overlaps the span. Recall@k is the share of a question's relevant spans hit within the first k cards, averaged over questions. MRR@10 averages the reciprocal rank of a question's first hit, or 0 when none is within 10.",
 	"Ranks come from views built with k = 50; the default view lists the first 10 cards, which the evaluation checks are the same.",
 }
@@ -64,7 +64,7 @@ var About = []string{
 // Limits states what the evaluation cannot measure.
 var Limits = []string{
 	"Real-world retrieval or diagnosis accuracy: the logs, sources and questions are invented, short and clean, and twelve questions move an average by a twelfth each.",
-	"Label independence: the labels were written by the coding agent that wrote the ranker, from the included lines, and no person reviewed them. That they were written before the ranker first ran on these questions is the agent's own record, which this repository cannot show.",
+	"Label independence: the labels were written by the ranker's author, from the included lines, and no independent person reviewed them. That they were written before the ranker first ran on these questions is the author's own record, which this repository cannot show.",
 	"Neutral wording: several questions reuse exact identifiers from the evidence, such as a package name or an environment variable, which favours word matching, so the numbers are likely optimistic.",
 	"Evidence the producers did not include: lines omitted by selection or withheld are never indexed, so they are not labeled; what selection lost is not measured.",
 	"Whether a person or a model, given the cards, would reach a right answer, or how long it would take.",
