@@ -5,7 +5,7 @@ import (
 	"unicode/utf8"
 )
 
-// Success artifact contract v0 (contracts/success-v0.md): one successful job
+// Success artifact contract v0 (aftergreen.success.v0): one successful job
 // of a public push run, captured as a provisional baseline for one failed
 // job. It shares bundle v1's byte limits, strict JSON profile, evaluator-name
 // scan, object procedure, Collection, Redaction, Checkout, Matrix, Runner,
@@ -328,7 +328,7 @@ func checkRunSuccess(v *value, ptr string, d *successDoc) *failure {
 	return nil
 }
 
-// crossCheckSuccess runs contracts/success-v0.md section 6. Timestamps have
+// crossCheckSuccess runs the cross-checks between the artifact's members. Timestamps have
 // the fixed form YYYY-MM-DDTHH:MM:SSZ, so comparing them as strings compares
 // the instants.
 func crossCheckSuccess(d *successDoc) *failure {

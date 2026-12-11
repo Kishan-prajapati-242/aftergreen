@@ -1,7 +1,7 @@
-"""Recompute the evaluation's rankings from contracts/retrieval-v0.md.
+"""Recompute the evaluation's rankings (retrieval contract v0).
 
-A second implementation of the passages, tokens and BM25 ranking of
-sections 2 to 4, written from the contract's text rather than from the Go
+A second implementation of the passages, tokens and BM25 ranking,
+written from the contract's text rather than from the Go
 code. It reads the synthetic inputs in DIR/inputs and the rankings printed by
 `aftergreen-retrieval-eval -rankings`, recomputes every question's ranking,
 and reports each difference by question ID and card position. It uses only
@@ -13,7 +13,7 @@ the standard library and makes no request.
 With --matches it recomputes, for each question of DIR/matches.json, the full
 ranking in the report of `aftergreen-retrieval-eval -matches`, and contract
 v1's members: the question's function words, taken from the list in
-contracts/retrieval-v1.md's own text, and content_matched, the number of
+contracts/retrieval-v1-function-words.txt, and content_matched, the number of
 matched passages that share a word other than a function word.
 
 Exit status: 0 when every ranking agrees, 1 when one differs, 2 for unusable
@@ -169,10 +169,9 @@ def rank(ps, question, function_words=frozenset()):
 
 
 def contract_function_words(path):
-    """Contract v1 section 3.1's list, read from the contract's text."""
+    """Contract v1's function-word list, one "class: words" line per class."""
     with open(path, encoding="utf-8") as f:
-        text = f.read()
-    block = text.split("## 3.1 Function words", 1)[1].split("```text\n", 1)[1].split("```", 1)[0]
+        block = f.read()
     words = set()
     for line in block.splitlines():
         words.update(line.partition(": ")[2].split())
@@ -191,7 +190,7 @@ def case_passages(directory, case, loaded):
 
 def check_matches(directory, report_path):
     try:
-        words = contract_function_words(os.path.join(directory, "..", "..", "contracts", "retrieval-v1.md"))
+        words = contract_function_words(os.path.join(directory, "..", "..", "contracts", "retrieval-v1-function-words.txt"))
         with open(os.path.join(directory, "matches.json"), encoding="utf-8") as f:
             labels = {q["id"]: q for q in json.load(f)["questions"]}
         with open(report_path, encoding="utf-8") as f:

@@ -6,7 +6,7 @@ import (
 	"unicode/utf8"
 )
 
-// The strict JSON profile of contracts/bundle-v0.md section 1. encoding/json
+// The bundles' strict JSON profile. encoding/json
 // is not used for bundles because it silently accepts duplicate member names,
 // matches names case-insensitively, replaces malformed text with U+FFFD and
 // converts numbers; the contract rejects each of those.

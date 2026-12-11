@@ -16,7 +16,7 @@ import (
 
 // Step spans. The inspector cites a step header for an observation only when
 // the header and every line through the observation are included
-// (contracts/inspection-v0.md section 4). The logs of stepCases were written,
+// (package inspect). The logs of stepCases were written,
 // with their expected selection and step attribution worked out by hand from
 // the rule in select.go, before the rule was implemented; against the
 // selector of that time, the 13 cases that need a span failed and the other

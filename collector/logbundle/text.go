@@ -1,8 +1,8 @@
 package logbundle
 
-// Kept text for documents other than a log (contracts/source-context-v0.md
-// section 5). The steps are the bundle's: lines numbered as in
-// contracts/bundle-v1.md section 4, then cleaned and redacted with rule set
+// Kept text for documents other than a log (package source). The steps are
+// the bundle's: lines numbered as SplitLines does, then cleaned and redacted
+// with rule set
 // aftergreen.redaction.1, with private-key blocks and other readings that
 // match a rule withheld whole. build.go keeps its own copy of the loop, so
 // that this file cannot change what a bundle holds.
@@ -16,7 +16,7 @@ type TextLine struct {
 	Redacted bool // an inline rule replaced part of the text
 }
 
-// SplitLines numbers raw by contracts/bundle-v1.md section 4: split on LF, a
+// SplitLines numbers raw as a bundle's lines are numbered: split on LF, a
 // CR directly before an LF dropped, and a final LF starting no line.
 func SplitLines(raw []byte) [][]byte { return splitLines(raw) }
 

@@ -1,6 +1,6 @@
 // Package bundle validates Aftergreen evidence bundles against contract v0 and
-// computes their evidence digest. The normative rules are in
-// contracts/bundle-v0.md; contracts/cases holds the shared conformance cases.
+// computes their evidence digest. This package defines the rules;
+// contracts/cases holds the shared conformance cases.
 // Only the standard library is used.
 package bundle
 
@@ -11,7 +11,7 @@ import (
 	"unicode/utf8"
 )
 
-// Limits and constants from contracts/bundle-v0.md.
+// Limits and constants of contract v0.
 const (
 	SchemaVersion       = "aftergreen.bundle.v0"
 	MaxInputBytes       = 131072 // 128 KiB of raw input

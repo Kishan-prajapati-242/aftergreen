@@ -21,8 +21,7 @@ const maxResultDepth = 32
 // 6 of the contract reads one. It names no text from the document.
 var ErrResultInvalid = errors.New("not an inspection v0 result document")
 
-// ParseResult reads an inspection result strictly (contracts/inspection-v0.md
-// section 6). A document over MaxResultBytes is refused before it is read.
+// ParseResult reads an inspection result strictly. A document over MaxResultBytes is refused before it is read.
 // encoding/json alone would accept what other readers read differently: it
 // matches member names without regard to case, keeps the last of two equal
 // names, ignores data after the first value, and reads null as an empty

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Recompute the expected results of the source context cases.
 
-A second implementation of contracts/source-context-v0.md, written by the
+A second implementation of the source context supplement, written by the
 author of the Go code from the same reading of the contract: it checks the
 stored results against another implementation, not against the contract
 itself. For every case in manifest.json it derives the files, workflow,

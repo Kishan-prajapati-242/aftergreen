@@ -1,5 +1,5 @@
 -- Accounts, sessions, profiles and saved investigation metadata
--- (contracts/account-api-v0.md). Times are Unix milliseconds. Nothing here
+-- (contracts/ts/account-api-v0.ts). Times are Unix milliseconds. Nothing here
 -- holds a GitHub token, a log or any evidence: an investigation is a title
 -- and the address of one GitHub Actions run, in parts. This migration has
 -- been applied only to local databases; it was last changed before any

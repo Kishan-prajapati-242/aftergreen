@@ -6,8 +6,8 @@ import (
 )
 
 // Two-sided evidence for lockfile_root_mismatch and dependency_changed when a
-// side lacks the whole dependency section (contracts/comparison-v0.md,
-// "Two-sided evidence rule"). The fixtures in testdata/ are dev-07 with a
+// side lacks the whole dependency section (the two-sided evidence
+// rule). The fixtures in testdata/ are dev-07 with a
 // devDependencies section on one side only:
 //
 //   forward: the failed manifest has devDependencies (entry on line 12);

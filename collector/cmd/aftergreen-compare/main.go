@@ -1,5 +1,5 @@
 // Command aftergreen-compare prints the comparison result
-// (contracts/comparison-v0.md) of one v0 evidence bundle as JSON on stdout.
+// (package compare) of one v0 evidence bundle as JSON on stdout.
 // It reads only the named file and makes no network request.
 package main
 

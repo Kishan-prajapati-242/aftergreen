@@ -1,5 +1,5 @@
 // Package source builds a source context supplement
-// (contracts/source-context-v0.md): the workflow file and, when asked, one npm
+// (aftergreen.source-context.v0): the workflow file and, when asked, one npm
 // manifest and lockfile, read at each run's head commit, with line-cited
 // differences from the baseline to the failed run. The files are run-head
 // source context, never job-checkout evidence, and no difference is called a

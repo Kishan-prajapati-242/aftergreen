@@ -189,7 +189,7 @@ func TestBuildSuccessSelectsPassingContext(t *testing.T) {
 // Each of these inputs must give no artifact and an error wrapping
 // ErrIncomplete that names what was refused: a log that was not received
 // completely, a job that did not succeed, and timestamps that contradict the
-// pairing (the pointers of contracts/success-v0.md section 6). CheckSuccess,
+// pairing (the pointers the success validator's cross-checks report). CheckSuccess,
 // which never looks at the log, must give the same error for every refusal
 // that is not about the log, and none for the others.
 func TestBuildSuccessRefuses(t *testing.T) {

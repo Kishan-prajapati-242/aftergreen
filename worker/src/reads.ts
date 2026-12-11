@@ -1,5 +1,5 @@
 // Reading a saved run, and one failed job's log, from GitHub
-// (contracts/account-api-v0.md, "Reading from GitHub").
+// (contracts/ts/account-api-v0.ts).
 //
 // No GitHub token is kept beyond the request that obtained it, and each is
 // revoked as soon as that request no longer needs it: sign-in's once the

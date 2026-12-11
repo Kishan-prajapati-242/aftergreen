@@ -1,4 +1,4 @@
-// Contract v1's function words (contracts/retrieval-v1.md, section 3.1,
+// Contract v1's function words (contracts/retrieval-v1-function-words.txt,
 // aftergreen.function-words.1). The reader requires a v1 view to name as
 // function words exactly the question's tokens that are on this list, so a
 // file cannot call another word common. view.test.ts checks this copy

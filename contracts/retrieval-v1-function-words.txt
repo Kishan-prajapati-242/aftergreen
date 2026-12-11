@@ -1,0 +1,8 @@
+determiners: all an another any both each either every few her his its many more most much my neither no other our several some such that the their these this those your
+pronouns: anybody anyone anything everybody everyone everything he hers herself him himself it itself me mine myself nobody none nothing ours ourselves she somebody someone something theirs them themselves they us we you yours yourself yourselves
+wh-words: how however what whatever when whenever where wherever which whichever who whoever whom whose why
+prepositions: about above across after against along among around at before behind below beneath beside between beyond by despite down during except for from in inside into near of off on onto out outside over since than through throughout till to toward towards under underneath unlike until up upon via with within without
+conjunctions: although and as because but if nor once or so though unless whereas whether while yet
+auxiliary and modal verbs: am are be been being can cannot could did do does doing had has have having is may might must ought shall should was were will would
+negation and contraction parts: ain aren couldn didn doesn don hadn hasn haven isn ll mightn mustn needn not oughtn re shan shouldn ve wasn weren won wouldn
+pro-forms: anywhere everywhere here nowhere somewhere there

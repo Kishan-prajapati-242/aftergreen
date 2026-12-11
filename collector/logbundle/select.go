@@ -53,7 +53,7 @@ const (
 	headLines    = 5
 	tailLines    = 20
 
-	maxLines     = 500  // contracts/bundle-v1.md: lines per source
+	maxLines     = 500  // bundle v1's limits: lines per source
 	maxLineBytes = 2048 // and bytes per line text
 	maxOmitted   = 501  // and omitted ranges per source
 )
@@ -185,7 +185,7 @@ func finishRanking(lines []lineDoc, rank []int) ranking {
 
 // Step spans. The inspector cites a step header for an observation only
 // when the header and every line through the observation are included
-// (contracts/inspection-v0.md section 4). Once a selection fits, each
+// (package inspect). Once a selection fits, each
 // included failure line, latest first, gets its step span: the lines from
 // the nearest step header at or before it through the failure line. A step
 // header is a line whose bundle text, after one leading timestamp, starts

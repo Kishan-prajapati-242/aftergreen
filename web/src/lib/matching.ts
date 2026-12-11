@@ -1,5 +1,5 @@
 // What a view says about how its cards match the question. A v1 view
-// (contracts/retrieval-v1.md) names the question's function words, such as
+// (aftergreen.retrieval.v1) names the question's function words, such as
 // "the" and "what", and counts the matched passages that share any other of
 // its words; a v0 view does neither, so nothing is marked for it. The
 // ranking is the same in both: nothing is hidden or reordered here.

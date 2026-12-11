@@ -2,7 +2,7 @@ package main
 
 // The no-match evaluation (eval/retrieval/matches.json): questions with and
 // without useful evidence in the synthetic inputs, and what the v0 and v1
-// views say about each. v1 (contracts/retrieval-v1.md) ranks as v0 does and
+// views say about each. v1 (retrieve.BuildV1) ranks as v0 does and
 // also counts the matched passages that share a word other than a function
 // word with the question. Most outcomes follow from which words a question
 // shares with the evidence, so this checks that the specified behaviour is

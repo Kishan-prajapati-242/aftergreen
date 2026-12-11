@@ -29,7 +29,7 @@
 //    its file is served without the WebAssembly type too; no page response is
 //    other than 200, nothing breaks the Content-Security-Policy, and nothing
 //    is wider than the screen. Typing a letter of another alphabet fetches a
-//    font file for it, which the host sees (web/README.md says so).
+//    font file for it, which the host sees.
 //
 // npm run test:browser builds first, then serves dist on 127.0.0.1 and drives
 // Chrome through its DevTools pipe, with a throwaway profile in which no host

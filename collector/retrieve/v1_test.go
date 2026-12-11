@@ -13,7 +13,7 @@ import (
 	"testing"
 )
 
-// Contract v1 (contracts/retrieval-v1.md): the v0 ranking, with the
+// Contract v1 (BuildV1): the v0 ranking, with the
 // question's function words and the number of matched passages that share
 // any other word.
 
@@ -25,19 +25,11 @@ func storedCase(t *testing.T, c string) (f, b, s []byte) {
 	return readFile(t, filepath.Join(dir, c+"-failed.json")), readFile(t, filepath.Join(dir, c+"-baseline.json")), readFile(t, filepath.Join(dir, c+"-supplement.json"))
 }
 
-// The list in the code is the contract's: the same classes, in order, 206
-// distinct words, each one token of its own.
+// The list in the code is the contract's
+// (contracts/retrieval-v1-function-words.txt): the same classes, in order,
+// 206 distinct words, each one token of its own.
 func TestFunctionWordsAreTheContracts(t *testing.T) {
-	doc := string(readFile(t, "../../contracts/retrieval-v1.md"))
-	_, section, ok := strings.Cut(doc, "## 3.1 Function words")
-	if !ok {
-		t.Fatal("the contract has no section 3.1")
-	}
-	_, block, ok1 := strings.Cut(section, "```text\n")
-	block, _, ok2 := strings.Cut(block, "```")
-	if !ok1 || !ok2 {
-		t.Fatal("section 3.1 has no list")
-	}
+	block := string(readFile(t, "../../contracts/retrieval-v1-function-words.txt"))
 	lines := strings.Split(strings.TrimSuffix(block, "\n"), "\n")
 	if len(lines) != len(functionWordClasses) {
 		t.Fatalf("the contract lists %d classes; the code %d", len(lines), len(functionWordClasses))
@@ -58,8 +50,8 @@ func TestFunctionWordsAreTheContracts(t *testing.T) {
 			}
 		}
 	}
-	if len(seen) != 206 || len(functionWords) != 206 || !strings.Contains(doc, "206 English words") {
-		t.Errorf("%d words in the contract's list, %d in the code; the contract must say 206", len(seen), len(functionWords))
+	if len(seen) != 206 || len(functionWords) != 206 {
+		t.Errorf("%d words in the contract's list, %d in the code; both must be 206", len(seen), len(functionWords))
 	}
 }
 

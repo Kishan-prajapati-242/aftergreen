@@ -1,5 +1,5 @@
 // The job-log redirect rules, as the collector applies them
-// (collector/github/policy.go and fetchLog in probe.go; docs/collector.md),
+// (collector/github/policy.go and fetchLog in probe.go),
 // and a download rule stricter than the collector's (readBounded, below).
 //
 // GitHub's job-log endpoint answers with a redirect to a short-lived signed

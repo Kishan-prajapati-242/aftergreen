@@ -14,7 +14,7 @@ import (
 )
 
 // SuccessInput is what a capture established for one successful job that was
-// checked against one failed job (contracts/success-v0.md). Input holds the
+// checked against one failed job (contracts/go/bundle/validate_success.go). Input holds the
 // successful run and job and its log; JobConclusion must be "success".
 type SuccessInput struct {
 	Input

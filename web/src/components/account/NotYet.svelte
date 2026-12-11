@@ -2,7 +2,7 @@
   // What an investigation cannot do here yet, and what each step would
   // need, in plain words; the contracts in contracts/ define them exactly.
   // The log page builds an evidence bundle v2 of a received log
-  // (contracts/bundle-v2.md). The first four steps below are implemented by
+  // (contracts/ts/bundle-v2.ts). The first four steps below are implemented by
   // Aftergreen's command-line collector (collector/inspect, pair, source and
   // retrieve: inspection v0, success v0 with pair comparison v0, source
   // context v0, retrieval v1), offline; none runs in this site, and each

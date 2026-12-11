@@ -1,5 +1,5 @@
 """Derives the evidence digest of each case file in this directory with an
-implementation of contracts/success-v0.md section 7 that shares no code with
+implementation of the success artifact's evidence digest that shares no code with
 the Go validator. A rejected case file carries a derived digest too, so that it
 breaks only the rule its case names. The Go tests require the validator's
 digest to equal the stored one for the accepted cases, and every case file's
@@ -28,7 +28,7 @@ DIGEST_RE = re.compile(r'("evidence_sha256": ")([0-9a-f]{64}|DIGEST)(")')
 
 
 def enc(v, out):
-    # bundle-v0.md section 7: objects with members sorted by the UTF-8 bytes
+    # The evidence digest's encoding: objects with members sorted by the UTF-8 bytes
     # of their names, then arrays, strings and integers. No booleans or null.
     if isinstance(v, bool) or v is None:
         raise ValueError("booleans and null have no encoding")

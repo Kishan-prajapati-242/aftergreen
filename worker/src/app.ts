@@ -1,5 +1,5 @@
 // The API, under /api, on the same origin as the web build
-// (contracts/account-api-v0.md). No route sends CORS headers, so another
+// (contracts/ts/account-api-v0.ts). No route sends CORS headers, so another
 // site's script cannot read a response; requests that change something must
 // also come from this origin and carry the session's CSRF token.
 import { Hono, type Context, type MiddlewareHandler } from "hono";

@@ -1,7 +1,7 @@
-"""Derives the expected inspection results (contracts/inspection-v0.md) for the
+"""Derives the expected inspection results (aftergreen.inspection.v0) for the
 bundles in bundles/, writing expected/<name>.json.
 
-A separate implementation of sections 2-5 of the contract, written from the
+A separate implementation of the inspection rules, written from the
 contract text and kept apart from the Go inspector, so that the two can be
 checked against each other. It assumes its input bundles are valid v1 (the Go
 tests validate them). Standard library only:

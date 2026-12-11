@@ -35,7 +35,7 @@ const (
 	MaxLogBytes  = 2 * 1024 * 1024
 )
 
-// Fixed claims of a hosted read (contracts/bundle-v2.md): the run, attempt
+// Fixed claims of a hosted read (contracts/go/bundle/validate_v2.go): the run, attempt
 // and job metadata and the log's link were requested with the signed-in
 // user's GitHub App user access token, and the site's server downloaded the
 // log and relayed its bytes.

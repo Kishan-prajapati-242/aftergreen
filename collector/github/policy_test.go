@@ -90,8 +90,8 @@ func TestParseID(t *testing.T) {
 	}
 }
 
-// The defaults are the documented network limits (docs/collector.md); a
-// change here must be a deliberate design change.
+// The defaults are the network limits; a change here must be a deliberate
+// design change.
 func TestDefaultLimits(t *testing.T) {
 	want := Limits{MaxRequests: 30, RequestTimeout: 15 * time.Second, Deadline: 90 * time.Second,
 		MaxJSONBytes: 1 << 20, MaxLogBytes: 2 << 20, MaxTotalBytes: 8 << 20, MaxJobPages: 3}
@@ -326,8 +326,7 @@ func TestSafeText(t *testing.T) {
 	}
 }
 
-// Line counting matches contracts/bundle-v0.md section 4, across write
-// boundaries.
+// Line counting matches logbundle.SplitLines, across write boundaries.
 func TestLineCounter(t *testing.T) {
 	cases := []struct {
 		parts []string

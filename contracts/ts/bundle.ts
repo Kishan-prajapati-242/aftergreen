@@ -1,6 +1,6 @@
 // Aftergreen evidence bundle contract v0: validator and evidence digest.
 //
-// Normative rules: contracts/bundle-v0.md. Shared cases: contracts/cases.
+// Shared cases: contracts/cases.
 // The Go validator in contracts/go must agree on every case.
 //
 // Only erasable TypeScript syntax is used, so the built-in type stripping of

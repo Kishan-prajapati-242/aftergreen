@@ -14,8 +14,7 @@ import (
 )
 
 // The 12 simulated development cases in eval/dev. Expected results live in
-// evaluator-only sidecars derived from contracts/comparison-v0.md (see
-// eval/dev/README.md).
+// evaluator-only sidecars (see eval/README.md).
 
 const devDir = "../../eval/dev"
 

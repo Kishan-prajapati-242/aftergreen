@@ -1,4 +1,4 @@
-// Command aftergreen-inspect prints the inspection (contracts/inspection-v0.md)
+// Command aftergreen-inspect prints the inspection (package inspect)
 // of one bundle v1 as JSON: fixed observation kinds, counts, citations by
 // original line number, and limitations. It copies no text from the bundle,
 // states no cause, and makes no network request.

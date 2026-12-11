@@ -9,7 +9,7 @@ import (
 // line text, field or term: only codes, counts, digests and line numbers. A
 // v1 view's summary is aftergreen.retrieval-summary.v1: v0's members with v1's
 // statements, the number of the question's function words, and the ranking's
-// content_matched (contracts/retrieval-v1.md).
+// content_matched (BuildV1).
 
 type ViewFacts struct {
 	SHA256 string `json:"sha256"`

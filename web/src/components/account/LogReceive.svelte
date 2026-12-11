@@ -4,7 +4,7 @@
   // once (POST .../jobs/JOB/log): the server exchanges GitHub's
   // authorization, asks GitHub for the job's log, downloads it from the
   // address GitHub gives, and passes the bytes on with what it knows of them
-  // (contracts/account-api-v0.md, "Reading from GitHub"). The bytes stay in
+  // (worker/src/reads.ts). The bytes stay in
   // this tab's memory: they are not stored, put in the address or written
   // anywhere, and leaving the page, reloading it or closing it drops them:
   // a page the browser keeps for Back drops them as it is put away.

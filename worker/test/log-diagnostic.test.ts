@@ -1,8 +1,8 @@
 // The job-log diagnostic (src/log-diagnostic.ts) and the build that ships without
 // it. GitHub is replaced throughout: sign-in by the stand-in or a fake fetch,
 // the job-log request by a recording fake. Nothing here talks to GitHub, so
-// nothing here shows what GitHub answers; that is the manual run in
-// worker/README.md ("The job-log diagnostic").
+// nothing here shows what GitHub answers; that is the manual run
+// (npm run diagnostic).
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { Hono } from "hono";

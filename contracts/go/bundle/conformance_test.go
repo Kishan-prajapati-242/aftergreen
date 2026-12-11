@@ -98,8 +98,8 @@ func readCaseFrom(t *testing.T, dir, name string) []byte {
 	return data
 }
 
-// buildInput follows contracts/README.md exactly; the TypeScript harness
-// implements the same rules.
+// buildInput builds a case's input bytes from its manifest entry; the
+// TypeScript harness implements the same rules.
 func buildInput(t *testing.T, in input) []byte { return buildInputFrom(t, casesDir, in) }
 
 func buildInputFrom(t *testing.T, dir string, in input) []byte {

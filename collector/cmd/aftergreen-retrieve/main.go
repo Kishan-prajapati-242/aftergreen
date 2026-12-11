@@ -1,5 +1,5 @@
 // Command aftergreen-retrieve ranks evidence for one investigation question
-// (contracts/retrieval-v0.md), offline. It indexes the included log lines of
+// (package retrieve), offline. It indexes the included log lines of
 // a failed bundle v1 and its baseline success artifact, and the kept, changed
 // source lines and entries of a source context supplement that checks
 // against them. It ranks passages that never cross an omitted or withheld
@@ -11,7 +11,7 @@
 //	aftergreen-retrieve -check VIEW FAILED_BUNDLE BASELINE SUPPLEMENT
 //
 // -schema is aftergreen.retrieval.v0 (the default) or aftergreen.retrieval.v1
-// (contracts/retrieval-v1.md): the same ranking, with the question's function
+// (retrieve.BuildV1): the same ranking, with the question's function
 // words and the number of matched passages that share any other word. -check
 // rebuilds a view in the version its own schema names, and prints that
 // version.

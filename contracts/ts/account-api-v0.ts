@@ -1,4 +1,4 @@
-// Account API contract v0 (contracts/account-api-v0.md): the JSON shapes,
+// Account API contract v0: the JSON shapes,
 // limits and input rules that the hosted backend (worker/) and the hosted web
 // build's account screens (web/src/lib/account.ts and
 // web/src/components/account/) share. No dependencies; it runs on Node's type
@@ -13,8 +13,8 @@ export const LIMITS = {
   // Request bodies, in bytes.
   bodyMax: 4096,
   investigationsPerUser: 50,
-  // A job log is received up to this many bytes (docs/project-design.md
-  // section 6: two MiB of log text per collection); past it, the bytes before
+  // A job log is received up to this many bytes (two MiB of log text per
+  // collection); past it, the bytes before
   // it are kept and the extent is "prefix".
   logBytesMax: 2 * 1024 * 1024,
   // The jobs of one attempt that a run read lists: three of GitHub's pages

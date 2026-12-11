@@ -30,7 +30,7 @@ export function duration(from: string, to: string): string {
 
 // GitHub's status and conclusion as one word or two: the conclusion once a
 // run or job has completed, its status before. The server passes only words
-// of lowercase letters and "_", or "unrecognized" (contracts/account-api-v0.md).
+// of lowercase letters and "_", or "unrecognized" (contracts/ts/account-api-v0.ts).
 export function outcome(status: string, conclusion: string | null): string {
   if (status !== "completed") return status.replace(/_/g, " ");
   if (conclusion === null) return "completed";

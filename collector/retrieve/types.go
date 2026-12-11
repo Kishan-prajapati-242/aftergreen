@@ -1,5 +1,5 @@
 // Package retrieve builds an investigation retrieval view
-// (contracts/retrieval-v0.md, and v1 in contracts/retrieval-v1.md). It
+// (aftergreen.retrieval.v0, and v1 from BuildV1). It
 // indexes the included log lines of a failed bundle and its baseline, and the
 // kept, changed source lines and entries of a source context supplement, as
 // passages that never cross an omitted or withheld line. It ranks them for

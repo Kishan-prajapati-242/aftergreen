@@ -1,5 +1,4 @@
--- What reading a saved run from GitHub keeps (contracts/account-api-v0.md,
--- "Reading from GitHub"). Times are Unix milliseconds. Still no GitHub token,
+-- What reading a saved run from GitHub keeps (src/reads.ts). Times are Unix milliseconds. Still no GitHub token,
 -- no log text and no evidence: a run read keeps the run's and its jobs'
 -- metadata as the Worker checked it, and a job log that was received and
 -- passed to the browser leaves only a receipt (its size, SHA-256, extent and

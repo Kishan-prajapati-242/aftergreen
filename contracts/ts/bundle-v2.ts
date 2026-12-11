@@ -1,4 +1,4 @@
-// Evidence bundle contract v2 validator (contracts/bundle-v2.md): v1, with
+// Evidence bundle contract v2 validator (aftergreen.bundle.v2): v1, with
 // what a read made through Aftergreen's hosted site needs to say truthfully.
 // Run, attempt and job metadata, and a job log's download link, may have been
 // requested with a GitHub App user access token, and a present source says

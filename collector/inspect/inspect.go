@@ -18,7 +18,7 @@ const MaxListed = 200
 // Reasons are the omission reasons of bundle v1, in contract order.
 var Reasons = []string{"outside_selected_span", "line_too_long", "line_limit", "redacted"}
 
-// Result is an inspection (contracts/inspection-v0.md section 2).
+// Result is an inspection (aftergreen.inspection.v0).
 type Result struct {
 	Schema               string        `json:"schema"`
 	BundleSchema         string        `json:"bundle_schema"`

@@ -1,5 +1,5 @@
-// Package markers holds the fixed line patterns of contracts/inspection-v0.md
-// section 3. The inspector and the collector's selection audit both use it,
+// Package markers holds the fixed line patterns of an inspection
+// (aftergreen.inspection.v0). The inspector and the collector's selection audit both use it,
 // so both classify a line the same way. A match is a fact about the text,
 // not an explanation of anything.
 package markers

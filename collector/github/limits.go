@@ -6,7 +6,7 @@ import (
 )
 
 // Limits bound one collection. DefaultLimits returns the network defaults
-// listed in docs/collector.md; MaxJobPages is this package's own choice.
+// (pinned by TestDefaultLimits); MaxJobPages is this package's own choice.
 type Limits struct {
 	MaxRequests    int           // HTTP requests, the redirected log download included
 	RequestTimeout time.Duration // one request: connection, headers and body

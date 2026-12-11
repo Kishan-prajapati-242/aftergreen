@@ -10,7 +10,7 @@ import (
 )
 
 // The success artifact cases in contracts/cases-success-v0/manifest.json
-// (contracts/success-v0.md). There is no TypeScript validator for this
+// (validate_success.go). There is no TypeScript validator for this
 // contract yet. The case files' digests were derived by
 // cases-success-v0/derive.py, which shares no code with this package. The
 // accept cases' digests are checked by TestConformanceCasesSuccessV0, and

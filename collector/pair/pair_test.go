@@ -20,7 +20,7 @@ import (
 // Synthetic tests for the pair comparison. Every document is built by the
 // Go producers from synthetic logs; none comes from GitHub. The expected
 // values are derived by hand from the logs below, the producers' documented
-// selection rules and contracts/pair-comparison-v0.md.
+// selection rules and this package's rules.
 
 const (
 	shaFailed   = "2222222222222222222222222222222222222222"

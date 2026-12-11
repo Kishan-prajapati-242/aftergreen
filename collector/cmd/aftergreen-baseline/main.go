@@ -1,7 +1,7 @@
 // Command aftergreen-baseline captures one pinned successful job of a public
 // GitHub Actions push run as a provisional baseline for one pinned failed job
 // of the same repository, and writes it as a success artifact
-// (contracts/success-v0.md).
+// (contracts/go/bundle/validate_success.go).
 //
 //	aftergreen-baseline [-auth none|gh] -failed-job JOB_ID -job JOB_ID -out FILE \
 //	    https://github.com/OWNER/REPO/actions/runs/FAILED_RUN_ID/attempts/N \

@@ -1,6 +1,6 @@
 // Command aftergreen-retrieval-eval measures the BM25 baseline of
 // aftergreen-retrieve on the synthetic, evaluator-only query set in
-// eval/retrieval (see its README.md). It reads DIR/queries.json and the
+// eval/retrieval (see eval/README.md). It reads DIR/queries.json and the
 // inputs in DIR/inputs, and builds a view for every question with
 // retrieve.Build, which receives only the three inputs, the question and k:
 // no label, note or diagnosis name reaches the index.
@@ -10,7 +10,7 @@
 //	aftergreen-retrieval-eval -matches DIR
 //
 // With -matches it reads DIR/matches.json instead and prints what the v0 and
-// v1 views (contracts/retrieval-v1.md) say for each of its questions, with
+// v1 views (retrieve.BuildV1) say for each of its questions, with
 // and without useful evidence in the inputs (matches.go).
 //
 // It prints a report: Recall@1, 3, 5 and 10 and MRR@10, the first rank of

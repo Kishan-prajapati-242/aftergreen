@@ -3,7 +3,7 @@
 // redaction markers, and everything else. The pieces are plain strings that
 // the interface renders as text, never as HTML.
 //
-// The rules follow the tokenizer of contracts/retrieval-v0.md section 3: the
+// The rules follow the tokenizer in collector/retrieve/tokens.go: the
 // same timestamp and marker forms, and words as runs of letters and decimal
 // digits of 2 to 64 characters. Lower-casing uses JavaScript's full mapping,
 // which differs from Go's simple mapping for a few characters; that can only

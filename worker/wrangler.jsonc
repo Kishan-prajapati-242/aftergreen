@@ -30,7 +30,7 @@
   // No database_id: locally Wrangler keeps the database under .wrangler/
   // (ignored). Migrations: migrations/*.sql. A real `wrangler deploy` with
   // no database_id would create a D1 database without asking, and could
-  // write its ID into this file (worker/README.md, "A real GitHub App").
+  // write its ID into this file.
   // Nothing here has been deployed.
   "d1_databases": [{ "binding": "DB", "database_name": "aftergreen", "migrations_dir": "migrations" }],
   "vars": {

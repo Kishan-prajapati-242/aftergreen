@@ -14,7 +14,8 @@ import (
 )
 
 // CaptureReportName identifies the capture's report. The report is not an
-// artifact; the artifact is the success artifact (contracts/success-v0.md).
+// artifact; the artifact is the success artifact
+// (contracts/go/bundle/validate_success.go).
 const CaptureReportName = "aftergreen.baseline-capture (one pinned successful job; provisional; not a comparison)"
 
 // CaptureReport is the capture's output. It holds IDs, timestamps, counts,
@@ -413,8 +414,8 @@ func runFacts(p *pinned) CaptureRunFacts {
 		HeadSHA: matching(shaRE, p.at.HeadSHA), JobsListed: int64(len(p.jobs))}
 }
 
-// pairingChecks makes the pairing checks of contracts/success-v0.md section
-// 8, in report order. Names and branches are compared in memory, exactly,
+// pairingChecks makes the success artifact's pairing checks, in report
+// order. Names and branches are compared in memory, exactly,
 // and never reported. A missing value makes its check unknown. It also
 // returns what is known about the whole baseline run's completion, with the
 // timestamps as the API gave them.

@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// Network policy (docs/collector.md).
+// Network policy.
 //
 // API requests go only to fixed routes on api.github.com. The job-log
 // endpoint answers with a short-lived redirect. The client follows that one

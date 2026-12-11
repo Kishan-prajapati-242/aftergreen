@@ -1,7 +1,7 @@
 <script lang="ts">
   // #investigations: the account's saved investigations, newest first, and a
   // form for a new one: a title and a failed run's address, checked here with
-  // the same rules the server applies (contracts/account-api-v0.md).
+  // the same rules the server applies (contracts/ts/account-api-v0.ts).
   import { LIMITS, checkText, parseRunUrl, type Investigation, type InvestigationList } from "../../../../contracts/ts/account-api-v0.ts";
   import { FAILURES } from "../../lib/account.ts";
   import { account, change, loadMe, read } from "../../lib/account.svelte.ts";

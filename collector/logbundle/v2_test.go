@@ -18,7 +18,7 @@ import (
 	"aftergreen/contracts/bundle"
 )
 
-// Bundle v2 (contracts/bundle-v2.md): the hosted read's shape. Offline, with
+// Bundle v2 (contracts/go/bundle/validate_v2.go): the hosted read's shape. Offline, with
 // invented sentinels only (logbundle_test.go).
 
 var updateGoldenV2 = flag.Bool("update-golden", false, "rewrite contracts/cases-v2/valid-producer-hosted.json")

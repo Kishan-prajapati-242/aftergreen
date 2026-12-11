@@ -1,8 +1,8 @@
 // A received job log as numbered, cleaned lines, and the inspection markers
 // each line matches, for the hosted build's evidence view. The rules are the
 // collector's, ported:
-//  - numbering: contracts/bundle-v1.md section 4 (collector/logbundle,
-//    splitLines): split on LF; a CR directly before an LF is dropped; a final
+//  - numbering: collector/logbundle
+//    (splitLines): split on LF; a CR directly before an LF is dropped; a final
 //    LF starts no line; an empty log has no lines. A line's number never
 //    changes.
 //  - cleaning: collector/logbundle cleanLine: malformed UTF-8 becomes U+FFFD,
@@ -10,7 +10,7 @@
 //    sequences are removed, and so is every other control character except
 //    tab. One difference: the browser's decoder writes one U+FFFD for each
 //    malformed sequence, where the collector writes one for a run of them.
-//  - markers: contracts/inspection-v0.md section 3 (collector/markers),
+//  - markers: collector/markers,
 //    matched on the cleaned text. There is no redaction here, unlike a
 //    bundle's text.
 // For display only, a character that is invisible or changes the direction

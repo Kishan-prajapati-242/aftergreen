@@ -1,5 +1,5 @@
 // Command aftergreen-pair prints the pair comparison
-// (contracts/pair-comparison-v0.md) of one failed bundle v1 and one success
+// (package pair) of one failed bundle v1 and one success
 // artifact v0 captured as its baseline, as JSON. Both inputs are validated
 // first, and the baseline's failed_reference must name the failed bundle's
 // run. The result is always indeterminate: it lists mechanical differences,

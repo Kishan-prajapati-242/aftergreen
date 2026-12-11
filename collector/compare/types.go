@@ -1,5 +1,5 @@
-// Package compare computes the deterministic comparison result of
-// contracts/comparison-v0.md from one accepted v0 evidence bundle, and
+// Package compare computes the deterministic comparison result
+// (aftergreen.comparison.v0) from one accepted v0 evidence bundle, and
 // verifies comparison results against a bundle. It uses no network, no model
 // and only the Go standard library plus the v0 bundle validator.
 package compare

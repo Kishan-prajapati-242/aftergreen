@@ -163,7 +163,7 @@ if (homeRule) machinePaths.push(["the home folder", home]);
 
 // The hosted build's account client and its pages, lowercased
 // (web/src/lib/account.ts, web/src/components/account/,
-// contracts/account-api-v0.md).
+// contracts/ts/account-api-v0.ts).
 const ACCOUNT_MARKERS = [
   "/api/me",
   "/api/auth/",

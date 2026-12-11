@@ -117,8 +117,7 @@ export function takeSignInCookie(c: Context): SignInAttempt | null {
   return { state, verifier, previousHash };
 }
 
-// A read from GitHub in progress (contracts/account-api-v0.md, "Reading from
-// GitHub"). Each read asks GitHub for a new authorization, so that no GitHub
+// A read from GitHub in progress (reads.ts). Each read asks GitHub for a new authorization, so that no GitHub
 // token is kept between requests. The read cookie carries it across the two
 // navigations to GitHub and back, then to the request that reads:
 //  - "authorizing": set when the read starts; holds the state sent to

@@ -1,4 +1,4 @@
-// An evidence bundle v2 (contracts/bundle-v2.md) from a job log received
+// An evidence bundle v2 (contracts/ts/bundle-v2.ts) from a job log received
 // through this site, built in this tab by Aftergreen's Go producer, in a
 // thread of its own (lib/producer.ts), and checked again on the page by the
 // contract's TypeScript validator, which is written apart from the Go one.

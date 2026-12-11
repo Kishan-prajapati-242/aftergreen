@@ -9,7 +9,7 @@ import (
 )
 
 // ReportName identifies the probe report. The report is not an evidence
-// bundle; CollectBundle builds those (contracts/bundle-v1.md).
+// bundle; CollectBundle builds those (contracts/go/bundle/validate_v1.go).
 const ReportName = "aftergreen.github-probe (metadata only, not an evidence bundle)"
 
 // Report is the probe's output. It holds metadata and measurements for one
@@ -124,7 +124,7 @@ type Step struct {
 // stopped at a byte limit), interrupted (the transfer ended early),
 // end_unverified (the body ended with the connection, so completeness cannot
 // be shown) or unavailable (no log bytes were obtained). Lines counts the bytes read by
-// the rules of contracts/bundle-v0.md section 4; SHA256 covers the same
+// the rules of lineCounter; SHA256 covers the same
 // bytes. Only the redirect's host is recorded, never its path or query.
 type LogInfo struct {
 	State          string `json:"state"`
@@ -204,7 +204,7 @@ func safeText(s string, max int) string {
 	return b.String()
 }
 
-// lineCounter counts lines as contracts/bundle-v0.md section 4 does: split on
+// lineCounter counts lines as logbundle.SplitLines does: split on
 // LF, a final LF does not start another line, and empty text has 0 lines.
 type lineCounter struct {
 	lf   int64

@@ -1,6 +1,6 @@
 // Command aftergreen-audit makes one bounded, read-only collection of a
 // failed job's log, as aftergreen-collect does, and prints a selection audit
-// as JSON. For each fixed pattern of contracts/inspection-v0.md section 3, it
+// as JSON. For each fixed inspection pattern (package markers), it
 // says how many lines of the whole log held in memory match, and how many
 // of them the producer's selection includes; omitted ones are counted by
 // reason, with at most 20 line numbers per list. It writes no file and prints

@@ -61,7 +61,7 @@ function applyReplace(data: Buffer, op: Json): Buffer {
   return Buffer.concat([data.subarray(0, at), replacement, data.subarray(at + find.length)]);
 }
 
-// Follows contracts/README.md exactly; the Go harness implements the same rules.
+// Builds a case's input bytes from its manifest entry; the Go harness implements the same rules.
 function buildInput(dir: string, input: Json): Uint8Array {
   const forms = [input.file !== undefined, input.base !== undefined, input.raw !== undefined, input.raw_hex !== undefined].filter(Boolean).length;
   if (forms !== 1) throw new Error("input needs exactly one of file, base, raw, raw_hex");

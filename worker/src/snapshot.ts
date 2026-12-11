@@ -18,7 +18,7 @@ export const SNAPSHOT_BYTES_MAX = 1_000_000;
 const ENUM = /^[a-z][a-z_]{0,31}$/;
 const SHA = /^[0-9a-f]{40}$/;
 // A repository's name as GitHub writes it: owner/name, as bundle v1 and v2
-// require it (contracts/bundle-v1.md, Run).
+// require it (contracts/ts/bundle-v1.ts).
 const FULL_NAME = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/;
 const TIME = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,9})?(?:Z|[+-][0-9]{2}:[0-9]{2})$/;
 // Characters that would be invisible or change how the text around them is

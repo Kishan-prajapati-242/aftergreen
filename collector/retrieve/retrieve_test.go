@@ -20,7 +20,7 @@ import (
 	"aftergreen/collector/source"
 )
 
-// Expectations worked out from contracts/retrieval-v0.md, not taken from the
+// Expectations worked out by hand from the ranking rules, not taken from the
 // code's output. The inputs are the synthetic pair of
 // contracts/cases-pair-comparison-v0 and supplements built from the synthetic
 // sources of contracts/cases-source-context-v0; none comes from GitHub.

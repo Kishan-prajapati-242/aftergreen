@@ -5,7 +5,7 @@ import (
 	"unicode/utf8"
 )
 
-// Contract v1 (contracts/bundle-v1.md): collected public evidence for one
+// Contract v1 (aftergreen.bundle.v1): collected public evidence for one
 // failed job. It shares v0's byte limits, strict JSON profile, evaluator-name
 // scan, object procedure, line map, span rules and canonical encoding; this
 // file holds what differs.

@@ -13,8 +13,8 @@ import (
 	"strings"
 )
 
-// Source files at two revisions (contracts/source-context-v0.md sections 2
-// and 3). Only the Git database API of api.github.com is used, without a
+// Source files at two revisions, for a source context supplement (package
+// source). Only the Git database API of api.github.com is used, without a
 // credential: a repository check, one commit object per side, one tree
 // listing per directory on a path, and one blob per file. The fetched bytes
 // stay in memory and are never written, printed or put in an error.
@@ -94,9 +94,8 @@ var (
 	pathSegmentRE  = regexp.MustCompile(`^[A-Za-z0-9._@+-]{1,100}$`)
 )
 
-// ValidSourcePath reports whether p may be requested for role
-// (contracts/source-context-v0.md section 1): a workflow path in the input
-// contracts' pattern, or a manifest or lockfile path of 1 to 8 segments, at
+// ValidSourcePath reports whether p may be requested for role: a workflow
+// path in the input contracts' pattern, or a manifest or lockfile path of 1 to 8 segments, at
 // most 256 bytes, ending in package.json or package-lock.json.
 func ValidSourcePath(role, p string) bool {
 	if role == "workflow" {

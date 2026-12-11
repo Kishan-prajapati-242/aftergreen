@@ -10,8 +10,7 @@ import (
 	"testing"
 )
 
-// Offline tests of the source requests (contracts/source-context-v0.md
-// section 2). The repository, commits and files are invented. Object IDs are
+// Offline tests of the source requests. The repository, commits and files are invented. Object IDs are
 // computed here, by functions pinned to IDs that git itself computed.
 
 const (

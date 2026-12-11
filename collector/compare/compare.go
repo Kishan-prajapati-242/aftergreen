@@ -246,7 +246,7 @@ func observation(kind, role string, fields map[string]string, cites ...Citation)
 	return Observation{Kind: kind, RunRole: role, Fields: fields, Citations: cs}
 }
 
-// compareDoc applies contracts/comparison-v0.md to a decoded bundle.
+// compareDoc computes the comparison result of a decoded bundle.
 func compareDoc(d *bundleDoc, digest string) *Result {
 	c := newCtx(d)
 	res := &Result{Schema: Schema, BundleEvidenceSHA256: digest, EvidenceClass: d.EvidenceClass,

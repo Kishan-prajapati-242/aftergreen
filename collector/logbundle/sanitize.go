@@ -1,5 +1,5 @@
 // Package logbundle turns one downloaded job log and its run metadata into a
-// contract v1 evidence bundle (contracts/bundle-v1.md). The steps, in order:
+// contract v1 evidence bundle (contracts/go/bundle/validate_v1.go). The steps, in order:
 //
 //  1. Number the original lines of the received bytes (split on LF; a CR just
 //     before an LF is dropped; a final LF starts no line).
@@ -27,7 +27,7 @@ import (
 	"unicode/utf8"
 )
 
-// splitLines numbers the lines of raw by contracts/bundle-v1.md section 4.
+// splitLines numbers the lines of raw as step 1 above says.
 func splitLines(raw []byte) [][]byte {
 	if len(raw) == 0 {
 		return nil

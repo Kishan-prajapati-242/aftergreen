@@ -1,5 +1,5 @@
 // Package pair compares one failed bundle v1 with one success artifact v0
-// that was captured as its baseline (contracts/pair-comparison-v0.md). A
+// that was captured as its baseline (aftergreen.pair-comparison.v0). A
 // result lists mechanical differences side by side, the observations of
 // fixed patterns in each side's included log lines, and what neither
 // document establishes. It is always indeterminate: it never says that the

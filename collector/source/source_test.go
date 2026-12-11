@@ -18,8 +18,8 @@ import (
 	"aftergreen/contracts/bundle"
 )
 
-// Hand-written expectations, derived by hand from the rules of
-// contracts/source-context-v0.md. Every source text here is invented.
+// Hand-written expectations, derived by hand from the supplement's rules.
+// Every source text here is invented.
 
 func lines(s ...string) [][]byte {
 	out := make([][]byte, len(s))

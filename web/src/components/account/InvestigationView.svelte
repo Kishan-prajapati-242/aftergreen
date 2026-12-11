@@ -4,7 +4,7 @@
   // receive, this is also where a run read returns from GitHub
   // (#investigations/ID/run/receive): the read is finished from here, once.
   // What is shown is what is stored: the run's address, and the run snapshot
-  // and log receipts the server kept (contracts/account-api-v0.md).
+  // and log receipts the server kept (contracts/ts/account-api-v0.ts).
   import { untrack } from "svelte";
   import type { InvestigationDetail, JobSummary, ReadError, RunRead } from "../../../../contracts/ts/account-api-v0.ts";
   import { FAILURES, READ_MESSAGES, authorizeLogPath, authorizeRunPath, type Failure } from "../../lib/account.ts";

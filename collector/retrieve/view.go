@@ -22,7 +22,7 @@ func Build(failedRaw, baselineRaw, supplementRaw []byte, question string, k int)
 	return build(Schema, failedRaw, baselineRaw, supplementRaw, question, k)
 }
 
-// BuildV1 computes the v1 view (contracts/retrieval-v1.md): the v0 view's
+// BuildV1 computes the v1 view (aftergreen.retrieval.v1): the v0 view's
 // passages, scores, ranking and cards, with the question's function words,
 // the number of matched passages that share any other word with it, and v1's
 // statements.

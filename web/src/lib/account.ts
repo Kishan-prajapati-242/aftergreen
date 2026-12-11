@@ -68,8 +68,7 @@ export function routeHash(route: HostedRoute): string {
 }
 
 // Where a read from GitHub starts: a navigation to this site's own API,
-// which sends the browser on to GitHub (contracts/account-api-v0.md,
-// "Reading from GitHub").
+// which sends the browser on to GitHub (worker/src/reads.ts).
 export const authorizeRunPath = (id: string) => `/api/investigations/${id}/run/authorize`;
 export const authorizeLogPath = (id: string, jobId: number) => `/api/investigations/${id}/jobs/${jobId}/log/authorize`;
 
@@ -130,7 +129,7 @@ export async function request<T>(method: "GET" | "POST" | "PATCH" | "DELETE", pa
 }
 
 // A job log as the Worker passed it on: its bytes, and what the Worker says
-// about them (contracts/account-api-v0.md, LOG_HEADERS).
+// about them (LOG_HEADERS in contracts/ts/account-api-v0.ts).
 export type ReceivedLog = {
   bytes: Uint8Array<ArrayBuffer>;
   // The SHA-256 of the bytes as the Worker computed it.

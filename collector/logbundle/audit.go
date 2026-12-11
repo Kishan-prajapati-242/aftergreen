@@ -13,8 +13,8 @@ import (
 )
 
 // Selection audit: over every line of a log held in memory, count the lines
-// matching the inspector's fixed patterns (contracts/inspection-v0.md section
-// 3) and what a selection did with them. Lines are classified on their
+// matching the inspector's fixed patterns (package markers) and what a
+// selection did with them. Lines are classified on their
 // cleaned text, before redaction, so the totals do not depend on the
 // selection. A matching included line counts as included when its bundle
 // text, which the inspector reads, still matches. A match that exists only

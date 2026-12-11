@@ -1,4 +1,4 @@
-// Evidence bundle contract v1 validator (contracts/bundle-v1.md). It shares
+// Evidence bundle contract v1 validator (aftergreen.bundle.v1). It shares
 // v0's byte limits, strict JSON profile, evaluator-name scan, object
 // procedure, line map, span rules and canonical encoding (./bundle.ts); this
 // module holds what differs. No dependencies; runs on the type stripping of Node 22.18 or later.

@@ -11,8 +11,7 @@ import (
 	"aftergreen/contracts/bundle"
 )
 
-// Problem is one verification failure (contracts/inspection-v0.md section
-// 6). Observation is the index of the observation it concerns, or -1.
+// Problem is one verification failure. Observation is the index of the observation it concerns, or -1.
 type Problem struct {
 	Code        string `json:"code"`
 	Observation int    `json:"observation"`

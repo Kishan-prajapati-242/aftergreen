@@ -1,5 +1,5 @@
 // Command aftergreen-source writes a source context supplement
-// (contracts/source-context-v0.md) for one failed bundle v1 and the success
+// (package source) for one failed bundle v1 and the success
 // artifact v0 captured as its baseline. It reads each run's workflow file
 // and, when named, one npm manifest and one lockfile, at each run's head
 // commit, and lists line-cited differences from the baseline to the failed

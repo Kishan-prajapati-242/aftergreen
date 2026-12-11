@@ -168,7 +168,7 @@ func Build(in Input, opt Options) ([]byte, *Summary, error) {
 	return build(in, opt, "v1")
 }
 
-// BuildV2 returns a validated v2 bundle (contracts/bundle-v2.md) and its
+// BuildV2 returns a validated v2 bundle (contracts/go/bundle/validate_v2.go) and its
 // summary, from the same numbering, cleaning, redaction and selection as
 // Build. v2 can say that the metadata and the log's link were requested with
 // a GitHub App user access token, and how the log's bytes reached the

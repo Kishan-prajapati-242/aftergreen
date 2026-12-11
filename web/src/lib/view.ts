@@ -1,5 +1,5 @@
-// The retrieval view contracts v0 and v1 (contracts/retrieval-v0.md and
-// retrieval-v1.md), as this prototype reads them. parseView checks a view's
+// The retrieval view contracts v0 and v1 (collector/retrieve), as this
+// prototype reads them. parseView checks a view's
 // shape and bounds before any of it is shown, and refuses anything else with
 // a fixed code and a pointer made only of member names these contracts define
 // and array indexes, so a refusal never repeats the file's content. A v1 view

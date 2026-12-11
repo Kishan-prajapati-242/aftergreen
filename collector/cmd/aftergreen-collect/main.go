@@ -1,6 +1,6 @@
 // Command aftergreen-collect makes one bounded, read-only collection of one
 // failed job of a public GitHub Actions push run and writes it to a new file
-// as an evidence bundle v1 (contracts/bundle-v1.md). On stdout it prints a
+// as an evidence bundle v1 (contracts/go/bundle/validate_v1.go). On stdout it prints a
 // JSON summary: counts, digests and the collection report, never log text,
 // signed URLs or credentials.
 //
@@ -14,7 +14,7 @@
 // itself is unauthenticated. The log is held in memory, numbered, cleaned,
 // redacted and selected by package logbundle; the raw log and the signed
 // download URL are never written or printed. Rule-based redaction cannot
-// find every secret; see docs/collector.md.
+// find every secret.
 //
 // FILE must not exist. It is created with mode 0600 and written only after the
 // bundle passed v1 validation and a check that it holds no piece of the

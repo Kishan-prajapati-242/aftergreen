@@ -102,7 +102,7 @@ test("kept strings", () => {
   assert.equal(keptText(undefined), null);
 });
 
-// A v1 view (contracts/retrieval-v1.md), made here from a v0 demo view with
+// A v1 view (aftergreen.retrieval.v1), made here from a v0 demo view with
 // the members Go adds: the question's function words, and the number of
 // matched passages that share another word (every match of case-a-1 is
 // listed, so its cards give that number).
@@ -171,8 +171,7 @@ test("malformed and forged v1 views are refused, and so is a v0 view with v1's m
 });
 
 test("the reader's function words are contract v1's", () => {
-  const doc = readFileSync(new URL("../../../contracts/retrieval-v1.md", import.meta.url), "utf8");
-  const block = doc.split("## 3.1 Function words")[1].split("```text\n")[1].split("```")[0];
+  const block = readFileSync(new URL("../../../contracts/retrieval-v1-function-words.txt", import.meta.url), "utf8");
   const classes = block.trimEnd().split("\n").map((l) => l.split(": "));
   assert.deepEqual(classes, FUNCTION_WORD_CLASSES.map(([c, w]) => [c, w]));
   assert.equal(FUNCTION_WORDS.size, 206);
